@@ -7,7 +7,7 @@
 
 /* El ranking online (antes «reto diario» y «competición semanal») está en js/ranking.js */
 /* ================= LOGROS ================= */
-const mejorPpm = (p, tipos = ["practica", "reto"]) => Math.max(0, ...p.tests.filter(t => tipos.includes(t.tipo) && t.acc >= 85 && !t.pausa && !t.bajaPrec).map(t => t.ppm));
+const mejorPpm = (p, tipos = ["practica", "reto"]) => Math.max(0, ...p.tests.filter(t => tipos.includes(t.tipo) && t.acc >= 85 && !t.pausa && !t.sinTildes && !t.bajaPrec).map(t => t.ppm));
 const superadas = p => nivelesHechos(p);
 const hechoNivel = (p, id) => { migrarCurso(p); return !!p.curso3?.[id]?.hecho; };
 const LOGROS = [
@@ -41,7 +41,7 @@ function pintarLogros() {
 
 /* ================= CERTIFICADO ================= */
 function mejorTest60(p) {
-  return p.tests.filter(t => t.tipo === "practica" && t.modo === "t60" && t.acc >= 90 && !t.pausa && !t.bajaPrec).sort((a, b) => b.ppm - a.ppm)[0];
+  return p.tests.filter(t => t.tipo === "practica" && t.modo === "t60" && t.acc >= 90 && !t.pausa && !t.sinTildes && !t.bajaPrec).sort((a, b) => b.ppm - a.ppm)[0];
 }
 function pintarTarjetaCertificado() {
   const p = P(), m = mejorTest60(p);

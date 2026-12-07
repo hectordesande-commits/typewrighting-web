@@ -73,7 +73,7 @@ const RUTAS = {};
 const TITULOS = {
   inicio: ["Mecanografía online gratis: curso y test · Typewrighting", "Aprende mecanografía gratis en español: curso desde cero por unidades, test de velocidad en palabras y pulsaciones por minuto y juegos. Sin registro."],
   curso: ["Curso de mecanografía gratis desde cero · Typewrighting", "Aprende a escribir con todos los dedos sin mirar el teclado: 10 unidades y 74 niveles, dedo a dedo desde F y J. Gratis, en español y sin registrarte."],
-  practica: ["Test de mecanografía online gratis · Typewrighting", "Mide tu velocidad de escritura gratis con textos en español: pruebas por tiempo (de 30 s a 20 min) o por palabras. Resultado en ppm, pulsaciones y precisión."],
+  practica: ["Test de mecanografía gratis: tu velocidad de escritura · Typewrighting", "Mide tu velocidad de escritura con textos en español: pruebas por tiempo (de 30 s a 20 min) o por palabras. Resultado en ppm, pulsaciones y precisión."],
   reto: ["Ranking de mecanografía online · Typewrighting", "Compite en el ranking online de mecanografía en español: pruebas de 1, 3 y 5 minutos con un texto fijo cada una. Gratis, con cuenta opcional."],
   juegos: ["Juegos de mecanografía para niños, gratis · Typewrighting", "6 juegos de mecanografía gratis para niños y adultos: el tren de las letras, la cantina de los monstruos, carreras y más. En español y sin registro."],
   estadisticas: ["Tus estadísticas · Typewrighting", "Tu progreso, récords, logros y mapa de errores."],
@@ -224,6 +224,11 @@ let pTipo = "tiempo", pValor = 60, practicaEspecial = null, ultimoResultado = nu
 const PRESET = (document.body.dataset.preset || "").match(/^([tw])(\d+)$/);
 if (PRESET) { pTipo = PRESET[1] === "t" ? "tiempo" : "palabras"; pValor = +PRESET[2]; }
 const MARCADOR_PULS = document.body.dataset.unidad === "pulsaciones";
+/* Sin tildes: quita tildes y diéresis del texto (la ñ se queda: es una tecla, no un acento). Útil con teclados
+   de otro idioma o para quien aún no ha llegado a la unidad de tildes. Es más fácil, así que NO cuenta para
+   récords, ranking, logros ni certificado. /test-de-mecanografia-sin-acentos la trae activada (data-sintildes). */
+let pSinTildes = document.body.dataset.sintildes === "1";
+const quitarTildes = x => x.normalize("NFD").replace(/[\u0301\u0308]/g, "").normalize("NFC");
 
 /* ---------- Texto propio: el usuario pega un texto y lo escribe como una prueba ----------
    Los textos se guardan SOLO en este navegador (clave aparte, no viajan con la cuenta):
@@ -333,9 +338,9 @@ RUTAS.practica = () => {
   const texto = practicaEspecial ? null : propio ? { t: pPropio.t, x: pPropio.x } : elegirTexto(largoPrueba());
   const lista = pTipo === "tiempo" && !practicaEspecial && !propio ? TEXTOS.filter(t => t.n === largoPrueba()) : [];
   $("pTextos").style.display = lista.length > 1 ? "" : "none"; // .seg tiene display:flex, que anula hidden
-  $("pTextos").innerHTML = lista.length > 1 ? `<button data-t="" class="${!pTextoId ? "on" : ""}">Al azar</button>` + lista.map(t => `<button data-t="${t.id}" class="${pTextoId === t.id ? "on" : ""}">${esc(t.t)}${esTextoRanking(pValor, t.id) ? ` <small class="rk-chip">Ranking</small>` : ""}</button>`).join("") : "";
-  const deRanking = !practicaEspecial && !propio && porTiempo && rkPreparar(dur, texto);
-  $("pTitulo").innerHTML = (deRanking ? `<span class="rk-chip">Ranking</span> ` : "") + (practicaEspecial ? "<b>Practica tus errores</b> · 1 minuto con palabras que contienen las letras en las que más te equivocas" : propio ? "Texto propio: escríbelo completo lo más rápido posible y sin errores" : `<b>${esc(texto.t)}</b> · ${porTiempo ? `prueba de ${nombreModo("tiempo", pValor)}: escribe todo lo que puedas antes de que termine el tiempo` : `${pValor} palabras: escríbelas lo más rápido posible y sin errores`}`) + (deRanking ? `<br><span class="nota">Este texto tiene ranking online: si terminas la prueba con al menos un 90 % de precisión y sin pausas, tu resultado se envía al <a href="/ranking-de-mecanografia#${texto.id}">ranking de ${nombreDur(dur)}</a>.</span>` : "");
+  $("pTextos").innerHTML = lista.length > 1 ? `<button data-t="" class="${!pTextoId ? "on" : ""}">Al azar</button>` + lista.map(t => `<button data-t="${t.id}" class="${pTextoId === t.id ? "on" : ""}">${esc(t.t)}${esTextoRanking(pValor, t.id) && !pSinTildes ? ` <small class="rk-chip">Ranking</small>` : ""}</button>`).join("") : "";
+  const deRanking = rkPreparar(dur, !practicaEspecial && !propio && !pSinTildes && porTiempo ? texto : null); // siempre se llama: así no queda un texto de ranking de la prueba anterior
+  $("pTitulo").innerHTML = (deRanking ? `<span class="rk-chip">Ranking</span> ` : "") + (practicaEspecial ? "<b>Practica tus errores</b> · 1 minuto con palabras que contienen las letras en las que más te equivocas" : propio ? "Texto propio: escríbelo completo lo más rápido posible y sin errores" : `<b>${esc(texto.t)}</b> · ${porTiempo ? `prueba de ${nombreModo("tiempo", pValor)}: escribe todo lo que puedas antes de que termine el tiempo` : `${pValor} palabras: escríbelas lo más rápido posible y sin errores`}`) + (pSinTildes ? " · <b>sin tildes</b>" : "") + (deRanking ? `<br><span class="nota">Este texto tiene ranking online: si terminas la prueba con al menos un 90 % de precisión y sin pausas, tu resultado se envía al <a href="/ranking-de-mecanografia#${texto.id}">ranking de ${nombreDur(dur)}</a>.</span>` : "");
   $("pTiempoL").textContent = porTiempo ? "segundos restantes" : "segundos";
   $("pTiempo").textContent = porTiempo ? dur : 0;
   $("pPalL").textContent = porTiempo ? "palabras escritas" : "palabras";
@@ -344,7 +349,7 @@ RUTAS.practica = () => {
   if (MARCADOR_PULS) { $("pPpmL").textContent = "pulsaciones por minuto"; $("pPpm").textContent = 0; }
   motor = new Escritura({
     cont: $("pMotor"), teclado: $("pKb"), modo: porTiempo ? "tiempo" : "texto", dur,
-    texto: texto ? texto.x : null, generar: practicaEspecial ? generarDebiles : null, onTecla: (esp, ok) => { anotarTecla(esp, ok); rkTecla(motor); },
+    texto: texto ? (pSinTildes ? quitarTildes(texto.x) : texto.x) : null, generar: practicaEspecial ? (pSinTildes ? () => quitarTildes(generarDebiles()) : generarDebiles) : null, onTecla: (esp, ok) => { anotarTecla(esp, ok); rkTecla(motor); },
     onCambio: d => {
       $("pPpm").textContent = MARCADOR_PULS ? d.cpm : d.ppm; $("pAcc").textContent = d.precision + "%";
       $("pTiempo").textContent = porTiempo ? d.restante : Math.floor(d.segundos);
@@ -383,10 +388,10 @@ function finPractica(d) {
   const ant = propio ? 0 : p.records[modo] || 0;
   /* Precisión mínima: 85 % siempre; el usuario puede exigirse más en Ajustes */
   const minAcc = Math.max(85, +prefs().precMin || 85);
-  const valido = d.precision >= minAcc && !d.pausa && !propio;
+  const valido = d.precision >= minAcc && !d.pausa && !propio && !pSinTildes;
   if (valido && d.ppm > ant) p.records[modo] = d.ppm;
   registrar(Object.assign({ tipo: propio ? "propio" : "practica", modo, ppm: d.ppm, acc: d.precision, seg: d.segundos, pal: d.palabras },
-    d.pausa ? { pausa: true } : {}, d.precision < minAcc && d.precision >= 85 ? { bajaPrec: true } : {}));
+    d.pausa ? { pausa: true } : {}, pSinTildes ? { sinTildes: true } : {}, d.precision < minAcc && d.precision >= 85 ? { bajaPrec: true } : {}));
   medir("test-terminado", { modo, ppm: d.ppm, precision: d.precision });
   const r = $("pRes");
   const media = p.tests.filter(t => t.tipo === "practica").slice(-10);
@@ -396,6 +401,7 @@ function finPractica(d) {
   const mins = Math.floor(d.segundos / 60), segs = Math.round(d.segundos % 60);
   const antesDeTiempo = pTipo === "tiempo" && !practicaEspecial && d.restante > 0;
   const aviso = propio ? "Las pruebas con texto propio se guardan en tus estadísticas, pero no cuentan para los récords, los logros ni el certificado."
+    : pSinTildes ? "Sin tildes la prueba es más fácil, así que el resultado se guarda en tus estadísticas, pero no cuenta para los récords, el ranking ni el certificado."
     : d.pausa ? "Has utilizado la pausa, así que el resultado se guarda en tus estadísticas, pero no cuenta para los récords ni para el certificado."
     : d.precision < minAcc ? `Con una precisión inferior al ${minAcc} % el resultado no cuenta como récord${minAcc > 85 ? " (es el mínimo que has elegido en Ajustes)" : ""}. Te recomendamos reducir un poco la velocidad.`
     : `Tu media en las últimas ${media.length} pruebas es de ${prom} ppm.`;
@@ -436,6 +442,8 @@ $("pTextos").addEventListener("click", e => {
 });
 $("pEspecial").addEventListener("click", e => { if (e.target.id === "pEspOff") { practicaEspecial = null; recargarPractica(); } });
 $("pVerKb").addEventListener("change", () => { $("pKb").hidden = !$("pVerKb").checked; });
+$("pSinTildes").checked = pSinTildes;
+$("pSinTildes").addEventListener("change", () => { pSinTildes = $("pSinTildes").checked; recargarPractica(); });
 
 /* ================= ESTADÍSTICAS ================= */
 const NOMBRE_MODO = { debiles: "Practica tus errores" };
