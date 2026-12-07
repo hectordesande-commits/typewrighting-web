@@ -134,13 +134,15 @@ async function alCambiarSesion(ev, s) {
     if (vieneDeEnlace()) limpiarUrl();
     pintarUsuario();
     if (typeof sincronizarAliasRk === "function" && (ev === "SIGNED_IN" || ev === "INITIAL_SESSION")) sincronizarAliasRk(); // alias del ranking elegido al crear la cuenta
+    if (typeof sincronizarNl === "function" && (ev === "SIGNED_IN" || ev === "INITIAL_SESSION")) sincronizarNl(); // newsletter (newsletter.js)
     return;
   }
   sesion = null;
   if (ev === "INITIAL_SESSION") {
     const p = new URLSearchParams(location.search);
-    if (p.get("error_description")) aviso(`No se ha podido iniciar sesión: ${esc(p.get("error_description"))}`);
-    else if (p.get("code")) { aviso("Tu correo está confirmado. Inicia sesión con tu correo electrónico y tu contraseña."); abrirCuenta("entrar"); }
+    const nl = typeof enPaginaNl === "function" && enPaginaNl(); // enlace de la newsletter (newsletter.js)
+    if (p.get("error_description")) nl ? estadoPaginaNl("<p><b>El enlace ha caducado o ya se usó.</b> Vuelve a escribir tu correo abajo y te enviaremos otro.</p>") : aviso(`No se ha podido iniciar sesión: ${esc(p.get("error_description"))}`);
+    else if (p.get("code")) { if (nl) nlEnlaceSinSesion(); else { aviso("Tu correo está confirmado. Inicia sesión con tu correo electrónico y tu contraseña."); abrirCuenta("entrar"); } }
     if (vieneDeEnlace()) limpiarUrl();
     if (BD.cuenta && !BD.cuenta.caducada) { BD.cuenta.caducada = true; Almacen.guardar(BD); }
   }
@@ -253,13 +255,15 @@ async function accionCuenta(tipo, f) {
   if ((tipo === "crear" || tipo === "nueva") && pass.length < 8) { mensajeCuenta("La contraseña debe tener al menos 8 caracteres.", true); return; }
   /* Ranking: casilla y alias del alta (se guardan en los datos del usuario; ranking.js los aplica al iniciar sesión) */
   const rkAcepto = !!(f.rkAcepto && f.rkAcepto.checked), rkAlias = f.rkAlias ? f.rkAlias.value.trim().replace(/\s+/g, " ") : "";
+  const datosAlta = f.rkAlias ? { rk_acepto: rkAcepto, rk_alias: rkAcepto ? rkAlias : null } : {};
+  if (f.nlAcepto && f.nlAcepto.checked) datosAlta.newsletter = true; // la base de datos la da de alta al confirmar el correo (supabase-newsletter.sql)
   if (tipo === "crear" && rkAcepto && typeof motivoAlias === "function" && motivoAlias(rkAlias)) { mensajeCuenta(motivoAlias(rkAlias), true); return; }
   if (boton) { boton.disabled = true; boton.dataset.txt = boton.textContent; boton.textContent = "Espera, por favor…"; }
   mensajeCuenta("");
   await conLib(async () => {
     let r;
     if (tipo === "entrar") r = await sb.auth.signInWithPassword({ email, password: pass });
-    if (tipo === "crear") r = await sb.auth.signUp({ email, password: pass, options: { emailRedirectTo: URL_BASE, data: f.rkAlias ? { rk_acepto: rkAcepto, rk_alias: rkAcepto ? rkAlias : null } : {} } });
+    if (tipo === "crear") r = await sb.auth.signUp({ email, password: pass, options: { emailRedirectTo: URL_BASE, data: datosAlta } });
     if (tipo === "olvido") r = await sb.auth.resetPasswordForEmail(email, { redirectTo: URL_BASE });
     if (tipo === "nueva") r = await sb.auth.updateUser({ password: pass });
     if (r.error) { mensajeCuenta(textoError(r.error), true); return; }
@@ -281,6 +285,7 @@ function salirLocal() {
   if (BD.cuenta) delete BD.perfiles[idCuenta(BD.cuenta.uid)];
   BD.cuenta = null; sesion = null; BD.activo = idInvitado();
   Almacen.guardar(BD); aplicarPrefs(); pintarUsuario(); $("mAjustes").hidden = true; ir();
+  if (typeof pintarCajasNl === "function") { nlEstadoCache = undefined; pintarCajasNl(); }
 }
 async function cerrarSesion() {
   if (BD.cuenta && BD.cuenta.pendiente) await sincronizar();
@@ -330,7 +335,8 @@ function pintarCuenta(vista, email) {
       <label>Contraseña<input name="pass" type="password" required minlength="8" autocomplete="new-password" placeholder="Mínimo 8 caracteres"></label>
       ${typeof aliasSugerido === "function" ? `<div class="rk-alta"><label class="comp-acepto"><input type="checkbox" name="rkAcepto"> Tengo 14 años o más y acepto aparecer en el ranking online con este alias:</label>
       <input name="rkAlias" maxlength="20" autocomplete="off" spellcheck="false" aria-label="Alias para el ranking" value="${esc(aliasSugerido())}">
-      <span class="letra-pequena">Tus resultados válidos en las pruebas de ranking se publicarán automáticamente con ese alias. Puedes cambiarlo o salir en Ajustes.</span></div>` : ""}${msg}
+      <span class="letra-pequena">Tus resultados válidos en las pruebas de ranking se publicarán automáticamente con ese alias. Puedes cambiarlo o salir en Ajustes.</span></div>` : ""}
+      <label class="comp-acepto nl-alta"><input type="checkbox" name="nlAcepto"> Quiero recibir la newsletter: un correo al mes como máximo con los artículos nuevos. Puedo darme de baja cuando quiera.</label>${msg}
       <button class="btn" type="submit">Crear cuenta</button></form>
       <p class="letra-pequena">Al crear la cuenta aceptas el <a href="#aviso-legal" data-cerrar>aviso legal</a> y confirmas que has leído la <a href="#privacidad" data-cerrar>política de privacidad</a>. Si tienes menos de 14 años, necesitas permiso de tu madre, padre o tutor.</p>
       <p class="cambiar">¿Ya tienes cuenta? <button class="enlace" data-c="v-entrar">Iniciar sesión</button></p>`,

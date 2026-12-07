@@ -11,7 +11,7 @@ RewriteRule ^(.*)$ https://www.typewrighting.es/$1 [R=301,L]
 RewriteRule ^(versiones|_fuente)(/.*)?$ - [R=404,L]
 RewriteRule (^|/)\.(git|github)(/.*)?$ - [R=404,L]
 RewriteRule ^(README\.md|[a-z0-9-]+\.zip)$ - [R=404,L]
-RewriteRule ^(PUBLICAR\.md|CUENTAS\.md|supabase\.sql|supabase-competicion\.sql|supabase-ranking\.sql|netlify\.toml|typewrighting-subir\.zip)$ - [R=404,L]
+RewriteRule ^(PUBLICAR\.md|CUENTAS\.md|supabase\.sql|supabase-competicion\.sql|supabase-ranking\.sql|supabase-newsletter\.sql|NEWSLETTER-PASOS\.md|netlify\.toml|typewrighting-subir\.zip)$ - [R=404,L]
 
 # 2b. El antiguo reto diario y la competición semanal son ahora el ranking
 RewriteRule ^(reto-diario|competicion-de-mecanografia)(\.html)?/?$ /ranking-de-mecanografia [R=301,L]

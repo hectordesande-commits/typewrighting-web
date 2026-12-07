@@ -16,12 +16,13 @@
 <meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#ffffff">
+<link rel="alternate" type="application/rss+xml" title="Blog de Typewrighting" href="https://www.typewrighting.es/feed.xml">
 <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "Organization", "@id": "https://www.typewrighting.es/#org", "name": "Typewrighting", "url": "https://www.typewrighting.es/", "logo": "https://www.typewrighting.es/og-imagen.png", "email": "administracion@typewrighting.es"}, {"@type": "WebSite", "@id": "https://www.typewrighting.es/#web", "name": "Typewrighting", "url": "https://www.typewrighting.es/", "inLanguage": "es", "publisher": {"@id": "https://www.typewrighting.es/#org"}}, {"@type": "WebPage", "@id": "https://www.typewrighting.es/privacidad", "url": "https://www.typewrighting.es/privacidad", "name": "Política de privacidad · Typewrighting", "description": "Cómo trata Typewrighting tus datos: sin cuenta, tu progreso se queda en tu navegador; con cuenta, se guarda en la nube.", "inLanguage": "es", "isPartOf": {"@id": "https://www.typewrighting.es/#web"}}]}</script>
 <link rel="preload" href="fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/plexmono-400.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/plexmono-500.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="css/estilos.css?v=9e5c8125">
+<link rel="stylesheet" href="css/estilos.css?v=9a6ab369">
 <script>/* Aplica el tema elegido antes de pintar, para que no parpadee */try{var d=JSON.parse(localStorage.getItem("tecleo-datos-v2")),t=d&&d.perfiles[d.activo]&&d.perfiles[d.activo].prefs&&d.perfiles[d.activo].prefs.tema;if(t==="claro"||t==="oscuro")document.documentElement.dataset.theme=t==="claro"?"light":"dark"}catch(e){}</script>
 </head>
 <body data-vista="privacidad">
@@ -33,6 +34,7 @@
     <a href="/test-de-mecanografia" data-v="practica">Práctica</a>
     <a href="/ranking-de-mecanografia" data-v="reto">Ranking</a>
     <a href="/juegos-de-mecanografia" data-v="juegos">Juegos</a>
+    <a href="/guias-de-mecanografia" data-v="blog">Blog</a>
     <a href="/estadisticas" data-v="estadisticas">Estadísticas</a>
   </nav>
   <div class="top-der">
@@ -71,12 +73,14 @@
       <p><b>Compartir un resultado.</b> La imagen con tu resultado se crea en tu propio navegador. Si la compartes, la descargas o copias el enlace, eres tú quien decide dónde publicarla; nosotros no la recibimos.</p>
       <p><b>Test insertado en otras webs.</b> Otras páginas pueden mostrar nuestro test de mecanografía dentro de su web (desde la dirección /test-insertable). Esa versión no guarda nada en tu navegador, no usa cuentas ni cookies y no envía estadísticas de visitas. Como en cualquier visita, nuestro servidor de alojamiento registra los datos técnicos de la conexión descritos arriba.</p>
       <p id="ranking"><b>Ranking online (opcional, solo con cuenta).</b> Sin cuenta, los resultados de las pruebas de ranking no se envían a ningún servidor: solo calculamos en tu navegador el puesto que tendrías, consultando el ranking público. Con cuenta, cuando haces una prueba con un texto de ranking enviamos el resultado: caracteres correctos, precisión y los intervalos de tiempo entre pulsaciones (solo los milisegundos, no qué teclas pulsas), para comprobar que es real. Al crear la cuenta puedes marcar la casilla «Tengo 14 años o más y acepto aparecer en el ranking online con este alias»; si la marcas, cada resultado válido se publica automáticamente con ese alias, su velocidad y su precisión, sin volver a preguntarte. Si no la marcas, o si te registras con Google, no se publica nada hasta que lo aceptes expresamente. No uses tu nombre real ni tu correo como alias. Puedes cambiar el alias o salir del ranking cuando quieras en Ajustes («Salir del ranking» borra tu alias y tus resultados del ranking y deja de enviar los siguientes).</p>
+      <p id="newsletter"><b>Newsletter (opcional).</b> Si te suscribes, tratamos tu dirección de correo electrónico, la fecha en que confirmaste la suscripción, desde dónde te suscribiste (formulario, registro o Ajustes) y, si te das de baja, la fecha de la baja. La suscripción solo se activa cuando abres el enlace que te enviamos por correo (doble confirmación). Para gestionarla, al confirmar desde el formulario se crea una cuenta gratuita con ese correo y sin contraseña, a la que se aplica todo lo dicho sobre las cuentas; puedes borrarla en Ajustes cuando quieras. Te enviaremos como máximo un correo al mes con los artículos nuevos del blog y novedades de Typewrighting, sin publicidad de terceros. Cada envío incluye un enlace para darte de baja en un clic; también puedes hacerlo en Ajustes → Newsletter o escribiéndonos.</p>
       <p>Si nos escribes por correo, trataremos tu dirección y tu mensaje solo para contestarte.</p>
       <p><b>Estadísticas de visitas, sin cookies.</b> Para saber cuánta gente usa la web, desde dónde llega y qué secciones funcionan, usamos Umami, una herramienta de analítica que no usa cookies ni guarda nada en tu dispositivo. Registra la página visitada, la página o buscador de procedencia, el tipo de navegador, sistema operativo y dispositivo, el país (deducido de la IP) y acciones como terminar un test o superar un nivel, con su velocidad y precisión. La dirección IP no se guarda: solo se usa en el momento para calcular el país y un identificador anónimo que se renueva cada mes, de modo que no podemos saber quién eres ni seguirte más allá de ese periodo.</p>
       <h2>3. Para qué y con qué base legal</h2>
       <ul>
         <li>Crear y mantener tu cuenta y sincronizar tu progreso: es necesario para darte el servicio que pides al registrarte (ejecución de un contrato, art. 6.1.b RGPD).</li>
-        <li>Enviarte los correos de la cuenta (confirmar el alta, recuperar la contraseña): misma base, art. 6.1.b RGPD. No enviamos publicidad por correo.</li>
+        <li>Enviarte los correos de la cuenta (confirmar el alta, recuperar la contraseña): misma base, art. 6.1.b RGPD.</li>
+        <li>Enviarte la newsletter: tu consentimiento, que das al marcar la casilla y confirmar tu correo (art. 6.1.a RGPD y art. 21 de la Ley 34/2002, LSSI). Puedes retirarlo en cualquier momento dándote de baja, sin que afecte a lo enviado antes. No enviamos publicidad de terceros.</li>
         <li>Servir la web y mantenerla segura: interés legítimo (art. 6.1.f RGPD).</li>
         <li>Estadísticas de visitas sin cookies (Umami): interés legítimo en saber cómo se usa la web para mejorarla (art. 6.1.f RGPD). Los datos son agregados y no permiten identificarte. Puedes oponerte escribiéndonos o usando un bloqueador de rastreadores, que la web respeta.</li>
         <li>Registrar y validar tus resultados del ranking: interés legítimo en ofrecer un ranking justo y evitar trampas y abusos (art. 6.1.f RGPD). Publicar tu alias y tus resultados en el ranking: tu consentimiento, que das al marcar la casilla al crear la cuenta (o al pulsar «Aparecer en el ranking») y puedes retirar en cualquier momento con «Salir del ranking» en Ajustes (art. 6.1.a RGPD).</li>
@@ -84,13 +88,13 @@
         <li>Publicidad, cuando se active: tu consentimiento (art. 6.1.a RGPD), que puedes retirar en cualquier momento.</li>
       </ul>
       <h2>4. Cuánto tiempo</h2>
-      <p>Los datos de tu cuenta se conservan mientras la tengas. Si la borras (en Ajustes, «Borrar mi cuenta»), se eliminan al momento tu cuenta y tu progreso de nuestra base de datos; las copias de seguridad del proveedor se sobrescriben en sus plazos habituales. Los datos de tu navegador se quedan ahí hasta que los borres (desde Estadísticas, «Borrar todo mi progreso», o borrando los datos del navegador). Los registros del servidor se conservan el tiempo que fija el proveedor de alojamiento. Las estadísticas de visitas se conservan 6 meses. En el ranking, los detalles de cada intento se borran a los 60 días; tu mejor marca en cada prueba y tu alias se conservan mientras no los borres, y si borras tu cuenta se borran también. Los correos, el tiempo necesario para atender tu consulta.</p>
+      <p>Los datos de tu cuenta se conservan mientras la tengas. Si la borras (en Ajustes, «Borrar mi cuenta»), se eliminan al momento tu cuenta y tu progreso de nuestra base de datos; las copias de seguridad del proveedor se sobrescriben en sus plazos habituales. Los datos de tu navegador se quedan ahí hasta que los borres (desde Estadísticas, «Borrar todo mi progreso», o borrando los datos del navegador). Los registros del servidor se conservan el tiempo que fija el proveedor de alojamiento. Las estadísticas de visitas se conservan 6 meses. En el ranking, los detalles de cada intento se borran a los 60 días; tu mejor marca en cada prueba y tu alias se conservan mientras no los borres, y si borras tu cuenta se borran también. Los correos, el tiempo necesario para atender tu consulta. La suscripción a la newsletter se conserva hasta que te des de baja; después guardamos solo la fecha de la baja, para acreditar que la pediste y no volver a escribirte, hasta que borres la cuenta.</p>
       <h2>5. Con quién se comparten</h2>
       <p>No vendemos ni cedemos tus datos. Los proveedores que nos prestan servicio actúan como encargados del tratamiento, con un contrato que les obliga a proteger los datos y a usarlos solo para darnos el servicio:</p>
       <ul>
         <li><b>Hostinger International Ltd.</b> (Chipre, Unión Europea): alojamiento de la web.</li>
-        <li><b>Supabase, Inc.</b> (Estados Unidos): base de datos y autenticación de las cuentas, y resultados del ranking. Los datos se guardan en servidores de la Unión Europea. Como Supabase es una empresa estadounidense, puede haber acceso desde fuera de la UE (por ejemplo, para soporte); en ese caso se aplican las cláusulas contractuales tipo aprobadas por la Comisión Europea, incluidas en su contrato de encargo del tratamiento.</li>
-        <li>El servicio de correo con el que se envían los mensajes de la cuenta.</li>
+        <li><b>Supabase, Inc.</b> (Estados Unidos): base de datos y autenticación de las cuentas, resultados del ranking y lista de suscriptores de la newsletter. Los datos se guardan en servidores de la Unión Europea. Como Supabase es una empresa estadounidense, puede haber acceso desde fuera de la UE (por ejemplo, para soporte); en ese caso se aplican las cláusulas contractuales tipo aprobadas por la Comisión Europea, incluidas en su contrato de encargo del tratamiento.</li>
+        <li>El servicio de correo con el que se envían los mensajes de la cuenta y la newsletter (Hostinger, desde administracion@typewrighting.es).</li>
         <li><b>Umami Software, Inc.</b> (Estados Unidos): estadísticas de visitas sin cookies. Los datos se guardan en servidores de la Unión Europea; si hubiera acceso desde fuera de la UE, se aplican las cláusulas contractuales tipo de la Comisión Europea incluidas en su contrato de encargo del tratamiento.</li>
         <li>Solo si se activa y lo aceptas, el servicio de publicidad que se indique en la política de cookies.</li>
       </ul>
@@ -111,7 +115,7 @@
 
 <footer class="band pie"><div class="wrap">
   <div><b>Typew<span class="r">right</span>ing</b> · Escribe rápido. Escríbelo bien.</div>
-  <nav class="pie-links" aria-label="Enlaces del pie"><a href="/guias-de-mecanografia">Guías</a><a href="/ejercicios-de-mecanografia">Ejercicios</a><a href="/test-pulsaciones-por-minuto">Pulsaciones por minuto</a><a href="/mecanografia-para-ninos">Mecanografía para niños</a><a href="/inserta-el-test">Inserta el test en tu web</a><a href="/aviso-legal">Aviso legal</a><a href="/privacidad">Privacidad</a><a href="/cookies">Cookies</a><button class="enlace" data-a="cookies">Configurar cookies</button></nav>
+  <nav class="pie-links" aria-label="Enlaces del pie"><a href="/guias-de-mecanografia">Blog</a><a href="/newsletter">Newsletter</a><a href="/ejercicios-de-mecanografia">Ejercicios</a><a href="/test-pulsaciones-por-minuto">Pulsaciones por minuto</a><a href="/mecanografia-para-ninos">Mecanografía para niños</a><a href="/inserta-el-test">Inserta el test en tu web</a><a href="/aviso-legal">Aviso legal</a><a href="/privacidad">Privacidad</a><a href="/cookies">Cookies</a><button class="enlace" data-a="cookies">Configurar cookies</button></nav>
   <div>Atajos: <kbd>Esc</kbd> detiene la prueba · <kbd>Ctrl</kbd> + <kbd>P</kbd> la pausa · <kbd>Ctrl</kbd> + <kbd>Enter</kbd> la reinicia</div>
 </div></footer>
 
@@ -139,6 +143,8 @@
     <div class="seg" data-pref="objetivo" role="group" aria-label="Objetivo diario en minutos"><button data-v="0">No</button><button data-v="5">5</button><button data-v="10">10</button><button data-v="15">15</button><button data-v="30">30</button></div></div>
   <h3 class="aj-sec aj-sec2">Ranking online</h3>
   <div class="aj-fila" id="ajRanking"></div>
+  <h3 class="aj-sec aj-sec2" id="ajNlTit" hidden>Newsletter</h3>
+  <div class="aj-fila" id="ajNewsletter" hidden></div>
 </div></div>
 <div class="modal" id="mCuenta" hidden><div class="modal-box ancho" role="dialog" aria-modal="true" aria-label="Cuenta"><button class="cerrar" data-cerrar aria-label="Cerrar">×</button><div id="cuentaBody"></div></div></div>
 <div class="modal" id="modal" hidden><div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="modalTxt"><p id="modalTxt"></p><div class="modal-btns"><button class="btn ghost" id="modalNo">Cancelar</button><button class="btn danger" id="modalSi">Sí, continuar</button></div></div></div>
@@ -176,7 +182,7 @@
 <script src="js/textos.js?v=34c74f85"></script>
 <script src="js/textos-largos.js?v=5bfcdff1"></script>
 <script src="js/motor.js?v=7407a4e9"></script>
-<script src="js/app.js?v=8c909ef4"></script>
+<script src="js/app.js?v=c6b3504a"></script>
 <script src="js/accesibilidad.js?v=340f17ed"></script>
 <script src="js/curso-datos.js?v=eba087cd"></script>
 <script src="js/curso.js?v=b420ed95"></script>
@@ -191,7 +197,8 @@
 <script src="js/juego-carrera.js?v=cb4efaba"></script>
 <script src="js/consentimiento.js?v=e5ed8789"></script>
 <script src="js/preferencias.js?v=bca8d2be"></script>
-<script src="js/cuentas.js?v=9c2d5640"></script>
+<script src="js/cuentas.js?v=0dc76d53"></script>
+<script src="js/newsletter.js?v=4a3c5aec"></script>
 <script>iniciar();</script>
 </body>
 </html>

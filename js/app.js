@@ -120,7 +120,7 @@ function ir() {
   if (typeof pararJuego === "function") pararJuego();
   vistaActual = v;
   document.querySelectorAll(".vista").forEach(s => s.classList.toggle("on", s.id === "v-" + v));
-  document.querySelectorAll("#nav a").forEach(a => { const on = a.dataset.v === v || (v === "leccion" && a.dataset.v === "curso"); a.classList.toggle("on", on); if (on) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
+  document.querySelectorAll("#nav a").forEach(a => { const on = a.dataset.v === v || (v === "leccion" && a.dataset.v === "curso") || (a.dataset.v === "blog" && v === "articulo" && !!document.body.dataset.blog); a.classList.toggle("on", on); if (on) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
   const nv = v === "leccion" && arg ? nivelPorId(arg) : null, nu = v === "leccion" && /^u\d+$/.test(arg) ? MUNDOS[+arg.slice(1) - 1] : null;
   const [tit, desc] = nv ? [`${nv.t} · Unidad ${nv.m}: ${mundoDe(nv).t} · Curso de mecanografía · Typewrighting`, nv.intro]
     : nu ? [`Unidad ${nu.id}: ${nu.t} · Curso de mecanografía · Typewrighting`, nu.ex.que] : TITULOS[v] || TITULOS[v === "leccion" ? "curso" : "inicio"];

@@ -799,3 +799,22 @@ body.insertable{background:var(--bg)}
 .rk-alta input[name=rkAlias]{font:16px var(--ui);padding:8px 12px;min-height:40px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
 .cert-sub{margin-top:22px;font-size:17px}
 .cert-curso-aviso{margin:10px 0 0;font-size:14px}.cert-curso-aviso .btn{margin-left:8px;padding:6px 12px;font-size:14px}
+/* ---------- Blog y newsletter ---------- */
+.lista-blog time{font:400 13px var(--mono);color:var(--mute);margin-top:2px}
+.nl-caja{margin:32px 0 8px;padding:20px 22px;border:1px solid var(--line);border-radius:12px;background:var(--soft)}
+.nl-caja[hidden]{display:none}
+.texto-articulo .nl-caja h2{margin:0 0 4px;font-size:19px}
+.nl-caja>p{margin:0 0 12px;color:var(--mute)}
+.nl-form{display:flex;flex-direction:column;gap:10px}
+.nl-fila{display:flex;gap:8px;flex-wrap:wrap}
+.nl-fila[hidden],.nl-acepto[hidden]{display:none}
+.nl-fila input{flex:1 1 220px;font:16px var(--ui);padding:10px 12px;min-height:44px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.nl-fila input:focus{border-color:var(--ink);outline:none}
+.nl-fila input[readonly]{color:var(--mute)}
+.nl-acepto{display:flex;gap:8px;align-items:flex-start;color:var(--mute);font-size:14px;cursor:pointer;line-height:1.5}
+.nl-acepto input{width:18px;height:18px;margin-top:2px;flex:0 0 auto;accent-color:var(--red)}
+.nl-msg{margin:0!important;font-size:15px;max-width:none!important}.nl-msg.error{color:var(--red)}
+.nl-estado{margin:16px 0;padding:14px 18px;border-left:3px solid var(--red);background:var(--soft);border-radius:0 8px 8px 0}
+.nl-estado p{margin:0 0 6px;max-width:none}.nl-estado p:last-child{margin:0}
+.nl-alta{margin-top:2px}
+@media (max-width:420px){#nav a{padding:12px 4px;font-size:14px}}
