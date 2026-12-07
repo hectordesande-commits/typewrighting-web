@@ -58,6 +58,7 @@ const ATAJO_PAUSA = ES_MAC ? "⌘ + P" : "Ctrl + P";
 /* Palabras que se pintan de golpe: los textos largos (hasta 4000 palabras) se van añadiendo
    a medida que se escribe, para que la página no se vuelva lenta. */
 const LOTE_PALABRAS = 300;
+const AVISO_INICIO = op => op.controles ? "El tiempo empieza a contar con la primera letra que escribas." : "Haz clic aquí o pulsa una tecla para comenzar";
 
 /* ---------- Clase principal ---------- */
 class Escritura {
@@ -67,7 +68,7 @@ class Escritura {
     this.op = op;
     op.cont.innerHTML = `<div class="sheet">
       <div class="view"><div class="words"></div><div class="caret"></div></div>
-      <div class="hint">Haz clic aquí o pulsa una tecla para comenzar</div>
+      <div class="hint"><span class="hint-t"></span>${op.controles ? `<button type="button" class="btn hint-btn">Empezar <kbd>Intro</kbd></button>` : ""}</div>
       <input class="inp" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Escribe aquí el texto de la prueba" aria-describedby="ayudaEscritura">
     </div>${op.controles ? `<div class="ctrl">
       <button type="button" class="ctl-pausa" disabled title="Pausar la prueba (${ATAJO_PAUSA})"><span>Pausar</span> <kbd>${ATAJO_PAUSA}</kbd></button>
@@ -76,7 +77,7 @@ class Escritura {
     </div>` : ""}`;
     const q = s => op.cont.querySelector(s);
     this.sheet = q(".sheet"); this.view = q(".view"); this.wordsEl = q(".words");
-    this.caret = q(".caret"); this.hint = q(".hint"); this.inp = q(".inp");
+    this.caret = q(".caret"); this.hint = q(".hint"); this.hintT = q(".hint-t"); this.hintBtn = q(".hint-btn"); this.inp = q(".inp");
     this.btnParar = q(".ctl-parar"); this.btnReini = q(".ctl-reini"); this.btnPausa = q(".ctl-pausa");
     if (op.teclado) pintarTeclado(op.teclado);
     this.enlazar();
@@ -95,7 +96,7 @@ class Escritura {
     this.wordsEl.innerHTML = ""; this.pintadas = 0;
     this.pintarHasta(LOTE_PALABRAS);
     this.sheet.classList.remove("typing");
-    this.aviso("Haz clic aquí o pulsa una tecla para comenzar");
+    this.aviso(AVISO_INICIO(this.op));
     this.cambio();
     this.op.onReinicio?.();
     requestAnimationFrame(() => this.colocar());
@@ -123,7 +124,13 @@ class Escritura {
     window.scrollBy({ top: dy, behavior: "instant" });
     return true;
   }
-  aviso(t) { this.hint.textContent = t; this.hint.hidden = !t; }
+  /* Con botones (práctica), antes de empezar se ve el botón «Empezar» (o Intro): coloca la pantalla y pone el foco.
+     Elegir opciones (duración, tipo, texto) ya NO mueve la página. */
+  aviso(t) {
+    this.hintT.textContent = t; this.hint.hidden = !t;
+    if (this.hintBtn) this.hintBtn.hidden = this.empezado || this.fin || this.pausado;
+  }
+  preparar() { if (this.empezado || this.fin) return; this.encuadrar(); this.enfocar(); }
   /* Añade al final las palabras que faltan hasta la número n (sin repintar las que ya están) */
   pintarHasta(n) {
     const hasta = Math.min(n, this.palabras.length), desde = this.pintadas;
@@ -339,6 +346,7 @@ class Escritura {
     this.btnPausa?.addEventListener("click", () => this.alternarPausa());
     this.btnParar?.addEventListener("click", () => { this.parar(); this.enfocar(); });
     this.btnReini?.addEventListener("click", () => this.pedirReinicio());
+    this.hintBtn?.addEventListener("click", e => { e.stopPropagation(); this.preparar(); });
     inp.addEventListener("focus", () => { if (!this.fin && !this.pausado) this.hint.hidden = true; if (!this.empezado) this.encuadrar(); });
     // En el móvil, al abrirse el teclado la ventana visible se encoge: se vuelve a encuadrar
     window.visualViewport?.addEventListener("resize", () => {
@@ -349,7 +357,7 @@ class Escritura {
     inp.addEventListener("blur", () => {
       if (this.fin || this.destruido) return;
       if (this.enMarcha()) this.pausar("porque has salido del área de escritura");
-      else this.aviso("Haz clic aquí o pulsa una tecla para comenzar");
+      else this.aviso(AVISO_INICIO(this.op));
     });
     inp.addEventListener("keydown", e => {
       if (e.key === "Backspace") { e.preventDefault(); this.borrar(e.ctrlKey || e.altKey); }

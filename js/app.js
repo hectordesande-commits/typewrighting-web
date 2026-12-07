@@ -147,6 +147,10 @@ document.addEventListener("keydown", e => {
   if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); motor.pedirReinicio(); return; }
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "p" && motor.op.controles && motor.enMarcha()) { e.preventDefault(); motor.alternarPausa(); return; }
   if (e.key === " " && !motor.empezado) return; // el espacio no empieza nada: deja que baje la página
+  /* Intro = botón «Empezar»: coloca la pantalla y pone el foco en el área de escritura (sin empezar el reloj) */
+  if (e.key === "Enter" && !e.ctrlKey && !e.metaKey && motor.op.controles && !motor.empezado && !motor.fin && (!(a && (a.tagName === "BUTTON" || a.tagName === "A")) || a.closest(".seg"))) {
+    e.preventDefault(); motor.preparar(); return;
+  }
   if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !(a && (a.tagName === "BUTTON" || a.tagName === "A") && (e.key === " " || e.key === "Enter"))) {
     if (motor.fin) { motor.pedirReinicio(); return; }
     /* Primera tecla con el ejercicio fuera de la vista: la pantalla se coloca y esa tecla NO cuenta,
@@ -259,7 +263,7 @@ $("pPropio").addEventListener("click", e => {
     guardarPropios(lista);
   }
   if (!pPropio) return;
-  pPropioEditar = false; recargarPractica(true); motor?.encuadrar();
+  pPropioEditar = false; recargarPractica();
 });
 const nombreModo = (tipo, v) => tipo === "tiempo" ? OPC_TIEMPO.find(o => o.v === v)?.l : `${v} palabras`;
 /* Cada prueba usa un único texto escrito para su longitud (ver textos.js) */
@@ -417,15 +421,15 @@ $("pRes").addEventListener("click", e => {
 $("pTipo").addEventListener("click", e => {
   const b = e.target.closest("button"); if (!b) return;
   if (pTipo !== b.dataset.v) { pTipo = b.dataset.v; if (pTipo !== "propio") pValor = pTipo === "tiempo" ? 60 : 40; }
-  practicaEspecial = null; recargarPractica(); motor?.encuadrar();
+  practicaEspecial = null; recargarPractica();
 });
 $("pOpc").addEventListener("click", e => {
   const b = e.target.closest("button"); if (!b) return;
-  pValor = +b.dataset.v; practicaEspecial = null; recargarPractica(); motor?.encuadrar(); // elegir la prueba ya la coloca en pantalla
+  pValor = +b.dataset.v; practicaEspecial = null; recargarPractica(); // elegir opciones no mueve la página: se coloca con «Empezar» (o Intro)
 });
 $("pTextos").addEventListener("click", e => {
   const b = e.target.closest("button[data-t]"); if (!b) return;
-  pTextoId = b.dataset.t || null; recargarPractica(); motor?.encuadrar();
+  pTextoId = b.dataset.t || null; recargarPractica();
 });
 $("pEspecial").addEventListener("click", e => { if (e.target.id === "pEspOff") { practicaEspecial = null; recargarPractica(); } });
 $("pVerKb").addEventListener("change", () => { $("pKb").hidden = !$("pVerKb").checked; });
