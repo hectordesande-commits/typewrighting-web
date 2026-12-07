@@ -141,7 +141,7 @@ JUEGOS.lluvia = {
         juego.vidas--; $("jVidas").textContent = "♥".repeat(juego.vidas) + "♡".repeat(3 - juego.vidas);
         $("jCampo").classList.add("golpe"); setTimeout(() => $("jCampo").classList.remove("golpe"), 250);
         if (juego.caen.every(x => !x.txt.startsWith(juego.buffer))) juego.buffer = "";
-        if (juego.vidas <= 0) { finJuego("Fin de la partida", juego.puntos, `<b>${juego.puntos}</b> puntos · ${juego.aciertos} palabras · nivel ${juego.nivel}`); return; }
+        if (juego.vidas <= 0) { finJuego("Fin de la partida", juego.puntos, `<b>${juego.puntos}</b> ${juego.puntos === 1 ? "punto" : "puntos"} · ${pl(juego.aciertos, "palabra")} · nivel ${juego.nivel}`); return; }
       }
     }
     pintarLluvia();

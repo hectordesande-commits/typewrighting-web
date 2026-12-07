@@ -627,7 +627,7 @@ function finEjercicio(l, d, maxF) {
     medir("nivel-superado", { nivel: l.id, estrellas: est, libre: LIBRE });
     const finMundo = l.jefe, finCurso = l.g === NIVELES.length;
     html = `<h2>${finCurso ? "Has completado el curso" : finMundo ? `Unidad ${m.id} completada` : "Nivel superado"}</h2><div class="estrellas">${estrellasHTML(est)}</div>${nums}
-      <p>${LIBRE ? "Lo has superado en práctica libre, así que no se guarda en tu progreso." : finCurso ? (cursoCompleto(p) ? "Ya escribes con todos los dedos y sin mirar el teclado. Tu certificado de fin de curso está listo; el siguiente paso es ganar velocidad en la práctica libre." : `Has aprobado el examen final. Para el certificado de fin de curso te faltan ${NIVELES.length - nivelesHechos(p)} niveles por superar; los tienes marcados sin estrellas en el mapa del curso.`) : finMundo ? `Se abre la unidad ${m.id + 1}: <b>${esc(MUNDOS[m.id].t)}</b>.` : est < 3 ? `Para 3 estrellas: ${Math.max(1, Math.floor(maxF / 5))} errores como máximo y unas ${Math.ceil(Math.max(Math.max(l.ppm, 6) * 1.4, Math.max(l.ppm, 6) + 4))} ppm.` : ""}</p>
+      <p>${LIBRE ? "Lo has superado en práctica libre, así que no se guarda en tu progreso." : finCurso ? (cursoCompleto(p) ? "Ya escribes con todos los dedos y sin mirar el teclado. Tu certificado de fin de curso está listo; el siguiente paso es ganar velocidad en la práctica libre." : `Has aprobado el examen final. Para el certificado de fin de curso te faltan ${pl(NIVELES.length - nivelesHechos(p), "nivel", "niveles")} por superar; los tienes marcados sin estrellas en el mapa del curso.`) : finMundo ? `Se abre la unidad ${m.id + 1}: <b>${esc(MUNDOS[m.id].t)}</b>.` : est < 3 ? `Para 3 estrellas: ${pl(Math.max(1, Math.floor(maxF / 5)), "error", "errores")} como máximo y unas ${Math.ceil(Math.max(Math.max(l.ppm, 6) * 1.4, Math.max(l.ppm, 6) + 4))} ppm.` : ""}</p>
       <div class="res-btns">${finCurso ? `${!LIBRE && cursoCompleto(p) ? `<button class="btn" data-a="cert-curso">Ver tu certificado</button>` : ""}<a class="btn${!LIBRE && cursoCompleto(p) ? " ghost" : ""}" href="#practica">Ir a la práctica libre</a>` : `<a class="btn" href="${enlaceNivel(sig, p)}" data-a="ir">${finMundo ? `Comenzar la unidad ${m.id + 1}` : `Siguiente: ${esc(sig.t)}`} <kbd>Intro</kbd></a>`}<a class="btn ghost" href="#curso">Volver al mapa</a></div>`;
   } else {
     c.fallidas++;
@@ -646,7 +646,7 @@ function finEjercicio(l, d, maxF) {
       <div class="res-btns"><button class="btn" data-a="seguir">Continuar <kbd>Intro</kbd></button><a class="btn ghost" href="#curso">Volver al mapa</a></div>`;
   }
   r.innerHTML = html; r.hidden = false; r.scrollIntoView({ block: "nearest", behavior: "smooth" });
-  anunciar(`${r.querySelector("h2").textContent}. ${d.ppm} palabras por minuto, ${d.fallos} errores. Pulsa Intro para continuar.`);
+  anunciar(`${r.querySelector("h2").textContent}. ${d.ppm} palabras por minuto, ${pl(d.fallos, "error", "errores")}. Pulsa Intro para continuar.`);
 }
 function finPrueba(d) {
   const p = progreso(), r = $("lecRes");

@@ -404,7 +404,7 @@ function finPractica(d) {
     : pSinTildes ? "Sin tildes la prueba es más fácil, así que el resultado se guarda en tus estadísticas, pero no cuenta para los récords, el ranking ni el certificado."
     : d.pausa ? "Has utilizado la pausa, así que el resultado se guarda en tus estadísticas, pero no cuenta para los récords ni para el certificado."
     : d.precision < minAcc ? `Con una precisión inferior al ${minAcc} % el resultado no cuenta como récord${minAcc > 85 ? " (es el mínimo que has elegido en Ajustes)" : ""}. Te recomendamos reducir un poco la velocidad.`
-    : `Tu media en las últimas ${media.length} pruebas es de ${prom} ppm.`;
+    : (media.length === 1 ? "Es tu primera prueba. A partir de la siguiente verás aquí tu media." : `Tu media en las últimas ${media.length} pruebas es de ${prom} ppm.`);
   r.innerHTML = `<h2>${valido && d.ppm > ant && ant ? "🏅 Nuevo récord personal" : "Resultado"}</h2>
     <div class="res-nums">
       <div class="stat"><b>${d.ppm}</b><span>palabras por minuto</span></div>
@@ -462,11 +462,11 @@ RUTAS.estadisticas = () => {
   const ult = prac.slice(-5), prom = ult.length ? Math.round(ult.reduce((s, t) => s + t.ppm, 0) / ult.length) : 0;
   $("eTiles").innerHTML = [
     [Math.max(0, ...prac.map(t => t.ppm)) || "–", "mejor velocidad (ppm)"],
-    [prom || "–", "media últimos 5 tests"],
+    [prom || "–", "media de las últimas 5 pruebas"],
     [acc ? acc + "%" : "–", "precisión media"],
     [`${hechas}/${NIVELES.length}`, "niveles del curso"],
     [racha(p) ? `${racha(p)}` : "0", "días seguidos", "fuego"],
-    [fmtTiempo(p.tiempo), `de práctica · ${todos.length} ejercicios`]
+    [fmtTiempo(p.tiempo), `de práctica · ${pl(todos.length, "ejercicio")}`]
   ].map(([b, s, c]) => `<div class="tile ${c || ""}"><b>${esc(b)}</b><span>${esc(s)}</span></div>`).join("");
 
   const fila = m => { const v = p.records[m], t = prac.filter(x => x.modo === m).length;

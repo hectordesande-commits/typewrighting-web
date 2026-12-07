@@ -289,7 +289,7 @@ body.premium .anuncio{display:none}
   .top .wrap{gap:0 12px;min-height:56px}
   #nav{order:3;width:100%;overflow-x:auto;margin:0 -4px}#nav a{padding:12px 8px}
   .top-der{order:2}.pro-link{display:none}.user span{display:none}
-  .kb:not(.calor):not(.mini){display:none}.check{display:none}
+  .kb:not(.calor):not(.mini){display:none}.check.ver-kb{display:none}
   .kb .k{height:32px;font-size:10px}.row{gap:3px}.kb{gap:3px;padding:8px}
   .stats{gap:20px}.stat b{font-size:24px}.sheet{padding:18px}
   .tile{border-bottom:1px solid var(--line)}
@@ -817,4 +817,16 @@ body.insertable{background:var(--bg)}
 .nl-estado{margin:16px 0;padding:14px 18px;border-left:3px solid var(--red);background:var(--soft);border-radius:0 8px 8px 0}
 .nl-estado p{margin:0 0 6px;max-width:none}.nl-estado p:last-child{margin:0}
 .nl-alta{margin-top:2px}
-@media (max-width:420px){#nav a{padding:12px 4px;font-size:14px}}
+@media (max-width:420px){#nav{justify-content:space-between;margin:0}#nav a{padding:12px 0;font-size:14px}}
+
+/* v31: pulido de móvil y detalles */
+@media(max-width:600px){.ctrl kbd{display:none}.ctrl button{min-height:40px;flex:1;justify-content:center}}
+@media(max-width:600px){#pOpc{display:grid;grid-template-columns:repeat(3,1fr)}#pOpc button{padding-inline:6px}}
+.pie-links a,.pie-links .enlace{display:inline-block;padding:3px 0}
+.pie-atajos{display:none}
+body[data-vista="practica"] .pie-atajos{display:block}
+@media (hover:none) and (pointer:coarse){body[data-vista="practica"] .pie-atajos{display:none}}
+.texto-guia>.mapa-cols{max-width:none}
+@media(min-width:900px){.mapa-cols{grid-template-columns:repeat(4,1fr)}}
+@media (hover:none) and (pointer:coarse){.hint-btn kbd{display:none}}
+@media (max-width:350px){#nav a{font-size:13px}}

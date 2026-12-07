@@ -24,3 +24,6 @@ const Almacen = {
       logros: {}, retos: {}, juegos: {}, textos: [], premium: false, clase: "", prefs: {}, reinicio: 0 };
   }
 };
+
+/* Singular o plural según la cantidad: pl(1, "prueba") → "1 prueba"; pl(3, "prueba") → "3 pruebas" */
+function pl(n, sing, plur) { return `${n} ${n === 1 ? sing : (plur || sing + "s")}`; }

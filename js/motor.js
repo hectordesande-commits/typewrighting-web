@@ -58,7 +58,10 @@ const ATAJO_PAUSA = ES_MAC ? "⌘ + P" : "Ctrl + P";
 /* Palabras que se pintan de golpe: los textos largos (hasta 4000 palabras) se van añadiendo
    a medida que se escribe, para que la página no se vuelva lenta. */
 const LOTE_PALABRAS = 300;
-const AVISO_INICIO = op => op.controles ? "El tiempo empieza a contar con la primera letra que escribas." : "Haz clic aquí o pulsa una tecla para comenzar";
+/* En móviles y tabletas no hay Esc ni atajos: los avisos hablan de tocar y de los botones */
+const TACTIL = window.matchMedia?.("(hover: none) and (pointer: coarse)").matches || false;
+const AVISO_INICIO = op => op.controles ? "El tiempo empieza a contar con la primera letra que escribas." : TACTIL ? "Toca aquí para comenzar" : "Haz clic aquí o pulsa una tecla para comenzar";
+const AVISO_OTRA = TACTIL ? "Pulsa Reiniciar para comenzar otra" : `Pulsa Esc o ${ATAJO_REINICIO} para comenzar otra`;
 
 /* ---------- Clase principal ---------- */
 class Escritura {
@@ -146,7 +149,7 @@ class Escritura {
     if (!this.enMarcha() || this.pausado) return;
     clearInterval(this.timer); this.pausado = true; this.huboPausa = true; this.tPausa = performance.now();
     this.sheet.classList.add("pausa"); this.sheet.classList.remove("typing");
-    this.aviso(`${this.op.controles ? "Prueba en pausa" : "Ejercicio en pausa"}${motivo ? " " + motivo : ""}. Pulsa ${this.op.controles ? ATAJO_PAUSA + ", " : ""}cualquier tecla o haz clic aquí para reanudarlo`);
+    this.aviso(`${this.op.controles ? "Prueba en pausa" : "Ejercicio en pausa"}${motivo ? " " + motivo : ""}. ${TACTIL ? "Toca aquí" : `Pulsa ${this.op.controles ? ATAJO_PAUSA + ", " : ""}cualquier tecla o haz clic aquí`} para reanudar${this.op.controles ? "la" : "lo"}`);
     this.cambio();
   }
   reanudar() {
@@ -171,7 +174,7 @@ class Escritura {
     this.sheet.classList.remove("typing", "pausa");
     const d = this.datos();
     this.cambio(); this.iluminar();
-    this.aviso(`Prueba detenida. Pulsa Esc o ${ATAJO_REINICIO} para comenzar otra`);
+    this.aviso(`Prueba detenida. ${AVISO_OTRA}`);
     (this.op.onParar || this.op.onFin)?.(d);
   }
   /* Reiniciar: en la práctica pone un texto nuevo (alReiniciar); si no, repite el mismo */
@@ -269,7 +272,7 @@ class Escritura {
     const d = this.datos();
     if (this.op.modo === "tiempo" && d.restante <= 0) d.segundos = this.op.dur;
     this.cambio(); this.iluminar();
-    this.aviso(this.limite ? "Ejercicio interrumpido: has superado el máximo de errores" : this.op.controles ? `Prueba finalizada. Pulsa Esc o ${ATAJO_REINICIO} para comenzar otra` : "Ejercicio finalizado. Pulsa Esc o haz clic para repetirlo");
+    this.aviso(this.limite ? "Ejercicio interrumpido: has superado el máximo de errores" : this.op.controles ? `Prueba finalizada. ${AVISO_OTRA}` : TACTIL ? "Ejercicio finalizado. Toca aquí para repetirlo" : "Ejercicio finalizado. Pulsa Esc o haz clic para repetirlo");
     this.op.onFin?.(d);
   }
   escribir(ch) {
