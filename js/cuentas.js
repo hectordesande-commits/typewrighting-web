@@ -88,6 +88,8 @@ function fusionar(a, b, sumar) {
   r.tiempo = sumar ? (a.tiempo || 0) + (b.tiempo || 0) : Math.max(a.tiempo || 0, b.tiempo || 0);
   r.textos = [...new Map([...b.textos, ...a.textos].map(t => [JSON.stringify(t), t])).values()];
   r.certNombre = a.certNombre || b.certNombre || "";
+  const fins = [a.cursoFin, b.cursoFin].filter(Boolean); // fecha de fin de curso: la primera
+  if (fins.length) r.cursoFin = Math.min(...fins); else delete r.cursoFin;
   r.prefs = ((b.prefs && b.prefs.t) || 0) > ((a.prefs && a.prefs.t) || 0) ? b.prefs : a.prefs || {};
   return r;
 }

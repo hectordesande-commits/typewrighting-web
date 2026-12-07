@@ -120,6 +120,16 @@ function estado(l) {
   const p = progreso();
   return p.curso3[l.id] || (p.curso3[l.id] = estadoNuevo());
 }
+/* CERTIFICADO DE FIN DE CURSO: exige los 74 niveles superados en p.curso3. La práctica libre guarda en
+   ESTADO_LIBRE (nunca en p.curso3) y la prueba de nivel solo desbloquea, así que ninguna de las dos lo da.
+   Los niveles traídos del curso anterior (migrado) sí cuentan: se aprobaron de verdad en aquella versión. */
+const cursoCompleto = p => { migrarCurso(p); return NIVELES.every(l => p.curso3?.[l.id]?.hecho); };
+function datosFinCurso(p) {
+  if (!cursoCompleto(p)) return null;
+  if (!p.cursoFin) { p.cursoFin = Date.now(); guardar(); } // quien ya lo tenía completo antes de existir el certificado
+  const ex = p.curso3[NIVELES[NIVELES.length - 1].id];
+  return { d: p.cursoFin, estrellas: estrellasCurso(p), max: NIVELES.length * 3, ppm: ex.ppm || 0, acc: ex.acc || 0 };
+}
 const nivelesHechos = p => { migrarCurso(p); return NIVELES.filter(l => p.curso3?.[l.id]?.hecho).length; };
 const estrellasCurso = p => NIVELES.reduce((s, l) => s + (p.curso3?.[l.id]?.estrellas || 0), 0);
 function nivelActual(p) { progreso(); return NIVELES[Math.min(p.desbloq3, NIVELES.length) - 1]; }
@@ -402,7 +412,9 @@ function teclasDeNivel(l) {
 RUTAS.curso = () => {
   const p = progreso(), C = p.curso3, actual = nivelActual(p);
   const hechos = nivelesHechos(p), est = estrellasCurso(p);
-  $("progCurso").innerHTML = `<b>${hechos} de ${NIVELES.length} niveles</b> · ${est} de ${NIVELES.length * 3} ★<div class="barra"><i style="width:${hechos / NIVELES.length * 100}%"></i></div>`;
+  $("progCurso").innerHTML = `<b>${hechos} de ${NIVELES.length} niveles</b> · ${est} de ${NIVELES.length * 3} ★<div class="barra"><i style="width:${hechos / NIVELES.length * 100}%"></i></div>`
+    + (hechos === NIVELES.length ? `<p class="cert-curso-aviso"><b>Curso completado.</b> <button class="btn" data-a="cert-curso">Ver tu certificado</button></p>`
+      : `<p class="nota cert-curso-aviso">Al superar los ${NIVELES.length} niveles obtienes un certificado de fin de curso con tu nombre. Los niveles hechos en práctica libre no cuentan.</p>`);
   $("avisoNivel").hidden = p.nivelHecho || p.desbloq3 > 1;
   $("mundos").innerHTML = MUNDOS.map(m => {
     const niv = m.niveles, hm = niv.filter(l => C[l.id]?.hecho).length;
@@ -608,13 +620,15 @@ function finEjercicio(l, d, maxF) {
     c.estrellas = Math.max(c.estrellas || 0, est); c.hecho = true; c.ronda = 0; c.fallidas = 0; c.foco = [];
     c.ppm = Math.max(c.ppm, d.ppm); c.acc = Math.max(c.acc, d.precision);
     if (!LIBRE) p.desbloq3 = Math.max(p.desbloq3, Math.min(l.g + 1, NIVELES.length));
+    const recienTerminado = !LIBRE && !p.cursoFin && cursoCompleto(p);
+    if (recienTerminado) { p.cursoFin = Date.now(); medir("curso-completado"); }
     EJ = null;
     guardar(); comprobarLogros();
     medir("nivel-superado", { nivel: l.id, estrellas: est, libre: LIBRE });
     const finMundo = l.jefe, finCurso = l.g === NIVELES.length;
     html = `<h2>${finCurso ? "Has completado el curso" : finMundo ? `Unidad ${m.id} completada` : "Nivel superado"}</h2><div class="estrellas">${estrellasHTML(est)}</div>${nums}
-      <p>${LIBRE ? "Lo has superado en práctica libre, así que no se guarda en tu progreso." : finCurso ? "Ya escribes con todos los dedos y sin mirar el teclado. El siguiente paso es ganar velocidad en la práctica libre." : finMundo ? `Se abre la unidad ${m.id + 1}: <b>${esc(MUNDOS[m.id].t)}</b>.` : est < 3 ? `Para 3 estrellas: ${Math.max(1, Math.floor(maxF / 5))} errores como máximo y unas ${Math.ceil(Math.max(Math.max(l.ppm, 6) * 1.4, Math.max(l.ppm, 6) + 4))} ppm.` : ""}</p>
-      <div class="res-btns">${finCurso ? `<a class="btn" href="#practica">Ir a la práctica libre</a>` : `<a class="btn" href="${enlaceNivel(sig, p)}" data-a="ir">${finMundo ? `Comenzar la unidad ${m.id + 1}` : `Siguiente: ${esc(sig.t)}`} <kbd>Intro</kbd></a>`}<a class="btn ghost" href="#curso">Volver al mapa</a></div>`;
+      <p>${LIBRE ? "Lo has superado en práctica libre, así que no se guarda en tu progreso." : finCurso ? (cursoCompleto(p) ? "Ya escribes con todos los dedos y sin mirar el teclado. Tu certificado de fin de curso está listo; el siguiente paso es ganar velocidad en la práctica libre." : `Has aprobado el examen final. Para el certificado de fin de curso te faltan ${NIVELES.length - nivelesHechos(p)} niveles por superar; los tienes marcados sin estrellas en el mapa del curso.`) : finMundo ? `Se abre la unidad ${m.id + 1}: <b>${esc(MUNDOS[m.id].t)}</b>.` : est < 3 ? `Para 3 estrellas: ${Math.max(1, Math.floor(maxF / 5))} errores como máximo y unas ${Math.ceil(Math.max(Math.max(l.ppm, 6) * 1.4, Math.max(l.ppm, 6) + 4))} ppm.` : ""}</p>
+      <div class="res-btns">${finCurso ? `${!LIBRE && cursoCompleto(p) ? `<button class="btn" data-a="cert-curso">Ver tu certificado</button>` : ""}<a class="btn${!LIBRE && cursoCompleto(p) ? " ghost" : ""}" href="#practica">Ir a la práctica libre</a>` : `<a class="btn" href="${enlaceNivel(sig, p)}" data-a="ir">${finMundo ? `Comenzar la unidad ${m.id + 1}` : `Siguiente: ${esc(sig.t)}`} <kbd>Intro</kbd></a>`}<a class="btn ghost" href="#curso">Volver al mapa</a></div>`;
   } else {
     c.fallidas++;
     c.foco = Object.entries(fallosTeclas).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k]) => k).filter(k => k.length === 1);

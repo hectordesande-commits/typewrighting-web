@@ -44,27 +44,33 @@ function mejorTest60(p) {
   return p.tests.filter(t => t.tipo === "practica" && t.modo === "t60" && t.acc >= 90 && !t.pausa && !t.sinTildes && !t.bajaPrec).sort((a, b) => b.ppm - a.ppm)[0];
 }
 function pintarTarjetaCertificado() {
-  const p = P(), m = mejorTest60(p);
+  const p = P(), m = mejorTest60(p), fc = datosFinCurso(p);
   $("eCert").innerHTML = `<h2>Certificado de velocidad</h2>
     ${m ? `<p class="cert-num"><b>${m.ppm}</b> ppm · ${m.acc} % de precisión</p><p class="nota">Tu mejor prueba de 1 minuto con al menos un 90 % de precisión.</p>
       <button class="btn" data-a="cert">Ver mi certificado</button>`
     : `<p>Demuestra tu velocidad con un certificado con tu nombre. Para obtenerlo, realiza una prueba de <b>1 minuto</b> con al menos un <b>90 % de precisión</b>.</p>
       <button class="btn ghost" id="eIrCert">Realizar la prueba de 1 minuto</button>`}
+    <h2 class="cert-sub">Certificado de fin de curso</h2>
+    ${fc ? `<p class="nota">Has completado los ${NIVELES.length} niveles del curso con ${fc.estrellas} de ${fc.max} estrellas.</p><button class="btn" data-a="cert-curso">Ver mi certificado de fin de curso</button>`
+      : `<p class="nota">Se obtiene al superar los ${NIVELES.length} niveles del curso (llevas ${nivelesHechos(p)}). La práctica libre no cuenta.</p><a class="btn ghost" href="/curso-mecanografia">Ir al curso</a>`}
 `;
   const b = $("eIrCert");
   if (b) b.onclick = () => { pTipo = "tiempo"; pValor = 60; practicaEspecial = null; location.hash = "practica"; };
 }
-function abrirCertificado() {
-  const p = P(), m = mejorTest60(p);
-  if (!m) { aviso("Primero debes realizar una prueba de 1 minuto con al menos un 90 % de precisión."); return; }
+let CERT_TIPO = "velocidad"; // "velocidad" (mejor prueba de 1 minuto) o "curso" (fin de curso)
+function abrirCertificado(tipo = "velocidad") {
+  const p = P();
+  if (tipo === "curso" && !datosFinCurso(p)) { aviso(`El certificado de fin de curso se obtiene al superar los ${NIVELES.length} niveles del curso.`); return; }
+  if (tipo === "velocidad" && !mejorTest60(p)) { aviso("Primero debes realizar una prueba de 1 minuto con al menos un 90 % de precisión."); return; }
+  CERT_TIPO = tipo;
   $("certNombre").value = p.certNombre || (p.invitado ? "" : p.nombre);
   dibujarCertificado();
   $("mCert").hidden = false;
-  medir("certificado-abierto");
+  medir("certificado-abierto", { tipo });
   if (!$("certNombre").value) $("certNombre").focus();
 }
 function dibujarCertificado() {
-  const p = P(), m = mejorTest60(p), nombre = $("certNombre").value.trim() || "Tu nombre";
+  const p = P(), curso = CERT_TIPO === "curso", m = curso ? datosFinCurso(p) : mejorTest60(p), nombre = $("certNombre").value.trim() || "Tu nombre";
   const c = $("certCanvas"), x = c.getContext("2d"), W = c.width, H = c.height;
   const F = "Inter, system-ui, sans-serif", M = "'IBM Plex Mono', ui-monospace, monospace";
   const TINTA = "#141414", GRIS = "#7a7a7a", ACENTO = "#b4574f";
@@ -77,12 +83,18 @@ function dibujarCertificado() {
   let px = W / 2 - ancho / 2; x.textAlign = "left";
   partes.forEach(([t, c]) => { x.fillStyle = c; x.fillText(t, px, 190); px += x.measureText(t).width; });
   x.textAlign = "center";
-  x.fillStyle = GRIS; x.font = `500 24px ${F}`; x.fillText("CERTIFICADO DE MECANOGRAFÍA", W / 2, 240);
+  x.fillStyle = GRIS; x.font = `500 24px ${F}`; x.fillText(curso ? "CERTIFICADO DE FIN DE CURSO" : "CERTIFICADO DE MECANOGRAFÍA", W / 2, 240);
   x.fillStyle = GRIS; x.font = `400 32px ${F}`; x.fillText("Se certifica que", W / 2, 370);
   x.fillStyle = TINTA; x.font = `600 80px ${F}`; x.fillText(nombre, W / 2, 470, W - 260);
-  x.fillStyle = GRIS; x.font = `400 32px ${F}`; x.fillText("ha alcanzado una velocidad de escritura de", W / 2, 560);
-  x.fillStyle = TINTA; x.font = `600 112px ${F}`; x.fillText(`${m.ppm} palabras por minuto`, W / 2, 700, W - 260);
-  x.fillStyle = TINTA; x.font = `400 32px ${F}`; x.fillText(`con un ${m.acc} % de precisión en una prueba de 1 minuto.`, W / 2, 780);
+  if (curso) {
+    x.fillStyle = GRIS; x.font = `400 32px ${F}`; x.fillText("ha completado el curso de mecanografía al tacto", W / 2, 560);
+    x.fillStyle = TINTA; x.font = `600 88px ${F}`; x.fillText(`${MUNDOS.length} unidades · ${NIVELES.length} niveles`, W / 2, 690, W - 260);
+    x.fillStyle = TINTA; x.font = `400 32px ${F}`; x.fillText(`con ${m.estrellas} de ${m.max} estrellas${m.ppm ? ` y ${m.ppm} palabras por minuto en el examen final` : ""}.`, W / 2, 780, W - 260);
+  } else {
+    x.fillStyle = GRIS; x.font = `400 32px ${F}`; x.fillText("ha alcanzado una velocidad de escritura de", W / 2, 560);
+    x.fillStyle = TINTA; x.font = `600 112px ${F}`; x.fillText(`${m.ppm} palabras por minuto`, W / 2, 700, W - 260);
+    x.fillStyle = TINTA; x.font = `400 32px ${F}`; x.fillText(`con un ${m.acc} % de precisión en una prueba de 1 minuto.`, W / 2, 780);
+  }
   x.strokeStyle = "#e2e2e2"; x.lineWidth = 2; x.beginPath(); x.moveTo(140, H - 210); x.lineTo(W - 140, H - 210); x.stroke();
   const f = new Date(m.d).toLocaleDateString("es-ES", { day: "numeric", month: "long", year: "numeric" });
   const cod = "TW-" + (m.d % 1e8).toString(36).toUpperCase();
@@ -94,7 +106,8 @@ function dibujarCertificado() {
 $("certNombre").addEventListener("input", () => { P().certNombre = $("certNombre").value.trim(); guardar(); dibujarCertificado(); });
 $("certDescargar").addEventListener("click", () => {
   $("certCanvas").toBlob(b => {
-    const a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = "certificado-typewrighting.png";
+    const a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = CERT_TIPO === "curso" ? "certificado-fin-de-curso-typewrighting.png" : "certificado-typewrighting.png";
     document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
   });
 });
+document.addEventListener("click", e => { if (e.target.closest("[data-a=cert-curso]")) abrirCertificado("curso"); });

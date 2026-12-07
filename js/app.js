@@ -72,7 +72,7 @@ const hayModal = () => [...document.querySelectorAll(".modal")].some(m => !m.hid
 const RUTAS = {};
 const TITULOS = {
   inicio: ["Mecanografía online gratis: curso y test · Typewrighting", "Aprende mecanografía gratis en español: curso desde cero por unidades, test de velocidad en palabras y pulsaciones por minuto y juegos. Sin registro."],
-  curso: ["Curso de mecanografía gratis desde cero · Typewrighting", "Aprende a escribir con todos los dedos sin mirar el teclado: 10 unidades y 74 niveles, dedo a dedo desde F y J. Gratis, en español y sin registrarte."],
+  curso: ["Curso de mecanografía gratis desde cero, con certificado · Typewrighting", "Aprende a escribir con todos los dedos sin mirar el teclado: 10 unidades y 74 niveles desde F y J. Gratis, sin registro y con certificado al terminar."],
   practica: ["Test de mecanografía gratis: tu velocidad de escritura · Typewrighting", "Mide tu velocidad de escritura con textos en español: pruebas por tiempo (de 30 s a 20 min) o por palabras. Resultado en ppm, pulsaciones y precisión."],
   reto: ["Ranking de mecanografía online · Typewrighting", "Compite en el ranking online de mecanografía en español: pruebas de 1, 3 y 5 minutos con un texto fijo cada una. Gratis, con cuenta opcional."],
   juegos: ["Juegos de mecanografía para niños, gratis · Typewrighting", "6 juegos de mecanografía gratis para niños y adultos: el tren de las letras, la cantina de los monstruos, carreras y más. En español y sin registro."],
