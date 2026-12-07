@@ -19,6 +19,7 @@
 
 const MUNDOS = [
   { id: 1, t: "La fila guía", d: "La posición base: cada dedo en su tecla.", ex: {
+    breve: "La posición de reposo. Los índices van sobre F y J, que tienen relieve, y el resto de dedos a su lado.",
       que: "La fila guía es la fila central del teclado: A S D F para la mano izquierda y J K L Ñ para la derecha. Es la posición de reposo. Todas las demás teclas se alcanzan desde aquí y, después de pulsarlas, los dedos vuelven a esta fila.",
       dedos: "Busca con los índices las teclas F y J: tienen un pequeño relieve. Apoya el resto de los dedos a los lados, uno por tecla. Los pulgares descansan sobre el espacio. G y H no tienen dedo fijo: las pulsan los índices estirándose hacia el centro.",
       teclas: "asdfghjklñ", consejos: ["Mira la pantalla, no tus manos. Al principio irás despacio; es lo esperado.", "Pulsa con un toque corto y ligero, sin apretar.", "Usa siempre el mismo pulgar para el espacio."] },
@@ -45,6 +46,7 @@ const MUNDOS = [
       intro: "Una ronda larga con toda la fila guía.", consejo: "Precisión antes que velocidad." }
   ]},
   { id: 2, t: "La fila superior", d: "Las vocales E, I, O, U y el resto de la fila de arriba.", ex: {
+    breve: "Las vocales E, I, O, U y el resto de la fila de arriba. Cada dedo sube desde su tecla de la fila guía y vuelve.",
       que: "La fila superior contiene cuatro vocales (E, I, O, U) y algunas de las consonantes más frecuentes, como R, T y P. Al terminarla podrás escribir la mayoría de las palabras del español.",
       dedos: "Cada dedo sube desde su tecla de la fila guía a la de arriba, un poco hacia la izquierda: el corazón izquierdo de D a E, el anular derecho de L a O. Los índices cubren además la columna del centro: el izquierdo pulsa R y T, y el derecho, U e Y. Pulsa y vuelve enseguida a la fila guía.",
       teclas: "qwertyuiop", consejos: ["El dedo sube, pulsa y regresa. La mano no se desplaza.", "Si cometes muchos errores, reduce el ritmo: la velocidad llega por sí sola.", "Tras la Q casi siempre va la U: que, quien, aquí."] },
@@ -69,6 +71,7 @@ const MUNDOS = [
       intro: "Una ronda larga con las dos filas aprendidas.", consejo: "Respira y no aceleres al final." }
   ]},
   { id: 3, t: "La fila inferior", d: "Las últimas letras, la coma, el punto y el guion.", ex: {
+    breve: "Z, X, C, V, B, N, M, la coma, el punto y el guion. Cada dedo baja desde la fila guía y vuelve.",
       que: "La fila inferior completa el abecedario (Z, X, C, V, B, N, M) y añade tres signos que vas a usar a diario: la coma, el punto y el guion.",
       dedos: "Ahora los dedos bajan desde su tecla de la fila guía a la de abajo, un poco hacia la derecha: el corazón izquierdo de D a C, el corazón derecho de K a la coma, el anular derecho de L al punto. Los índices cubren también la columna del centro: el izquierdo pulsa V y B, y el derecho, N y M. Pulsa y vuelve a la fila guía.",
       teclas: "zxcvbnm,.-", consejos: ["Después de la coma y del punto va siempre un espacio.", "Baja el dedo sin doblar la muñeca.", "La N es muy frecuente: merece la pena dominarla."] },
@@ -93,6 +96,7 @@ const MUNDOS = [
       intro: "Todas las letras y los signos de la fila inferior en una ronda larga.", consejo: "Ritmo constante de principio a fin." }
   ]},
   { id: 4, t: "Fluidez", d: "Las sílabas y palabras que más vas a escribir.", ex: {
+    breve: "Sílabas y palabras frecuentes del español, para escribirlas sin pensar letra a letra.",
       que: "Ya conoces todas las letras. Ahora toca automatizar lo que más se repite en español: sílabas frecuentes, las cien palabras más usadas, palabras largas y grupos que siempre van juntos, como «de la» o «por eso».",
       dedos: "No hay teclas nuevas: cada letra se pulsa con el dedo que ya has aprendido. El objetivo es que una sílaba o una palabra corta salga como un solo gesto, sin pensar letra a letra.",
       teclas: "", consejos: ["Lee una palabra por delante de la que escribes.", "El espacio también es una tecla: púlsalo sin pausa.", "Desde el examen de esta unidad, el teclado de la pantalla desaparece."] },
@@ -111,6 +115,7 @@ const MUNDOS = [
       intro: "Primer examen sin teclado en pantalla.", consejo: "Ya no necesitas la ayuda visual. Confía en tus dedos." }
   ]},
   { id: 5, t: "Mayúsculas", d: "Mayús con la mano contraria a la letra.", ex: {
+    breve: "Mayús se pulsa con la mano contraria a la letra: letra de la izquierda, Mayús derecho, y al revés.",
       que: "Las mayúsculas se escriben manteniendo pulsada la tecla Mayús. Hay dos, una a cada lado, y la regla es siempre la misma: se usa la de la mano contraria a la letra.",
       dedos: "Para una letra de la mano derecha (J, L, M, P…), el meñique izquierdo mantiene el Mayús izquierdo. Para una letra de la mano izquierda (A, S, R, T…), el meñique derecho mantiene el Mayús derecho. Primero Mayús, luego la letra, y se suelta.",
       teclas: "shl shr", consejos: ["No uses Bloq Mayús: se pierde tiempo y se cometen errores.", "Mayús y letra deben sonar casi a la vez.", "Punto, espacio y Mayús forman un solo movimiento."] },
@@ -127,6 +132,7 @@ const MUNDOS = [
       intro: "Mayúsculas de los dos lados, sin teclado en pantalla.", consejo: "Mano contraria, siempre." }
   ]},
   { id: 6, t: "Tildes", d: "Para escribir correctamente en español.", ex: {
+    breve: "Una tilde son dos pulsaciones: primero la tecla de la tilde y después la vocal.",
       que: "En el teclado, una vocal con tilde son dos pulsaciones: primero la tecla de la tilde y después la vocal. La tecla de la tilde no escribe nada por sí sola; por eso se llama tecla muerta.",
       dedos: "La tilde está a la derecha de la Ñ y se pulsa con el meñique derecho. Para la ü, mantén el Mayús izquierdo, pulsa la tecla de la tilde y suelta; después pulsa la U.",
       dedosLA: "La tilde está a la derecha de la P y se pulsa con el meñique derecho. Para la ü, mantén el Mayús izquierdo, pulsa la tecla de la tilde y suelta; después pulsa la U.",
@@ -146,6 +152,7 @@ const MUNDOS = [
       intro: "Toda la unidad, sin teclado en pantalla.", consejo: "Una tilde olvidada también cuenta como error." }
   ]},
   { id: 7, t: "Puntuación", d: "Comas, puntos, preguntas y exclamaciones.", ex: {
+    breve: "Punto y coma, dos puntos, ¿?, ¡! y comillas, dentro de frases reales.",
       que: "Los signos de puntuación dentro de frases reales: punto, coma, punto y coma, dos puntos, interrogaciones, exclamaciones y comillas. En español, las preguntas y las exclamaciones se abren y se cierran.",
       dedos: "Casi todos los signos están en la mano derecha y varios necesitan Mayús: ; es Mayús + coma, : es Mayús + punto y ? es Mayús + la tecla a la derecha del 0. Como esas teclas son de la mano derecha, el Mayús se pulsa con la izquierda.",
       teclas: ",.'¡12 shl shr", consejos: ["Después de un signo, siempre un espacio.", "No olvides el signo de apertura: ¿ y ¡.", "Un signo mal colocado también es un error."] },
@@ -168,6 +175,7 @@ const MUNDOS = [
       intro: "Puntuación completa, sin teclado en pantalla.", consejo: "Un signo mal colocado también es un error." }
   ]},
   { id: 8, t: "La fila de números", d: "Las cifras, dedo a dedo, como las filas de letras.", ex: {
+    breve: "Las cifras, dedo a dedo, igual que las filas de letras. Cada dedo sube dos filas y vuelve.",
       que: "La fila de números es la más alejada de la fila guía. Se aprende igual que las de letras: primero los índices, luego el corazón, y así hasta la fila completa. Al final, fechas, horas y cantidades dentro de frases.",
       dedos: "Cada cifra la pulsa el mismo dedo que la letra que tiene debajo: el índice izquierdo sube al 4 y al 5 (encima de R y T), el derecho al 6 y al 7, el corazón al 3 y al 8, el anular al 2 y al 9 y el meñique al 1 y al 0.",
       teclas: "1234567890", consejos: ["El salto es largo: estira el dedo, no muevas la mano.", "Vuelve a la fila guía después de cada número.", "No cambies de ritmo al llegar a una cifra."] },
@@ -194,6 +202,7 @@ const MUNDOS = [
       intro: "Números, fechas y cantidades sin teclado en pantalla.", consejo: "Cada número, con su dedo." }
   ]},
   { id: 9, t: "Símbolos", d: "Lo que necesitas para correos, cuentas y precios.", ex: {
+    breve: "Paréntesis, barra, signos de cálculo, %, @ y €. Casi todos se escriben con Mayús o AltGr.",
       que: "Los símbolos de uso diario: paréntesis, barra, signos de cálculo, por ciento, arroba y euro. Casi todos comparten tecla con un número y se escriben con Mayús o con AltGr.",
       dedos: "Con Mayús, cada símbolo lo pulsa el dedo de su número y el Mayús lo pone la otra mano: ( es Mayús + 8, ) es Mayús + 9, / es Mayús + 7. La arroba y el euro necesitan AltGr (a la derecha del espacio), que se mantiene con el pulgar derecho.",
       teclas: "2567890+- shl shr altgr e", consejos: ["Mantén Mayús o AltGr, pulsa la tecla y suelta.", "En español se deja un espacio antes del %: 20 %.", "Un correo con un error no llega: precisión total."] },
@@ -213,6 +222,7 @@ const MUNDOS = [
       intro: "Todos los símbolos sin teclado en pantalla.", consejo: "Aquí lo importante es la precisión." }
   ]},
   { id: 10, t: "Textos y velocidad", d: "Todo junto, sin ayudas y cada vez más rápido.", ex: {
+    breve: "Textos completos sin teclado en pantalla. La velocidad mínima sube en cada nivel.",
       que: "La última unidad junta todo lo aprendido en textos completos: frases, párrafos y textos largos. La velocidad mínima sube en cada nivel y el teclado de la pantalla ya no aparece.",
       dedos: "Ningún dedo nuevo. Mantén la posición de la fila guía, la mirada en la pantalla y un ritmo constante: escribir rápido es, sobre todo, no detenerse.",
       teclas: "", consejos: ["Si te equivocas, corrige con calma y continúa.", "Hombros relajados y respiración tranquila.", "Constancia antes que velocidad: la velocidad llega sola."] },

@@ -261,7 +261,7 @@ class Escritura {
     const d = this.datos();
     if (this.op.modo === "tiempo" && d.restante <= 0) d.segundos = this.op.dur;
     this.cambio(); this.iluminar();
-    this.aviso(this.limite ? "Ronda interrumpida: has superado el máximo de errores" : this.op.controles ? `Prueba finalizada. Pulsa Esc o ${ATAJO_REINICIO} para comenzar otra` : "Ejercicio finalizado. Pulsa Esc o haz clic para repetirlo");
+    this.aviso(this.limite ? "Ejercicio interrumpido: has superado el máximo de errores" : this.op.controles ? `Prueba finalizada. Pulsa Esc o ${ATAJO_REINICIO} para comenzar otra` : "Ejercicio finalizado. Pulsa Esc o haz clic para repetirlo");
     this.op.onFin?.(d);
   }
   escribir(ch) {
