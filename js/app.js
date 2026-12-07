@@ -165,28 +165,31 @@ RUTAS["aviso-legal"] = RUTAS.privacidad = RUTAS.cookies = () => {}; // páginas 
 RUTAS.articulo = () => { if (typeof ctaUnidad === "function") ctaUnidad(); }; // guías y páginas de cada unidad (curso.js)
 
 /* ================= INICIO ================= */
-/* Animación de la portada: escribe "typewriting", borra y lo corrige a "typewrighting" */
+/* Animación de la portada: escribe "Typewriting", vuelve el cursor atrás e inserta "gh".
+   No se borra nada: la marca es la misma palabra corregida con dos letras (type + right). */
 let punT = [];
 function animarJuegoPalabras() {
   punT.forEach(clearTimeout); punT = [];
-  const el = $("punPalabra"), final = 'Typew<b>right</b>ing';
-  if (matchMedia("(prefers-reduced-motion: reduce)").matches) { el.innerHTML = final; return; }
+  const el = $("punPalabra"), CUR = '<span class="pun-cur" aria-hidden="true"></span>';
+  const FINAL = "Typew<b>right</b>ing" + CUR;
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) { el.innerHTML = FINAL; el.classList.add("hecho"); return; }
+  const a = "Typewriting", CORTE = 7; // Typewri|ting: aquí entran la g y la h
   const pasos = [];
-  const a = "Typewriting";
-  for (let i = 1; i <= a.length; i++) pasos.push([a.slice(0, i), 90]);
-  pasos.push([a, 900]);
-  for (let i = a.length - 1; i >= 7; i--) pasos.push([a.slice(0, i), 70]);
-  const b = "Typewrighting";
-  for (let i = 8; i <= b.length; i++) pasos.push([b.slice(0, i), 110]);
-  let t = 400;
-  pasos.forEach(([txt, d], i) => {
+  for (let i = 0; i <= a.length; i++) pasos.push([a.slice(0, i) + CUR, i ? 85 : 0]);
+  for (let i = a.length - 1; i >= CORTE; i--) pasos.push([a.slice(0, i) + CUR + a.slice(i), i === a.length - 1 ? 800 : 120]);
+  pasos.push([a.slice(0, CORTE) + "<i>g</i>" + CUR + a.slice(CORTE), 320]);
+  pasos.push([a.slice(0, CORTE) + "<i>gh</i>" + CUR + a.slice(CORTE), 160]);
+  pasos.push([FINAL, 420]);
+  el.classList.remove("hecho", "escribiendo");
+  el.classList.add("escribiendo");
+  let t = 300;
+  pasos.forEach(([html, d], i) => {
     t += d;
     punT.push(setTimeout(() => {
-      el.textContent = txt;
-      if (i === pasos.length - 1) { el.innerHTML = final; el.classList.add("hecho"); }
+      el.innerHTML = html;
+      if (i === pasos.length - 1) { el.classList.remove("escribiendo"); punT.push(setTimeout(() => el.classList.add("hecho"), 60)); }
     }, t));
   });
-  el.classList.remove("hecho"); el.textContent = "";
 }
 RUTAS.inicio = () => {
   const p = P();
