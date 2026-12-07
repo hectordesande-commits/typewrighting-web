@@ -21,7 +21,7 @@
 <link rel="preload" href="fonts/plexmono-400.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/plexmono-500.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="css/estilos.css?v=e3e8478d">
+<link rel="stylesheet" href="css/estilos.css?v=c81e4eba">
 <script>/* Aplica el tema elegido antes de pintar, para que no parpadee */try{var d=JSON.parse(localStorage.getItem("tecleo-datos-v2")),t=d&&d.perfiles[d.activo]&&d.perfiles[d.activo].prefs&&d.perfiles[d.activo].prefs.tema;if(t==="claro"||t==="oscuro")document.documentElement.dataset.theme=t==="claro"?"light":"dark"}catch(e){}</script>
 </head>
 <body data-vista="practica" data-preset="t180" data-propia="1">
@@ -125,6 +125,8 @@
     <div class="seg" data-pref="precMin" role="group" aria-label="Precisión mínima"><button data-v="85">85 %</button><button data-v="90">90 %</button><button data-v="95">95 %</button><button data-v="98">98 %</button></div></div>
   <div class="aj-fila"><div><b>Objetivo diario</b><span>Minutos de práctica al día. Se muestra en la página de inicio.</span></div>
     <div class="seg" data-pref="objetivo" role="group" aria-label="Objetivo diario en minutos"><button data-v="0">No</button><button data-v="5">5</button><button data-v="10">10</button><button data-v="15">15</button><button data-v="30">30</button></div></div>
+  <h3 class="aj-sec aj-sec2">Ranking online</h3>
+  <div class="aj-fila" id="ajRanking"></div>
 </div></div>
 <div class="modal" id="mCuenta" hidden><div class="modal-box ancho" role="dialog" aria-modal="true" aria-label="Cuenta"><button class="cerrar" data-cerrar aria-label="Cerrar">×</button><div id="cuentaBody"></div></div></div>
 <div class="modal" id="modal" hidden><div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="modalTxt"><p id="modalTxt"></p><div class="modal-btns"><button class="btn ghost" id="modalNo">Cancelar</button><button class="btn danger" id="modalSi">Sí, continuar</button></div></div></div>
@@ -162,12 +164,12 @@
 <script src="js/textos.js?v=34c74f85"></script>
 <script src="js/textos-largos.js?v=5bfcdff1"></script>
 <script src="js/motor.js?v=7407a4e9"></script>
-<script src="js/app.js?v=8699e8c2"></script>
+<script src="js/app.js?v=87621f74"></script>
 <script src="js/accesibilidad.js?v=340f17ed"></script>
 <script src="js/curso-datos.js?v=eba087cd"></script>
 <script src="js/curso.js?v=5406b070"></script>
 <script src="js/extras.js?v=f1bfc4b2"></script>
-<script src="js/ranking.js?v=9d4c30b4"></script>
+<script src="js/ranking.js?v=fa54dc32"></script>
 <script src="js/compartir.js?v=68fa02a8"></script>
 <script src="js/insertar.js?v=9781441d"></script>
 <script src="js/juegos.js?v=8991ca3f"></script>
@@ -176,8 +178,8 @@
 <script src="js/juego-tren.js?v=ca2c5f8d"></script>
 <script src="js/juego-carrera.js?v=cb4efaba"></script>
 <script src="js/consentimiento.js?v=e5ed8789"></script>
-<script src="js/preferencias.js?v=9f44908a"></script>
-<script src="js/cuentas.js?v=2916a8cb"></script>
+<script src="js/preferencias.js?v=bca8d2be"></script>
+<script src="js/cuentas.js?v=a2cd7c96"></script>
 <script>iniciar();</script>
 </body>
 </html>

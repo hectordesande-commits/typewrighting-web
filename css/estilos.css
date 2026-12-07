@@ -783,3 +783,6 @@ body.insertable{background:var(--bg)}
 .hint{gap:12px;align-content:center}
 .hint-btn[hidden]{display:none}
 .hint-btn kbd{font:400 11px var(--mono);border:1px solid currentColor;border-radius:4px;padding:1px 5px}
+.aj-sec2{margin-top:22px}.aj-rk-btns{display:flex;gap:8px;flex-wrap:wrap}.aj-rk-btns .btn{min-height:36px;padding:6px 12px;font-size:14px}.rk-unirse .nota{margin:8px 0 0}
+.rk-alta{display:grid;gap:6px;margin:4px 0 2px}
+.rk-alta input[name=rkAlias]{font:16px var(--ui);padding:8px 12px;min-height:40px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}

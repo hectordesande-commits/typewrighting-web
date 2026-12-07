@@ -131,6 +131,7 @@ async function alCambiarSesion(ev, s) {
     }
     if (vieneDeEnlace()) limpiarUrl();
     pintarUsuario();
+    if (typeof sincronizarAliasRk === "function" && (ev === "SIGNED_IN" || ev === "INITIAL_SESSION")) sincronizarAliasRk(); // alias del ranking elegido al crear la cuenta
     return;
   }
   sesion = null;
@@ -248,12 +249,15 @@ async function accionCuenta(tipo, f) {
   const email = f.email ? f.email.value.trim() : "", pass = f.pass ? f.pass.value : "";
   const boton = f.querySelector("button[type=submit]");
   if ((tipo === "crear" || tipo === "nueva") && pass.length < 8) { mensajeCuenta("La contraseña debe tener al menos 8 caracteres.", true); return; }
+  /* Ranking: casilla y alias del alta (se guardan en los datos del usuario; ranking.js los aplica al iniciar sesión) */
+  const rkAcepto = !!(f.rkAcepto && f.rkAcepto.checked), rkAlias = f.rkAlias ? f.rkAlias.value.trim().replace(/\s+/g, " ") : "";
+  if (tipo === "crear" && rkAcepto && typeof motivoAlias === "function" && motivoAlias(rkAlias)) { mensajeCuenta(motivoAlias(rkAlias), true); return; }
   if (boton) { boton.disabled = true; boton.dataset.txt = boton.textContent; boton.textContent = "Espera, por favor…"; }
   mensajeCuenta("");
   await conLib(async () => {
     let r;
     if (tipo === "entrar") r = await sb.auth.signInWithPassword({ email, password: pass });
-    if (tipo === "crear") r = await sb.auth.signUp({ email, password: pass, options: { emailRedirectTo: URL_BASE } });
+    if (tipo === "crear") r = await sb.auth.signUp({ email, password: pass, options: { emailRedirectTo: URL_BASE, data: f.rkAlias ? { rk_acepto: rkAcepto, rk_alias: rkAcepto ? rkAlias : null } : {} } });
     if (tipo === "olvido") r = await sb.auth.resetPasswordForEmail(email, { redirectTo: URL_BASE });
     if (tipo === "nueva") r = await sb.auth.updateUser({ password: pass });
     if (r.error) { mensajeCuenta(textoError(r.error), true); return; }
@@ -321,7 +325,10 @@ function pintarCuenta(vista, email) {
     crear: `<h2>Guarda tu progreso</h2>
       <p class="nota">Gratis. Tu progreso queda en tu cuenta y lo tienes en cualquier dispositivo.${tieneProgreso(inv) ? ` Lo que llevas hecho (${esc(resumenProgreso(inv))}) se pasa a la cuenta.` : ""}</p>
       ${google}<form class="form-cuenta" data-c="crear">${campoEmail}
-      <label>Contraseña<input name="pass" type="password" required minlength="8" autocomplete="new-password" placeholder="Mínimo 8 caracteres"></label>${msg}
+      <label>Contraseña<input name="pass" type="password" required minlength="8" autocomplete="new-password" placeholder="Mínimo 8 caracteres"></label>
+      ${typeof aliasSugerido === "function" ? `<div class="rk-alta"><label class="comp-acepto"><input type="checkbox" name="rkAcepto"> Tengo 14 años o más y acepto aparecer en el ranking online con este alias:</label>
+      <input name="rkAlias" maxlength="20" autocomplete="off" spellcheck="false" aria-label="Alias para el ranking" value="${esc(aliasSugerido())}">
+      <span class="letra-pequena">Tus resultados válidos en las pruebas de ranking se publicarán automáticamente con ese alias. Puedes cambiarlo o salir en Ajustes.</span></div>` : ""}${msg}
       <button class="btn" type="submit">Crear cuenta</button></form>
       <p class="letra-pequena">Al crear la cuenta aceptas el <a href="#aviso-legal" data-cerrar>aviso legal</a> y confirmas que has leído la <a href="#privacidad" data-cerrar>política de privacidad</a>. Si tienes menos de 14 años, necesitas permiso de tu madre, padre o tutor.</p>
       <p class="cambiar">¿Ya tienes cuenta? <button class="enlace" data-c="v-entrar">Iniciar sesión</button></p>`,

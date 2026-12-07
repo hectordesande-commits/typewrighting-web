@@ -107,6 +107,7 @@ function pintarAjustes() {
   $("ajSonido").checked = !!pr.sonido; $("ajSonidoError").checked = sonidoErrorOn(); $("ajSonidoClic").checked = !!pr.sonidoClic;
   $("ajBloqueo").checked = !!pr.bloqueo;
   if (typeof pintarCuentaAjustes === "function") pintarCuentaAjustes();
+  if (typeof pintarRankingAjustes === "function") pintarRankingAjustes();
 }
 $("mAjustes").addEventListener("click", e => {
   const b = e.target.closest(".seg[data-pref] button"); if (!b) return;

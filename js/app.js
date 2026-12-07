@@ -411,7 +411,7 @@ function finPractica(d) {
   r.hidden = false; r.scrollIntoView({ block: "nearest", behavior: "smooth" });
 }
 $("pRes").addEventListener("click", e => {
-  const b = e.target.closest("button"); if (!b) return;
+  const b = e.target.closest("button"); if (!b || b.closest("#pRank")) return; // los botones del ranking los gestiona ranking.js
   if (b.dataset.a === "cert") { abrirCertificado(); return; }
   if (b.dataset.a === "compartir") { abrirCompartir(ultimoResultado); return; }
   if (b.dataset.a === "errores") { practicarErrores(); return; }

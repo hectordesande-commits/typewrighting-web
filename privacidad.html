@@ -21,7 +21,7 @@
 <link rel="preload" href="fonts/plexmono-400.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/plexmono-500.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="css/estilos.css?v=e3e8478d">
+<link rel="stylesheet" href="css/estilos.css?v=c81e4eba">
 <script>/* Aplica el tema elegido antes de pintar, para que no parpadee */try{var d=JSON.parse(localStorage.getItem("tecleo-datos-v2")),t=d&&d.perfiles[d.activo]&&d.perfiles[d.activo].prefs&&d.perfiles[d.activo].prefs.tema;if(t==="claro"||t==="oscuro")document.documentElement.dataset.theme=t==="claro"?"light":"dark"}catch(e){}</script>
 </head>
 <body data-vista="privacidad">
@@ -70,7 +70,7 @@
       <p>Al visitar la web, el servidor donde está alojada registra datos técnicos de la conexión, como la dirección IP, el navegador y las páginas pedidas, para servir la web y protegerla frente a abusos.</p>
       <p><b>Compartir un resultado.</b> La imagen con tu resultado se crea en tu propio navegador. Si la compartes, la descargas o copias el enlace, eres tú quien decide dónde publicarla; nosotros no la recibimos.</p>
       <p><b>Test insertado en otras webs.</b> Otras páginas pueden mostrar nuestro test de mecanografía dentro de su web (desde la dirección /test-insertable). Esa versión no guarda nada en tu navegador, no usa cuentas ni cookies y no envía estadísticas de visitas. Como en cualquier visita, nuestro servidor de alojamiento registra los datos técnicos de la conexión descritos arriba.</p>
-      <p id="ranking"><b>Ranking online (opcional).</b> Cuando haces una prueba con un texto de ranking, enviamos a nuestra base de datos el resultado: caracteres correctos, precisión y los intervalos de tiempo entre pulsaciones (solo los milisegundos, no qué teclas pulsas), para comprobar que el resultado es real. Si no tienes cuenta, tu navegador guarda una clave aleatoria («typewrighting-jugador») que identifica esos resultados sin datos personales; no son públicos y pasan a tu cuenta si la creas o inicias sesión en ese navegador. Para limitar abusos, cuando se crea un jugador nuevo guardamos durante 24 horas un resumen cifrado (hash) de la dirección IP, que no permite recuperarla. Para aparecer en el ranking necesitas una cuenta y elegir un alias aceptando que se publique: entonces el ranking muestra ese alias, tu velocidad y tu precisión. No uses tu nombre real ni tu correo como alias. Puedes cambiar el alias o borrar todos tus datos del ranking cuando quieras desde la página del ranking.</p>
+      <p id="ranking"><b>Ranking online (opcional, solo con cuenta).</b> Sin cuenta, los resultados de las pruebas de ranking no se envían a ningún servidor: solo calculamos en tu navegador el puesto que tendrías, consultando el ranking público. Con cuenta, cuando haces una prueba con un texto de ranking enviamos el resultado: caracteres correctos, precisión y los intervalos de tiempo entre pulsaciones (solo los milisegundos, no qué teclas pulsas), para comprobar que es real. Al crear la cuenta puedes marcar la casilla «Tengo 14 años o más y acepto aparecer en el ranking online con este alias»; si la marcas, cada resultado válido se publica automáticamente con ese alias, su velocidad y su precisión, sin volver a preguntarte. Si no la marcas, o si te registras con Google, no se publica nada hasta que lo aceptes expresamente. No uses tu nombre real ni tu correo como alias. Puedes cambiar el alias o salir del ranking cuando quieras en Ajustes («Salir del ranking» borra tu alias y tus resultados del ranking y deja de enviar los siguientes).</p>
       <p>Si nos escribes por correo, trataremos tu dirección y tu mensaje solo para contestarte.</p>
       <p><b>Estadísticas de visitas, sin cookies.</b> Para saber cuánta gente usa la web, desde dónde llega y qué secciones funcionan, usamos Umami, una herramienta de analítica que no usa cookies ni guarda nada en tu dispositivo. Registra la página visitada, la página o buscador de procedencia, el tipo de navegador, sistema operativo y dispositivo, el país (deducido de la IP) y acciones como terminar un test o superar un nivel, con su velocidad y precisión. La dirección IP no se guarda: solo se usa en el momento para calcular el país y un identificador anónimo que se renueva cada mes, de modo que no podemos saber quién eres ni seguirte más allá de ese periodo.</p>
       <h2>3. Para qué y con qué base legal</h2>
@@ -79,12 +79,12 @@
         <li>Enviarte los correos de la cuenta (confirmar el alta, recuperar la contraseña): misma base, art. 6.1.b RGPD. No enviamos publicidad por correo.</li>
         <li>Servir la web y mantenerla segura: interés legítimo (art. 6.1.f RGPD).</li>
         <li>Estadísticas de visitas sin cookies (Umami): interés legítimo en saber cómo se usa la web para mejorarla (art. 6.1.f RGPD). Los datos son agregados y no permiten identificarte. Puedes oponerte escribiéndonos o usando un bloqueador de rastreadores, que la web respeta.</li>
-        <li>Registrar y validar tus resultados del ranking: interés legítimo en ofrecer un ranking justo y evitar trampas y abusos (art. 6.1.f RGPD). Publicar tu alias y tus resultados en el ranking: tu consentimiento, que das al marcar la casilla y puedes retirar en cualquier momento borrando tus datos del ranking (art. 6.1.a RGPD).</li>
+        <li>Registrar y validar tus resultados del ranking: interés legítimo en ofrecer un ranking justo y evitar trampas y abusos (art. 6.1.f RGPD). Publicar tu alias y tus resultados en el ranking: tu consentimiento, que das al marcar la casilla al crear la cuenta (o al pulsar «Aparecer en el ranking») y puedes retirar en cualquier momento con «Salir del ranking» en Ajustes (art. 6.1.a RGPD).</li>
         <li>Contestar tus mensajes: tu consentimiento al escribirnos (art. 6.1.a RGPD).</li>
         <li>Publicidad, cuando se active: tu consentimiento (art. 6.1.a RGPD), que puedes retirar en cualquier momento.</li>
       </ul>
       <h2>4. Cuánto tiempo</h2>
-      <p>Los datos de tu cuenta se conservan mientras la tengas. Si la borras (en Ajustes, «Borrar mi cuenta»), se eliminan al momento tu cuenta y tu progreso de nuestra base de datos; las copias de seguridad del proveedor se sobrescriben en sus plazos habituales. Los datos de tu navegador se quedan ahí hasta que los borres (desde Estadísticas, «Borrar todo mi progreso», o borrando los datos del navegador). Los registros del servidor se conservan el tiempo que fija el proveedor de alojamiento. Las estadísticas de visitas se conservan 6 meses. En el ranking, los detalles de cada intento se borran a los 60 días; tu mejor marca en cada prueba y tu alias se conservan mientras no los borres, y los resultados guardados sin cuenta que no pasan a una cuenta se eliminan a los 90 días. Los correos, el tiempo necesario para atender tu consulta.</p>
+      <p>Los datos de tu cuenta se conservan mientras la tengas. Si la borras (en Ajustes, «Borrar mi cuenta»), se eliminan al momento tu cuenta y tu progreso de nuestra base de datos; las copias de seguridad del proveedor se sobrescriben en sus plazos habituales. Los datos de tu navegador se quedan ahí hasta que los borres (desde Estadísticas, «Borrar todo mi progreso», o borrando los datos del navegador). Los registros del servidor se conservan el tiempo que fija el proveedor de alojamiento. Las estadísticas de visitas se conservan 6 meses. En el ranking, los detalles de cada intento se borran a los 60 días; tu mejor marca en cada prueba y tu alias se conservan mientras no los borres, y si borras tu cuenta se borran también. Los correos, el tiempo necesario para atender tu consulta.</p>
       <h2>5. Con quién se comparten</h2>
       <p>No vendemos ni cedemos tus datos. Los proveedores que nos prestan servicio actúan como encargados del tratamiento, con un contrato que les obliga a proteger los datos y a usarlos solo para darnos el servicio:</p>
       <ul>
@@ -137,6 +137,8 @@
     <div class="seg" data-pref="precMin" role="group" aria-label="Precisión mínima"><button data-v="85">85 %</button><button data-v="90">90 %</button><button data-v="95">95 %</button><button data-v="98">98 %</button></div></div>
   <div class="aj-fila"><div><b>Objetivo diario</b><span>Minutos de práctica al día. Se muestra en la página de inicio.</span></div>
     <div class="seg" data-pref="objetivo" role="group" aria-label="Objetivo diario en minutos"><button data-v="0">No</button><button data-v="5">5</button><button data-v="10">10</button><button data-v="15">15</button><button data-v="30">30</button></div></div>
+  <h3 class="aj-sec aj-sec2">Ranking online</h3>
+  <div class="aj-fila" id="ajRanking"></div>
 </div></div>
 <div class="modal" id="mCuenta" hidden><div class="modal-box ancho" role="dialog" aria-modal="true" aria-label="Cuenta"><button class="cerrar" data-cerrar aria-label="Cerrar">×</button><div id="cuentaBody"></div></div></div>
 <div class="modal" id="modal" hidden><div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="modalTxt"><p id="modalTxt"></p><div class="modal-btns"><button class="btn ghost" id="modalNo">Cancelar</button><button class="btn danger" id="modalSi">Sí, continuar</button></div></div></div>
@@ -174,12 +176,12 @@
 <script src="js/textos.js?v=34c74f85"></script>
 <script src="js/textos-largos.js?v=5bfcdff1"></script>
 <script src="js/motor.js?v=7407a4e9"></script>
-<script src="js/app.js?v=8699e8c2"></script>
+<script src="js/app.js?v=87621f74"></script>
 <script src="js/accesibilidad.js?v=340f17ed"></script>
 <script src="js/curso-datos.js?v=eba087cd"></script>
 <script src="js/curso.js?v=5406b070"></script>
 <script src="js/extras.js?v=f1bfc4b2"></script>
-<script src="js/ranking.js?v=9d4c30b4"></script>
+<script src="js/ranking.js?v=fa54dc32"></script>
 <script src="js/compartir.js?v=68fa02a8"></script>
 <script src="js/insertar.js?v=9781441d"></script>
 <script src="js/juegos.js?v=8991ca3f"></script>
@@ -188,8 +190,8 @@
 <script src="js/juego-tren.js?v=ca2c5f8d"></script>
 <script src="js/juego-carrera.js?v=cb4efaba"></script>
 <script src="js/consentimiento.js?v=e5ed8789"></script>
-<script src="js/preferencias.js?v=9f44908a"></script>
-<script src="js/cuentas.js?v=2916a8cb"></script>
+<script src="js/preferencias.js?v=bca8d2be"></script>
+<script src="js/cuentas.js?v=a2cd7c96"></script>
 <script>iniciar();</script>
 </body>
 </html>
