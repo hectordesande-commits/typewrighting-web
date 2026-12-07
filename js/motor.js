@@ -1,0 +1,377 @@
+/* =========================================================
+   MOTOR DE ESCRITURA
+   Se usa en el curso y en la práctica. Muestra el texto,
+   comprueba cada tecla, mueve el cursor, ilumina el teclado
+   y calcula palabras por minuto (PPM) y precisión.
+   ========================================================= */
+
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+/* ---------- Teclado en pantalla: España o Latinoamérica ----------
+   La distribución la elige el usuario en Ajustes (preferencia "teclado").
+   Las teclas de la misma posición comparten dedo (ver DEDOS en datos.js). */
+const distribucion = () => (typeof prefs === "function" && prefs().teclado === "la") ? "la" : "es";
+const FILAS_ES = [
+  ["º", "1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "'", "¡", ["⌫", "w18", "bk"]],
+  [["Tab", "w15", "tab"], "q", "w", "e", "r", "t", "y", "u", "i", "o", "p", "`", "+"],
+  [["Bloq", "w18", "caps"], "a", "s", "d", "f", "g", "h", "j", "k", "l", "ñ", "´", "ç"],
+  [["⇧", "w15", "shl"], "<", "z", "x", "c", "v", "b", "n", "m", ",", ".", "-", ["⇧", "w23", "shr"]],
+  [["Ctrl", "w15", "ctl"], ["Alt", "w12", "alt"], [" ", "sp", " "], ["AltGr", "w15", "altgr"]]
+];
+const FILAS_LA = [
+  ["|", "1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "'", "¿", ["⌫", "w18", "bk"]],
+  [["Tab", "w15", "tab"], "q", "w", "e", "r", "t", "y", "u", "i", "o", "p", "´", "+"],
+  [["Bloq", "w18", "caps"], "a", "s", "d", "f", "g", "h", "j", "k", "l", "ñ", "{", "}"],
+  [["⇧", "w15", "shl"], "<", "z", "x", "c", "v", "b", "n", "m", ",", ".", "-", ["⇧", "w23", "shr"]],
+  [["Ctrl", "w15", "ctl"], ["Alt", "w12", "alt"], [" ", "sp", " "], ["AltGr", "w15", "altgr"]]
+];
+function pintarTeclado(el) {
+  el.innerHTML = (distribucion() === "la" ? FILAS_LA : FILAS_ES).map(f => `<div class="row">${f.map(k => {
+    const [l, c, id] = Array.isArray(k) ? k : [k, "", k];
+    const dedo = DEDO_DE[id] || "";
+    return `<div class="k ${c} d-${dedo} ${id === "f" || id === "j" ? "home" : ""}" data-k="${esc(id)}">${l === " " ? "espacio" : esc(l.toUpperCase())}</div>`;
+  }).join("")}</div>`).join("");
+}
+/* Teclas que hay que pulsar para un carácter */
+const COMBOS_ES = { "á": ["´", "a"], "é": ["´", "e"], "í": ["´", "i"], "ó": ["´", "o"], "ú": ["´", "u"], "ü": ["´", "shl", "u"],
+  "¿": ["¡", "shl"], "?": ["'", "shl"], "!": ["1", "shr"], ":": [".", "shl"], ";": [",", "shl"], "%": ["5", "shr"], "\"": ["2", "shr"],
+  "/": ["7", "shl"], "(": ["8", "shl"], ")": ["9", "shl"], "=": ["0", "shl"], "&": ["6", "shl"], "$": ["4", "shr"], "*": ["+", "shl"],
+  "@": ["2", "altgr"], "#": ["3", "altgr"], "€": ["e", "altgr"] };
+/* En el latinoamericano cambian estas: ¿ tiene tecla propia, ¡ es Mayús + ¿, @ es AltGr + Q y # es Mayús + 3 */
+const COMBOS_LA = Object.assign({}, COMBOS_ES, { "¿": ["¿"], "¡": ["¿", "shl"], "@": ["q", "altgr"], "#": ["3", "shr"] });
+const combos = () => distribucion() === "la" ? COMBOS_LA : COMBOS_ES;
+function teclasPara(ch) {
+  const C = combos();
+  if (C[ch]) return C[ch].slice();
+  const lo = ch.toLowerCase();
+  if (C[lo]) { const k = C[lo].slice(); k.push(manoIzq(k[k.length - 1]) ? "shr" : "shl"); return k; }
+  if (ch !== lo) return [lo, manoIzq(lo) ? "shr" : "shl"];
+  return [ch];
+}
+function manoIzq(k) { return ["mi", "ai", "ci", "ii"].includes(DEDO_DE[k]); }
+
+/* Atajo para reiniciar: Ctrl + Enter (⌘ + Enter en Mac). Ninguna de las dos teclas sale en los textos. */
+const ES_MAC = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
+const ATAJO_REINICIO = ES_MAC ? "⌘ + Enter" : "Ctrl + Enter";
+/* Atajo para pausar y reanudar: Ctrl + P (⌘ + P en Mac); la web evita que se abra el cuadro de impresión */
+const ATAJO_PAUSA = ES_MAC ? "⌘ + P" : "Ctrl + P";
+/* Palabras que se pintan de golpe: los textos largos (hasta 4000 palabras) se van añadiendo
+   a medida que se escribe, para que la página no se vuelva lenta. */
+const LOTE_PALABRAS = 300;
+
+/* ---------- Clase principal ---------- */
+class Escritura {
+  /* op: { cont, teclado, dedo, modo:"texto"|"tiempo", dur, texto, generar(), onFin(res), onCambio(st), onTecla(esperado, ok),
+         controles (botones Pausar, Detener y Reiniciar), onParar(res), alReiniciar() (si no está, se repite el mismo texto) } */
+  constructor(op) {
+    this.op = op;
+    op.cont.innerHTML = `<div class="sheet">
+      <div class="view"><div class="words"></div><div class="caret"></div></div>
+      <div class="hint">Haz clic aquí o pulsa una tecla para comenzar</div>
+      <input class="inp" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Escribe aquí el texto de la prueba" aria-describedby="ayudaEscritura">
+    </div>${op.controles ? `<div class="ctrl">
+      <button type="button" class="ctl-pausa" disabled title="Pausar la prueba (${ATAJO_PAUSA})"><span>Pausar</span> <kbd>${ATAJO_PAUSA}</kbd></button>
+      <button type="button" class="ctl-parar" disabled title="Detener la prueba (Esc)">Detener <kbd>Esc</kbd></button>
+      <button type="button" class="ctl-reini" title="Empezar de nuevo (${ATAJO_REINICIO})">Reiniciar <kbd>${ATAJO_REINICIO}</kbd></button>
+    </div>` : ""}`;
+    const q = s => op.cont.querySelector(s);
+    this.sheet = q(".sheet"); this.view = q(".view"); this.wordsEl = q(".words");
+    this.caret = q(".caret"); this.hint = q(".hint"); this.inp = q(".inp");
+    this.btnParar = q(".ctl-parar"); this.btnReini = q(".ctl-reini"); this.btnPausa = q(".ctl-pausa");
+    if (op.teclado) pintarTeclado(op.teclado);
+    this.enlazar();
+    this.ro = new ResizeObserver(() => this.colocar());
+    this.ro.observe(this.view);
+    this.reiniciar();
+  }
+  reiniciar(texto) {
+    clearInterval(this.timer);
+    if (texto) this.op.texto = texto;
+    this.palabras = (this.op.texto || this.op.generar()).split(/\s+/).filter(Boolean);
+    this.escrito = []; this.wi = 0; this.errPalabra = false; this.empezado = false; this.fin = false; this.parado = false;
+    this.pausado = false; this.huboPausa = false; this.tPausa = 0; this.msPausa = 0;
+    this.sheet.classList.remove("pausa");
+    this.pulsaciones = 0; this.aciertos = 0; this.t0 = 0; this.tFin = 0; this.limite = false;
+    this.wordsEl.innerHTML = ""; this.pintadas = 0;
+    this.pintarHasta(LOTE_PALABRAS);
+    this.sheet.classList.remove("typing");
+    this.aviso("Haz clic aquí o pulsa una tecla para comenzar");
+    this.cambio();
+    this.op.onReinicio?.();
+    requestAnimationFrame(() => this.colocar());
+  }
+  enfocar() { this.inp.focus({ preventScroll: true }); }
+  /* Mueve la página para que se vean enteros los marcadores, el texto y el teclado en pantalla.
+     Se hace ANTES de escribir: al elegir o abrir el ejercicio, al enfocar el área de escritura, al pasar de ronda
+     o al reiniciar. Nunca mientras se escribe ni al entrar en la página sin elegir nada (se leen las instrucciones).
+     El salto es instantáneo, para que no haya nada moviéndose cuando empieza la prueba. Devuelve true si ha movido. */
+  encuadrar() {
+    if (this.enMarcha() || this.destruido) return false;
+    const wrap = this.op.cont.closest(".wrap"); if (!wrap) return false;
+    const ve = e => e && e.getClientRects().length > 0;
+    const stats = wrap.querySelector(".stats"), kb = this.op.teclado;
+    const arriba = (ve(stats) ? stats : this.sheet).getBoundingClientRect().top;
+    const abajo = (ve(kb) ? kb : this.sheet).getBoundingClientRect().bottom;
+    const barra = document.querySelector("header.top");
+    const cab = barra && getComputedStyle(barra).position === "sticky" ? barra.getBoundingClientRect().bottom : 0;
+    const alto = (window.visualViewport ? visualViewport.height : innerHeight), m = 12;
+    if (arriba - m >= cab && abajo + m <= alto) return false; // ya se ve todo
+    const libre = alto - cab - (abajo - arriba);
+    let dy = arriba - cab - Math.max(m, libre / 2);      // cabe: zona centrada en la ventana
+    if (libre < 2 * m) dy = arriba - m / 2 - cab;         // no cabe: marcadores (tiempo) y texto arriba; se recorta el teclado
+    if (Math.abs(dy) < 4) return false;
+    window.scrollBy({ top: dy, behavior: "instant" });
+    return true;
+  }
+  aviso(t) { this.hint.textContent = t; this.hint.hidden = !t; }
+  /* Añade al final las palabras que faltan hasta la número n (sin repintar las que ya están) */
+  pintarHasta(n) {
+    const hasta = Math.min(n, this.palabras.length), desde = this.pintadas;
+    if (hasta <= desde) return;
+    this.wordsEl.insertAdjacentHTML("beforeend", '<span class="w"></span>'.repeat(hasta - desde));
+    this.pintadas = hasta;
+    for (let i = desde; i < hasta; i++) this.pintarPalabra(i);
+  }
+  enMarcha() { return this.empezado && !this.fin; }
+  /* Pausa: el cronómetro se detiene y el texto se oculta, para que no se pueda leer por adelantado.
+     Se pausa también sola si el usuario sale del área de escritura (clic fuera, otra pestaña...). */
+  pausar(motivo) {
+    if (!this.enMarcha() || this.pausado) return;
+    clearInterval(this.timer); this.pausado = true; this.huboPausa = true; this.tPausa = performance.now();
+    this.sheet.classList.add("pausa"); this.sheet.classList.remove("typing");
+    this.aviso(`${this.op.controles ? "Prueba en pausa" : "Ejercicio en pausa"}${motivo ? " " + motivo : ""}. Pulsa ${this.op.controles ? ATAJO_PAUSA + ", " : ""}cualquier tecla o haz clic aquí para reanudarlo`);
+    this.cambio();
+  }
+  reanudar() {
+    if (!this.pausado) return;
+    this.msPausa += performance.now() - this.tPausa; this.pausado = false;
+    this.sheet.classList.remove("pausa"); this.sheet.classList.add("typing"); this.hint.hidden = true;
+    this.arrancarReloj(); this.enfocar(); this.colocar(); this.cambio();
+  }
+  alternarPausa() { if (this.pausado) this.reanudar(); else { this.pausar(); this.enfocar(); } }
+  arrancarReloj() {
+    clearInterval(this.timer);
+    this.timer = setInterval(() => {
+      this.cambio();
+      if (this.op.modo === "tiempo" && this.datos().restante <= 0) this.terminar();
+    }, 250);
+  }
+  /* Detener: termina la prueba en el momento. El resultado se muestra pero no se guarda (lo decide onParar). */
+  parar() {
+    if (!this.enMarcha()) return;
+    if (this.pausado) { this.msPausa += performance.now() - this.tPausa; this.pausado = false; }
+    clearInterval(this.timer); this.fin = true; this.parado = true; this.tFin = performance.now();
+    this.sheet.classList.remove("typing", "pausa");
+    const d = this.datos();
+    this.cambio(); this.iluminar();
+    this.aviso(`Prueba detenida. Pulsa Esc o ${ATAJO_REINICIO} para comenzar otra`);
+    (this.op.onParar || this.op.onFin)?.(d);
+  }
+  /* Reiniciar: en la práctica pone un texto nuevo (alReiniciar); si no, repite el mismo */
+  pedirReinicio() {
+    if (this.op.alReiniciar) { this.op.alReiniciar(); return; }
+    this.reiniciar(); this.enfocar(); this.encuadrar();
+  }
+  /* Esc con botones: si la prueba está en marcha, la detiene; si no, comienza otra */
+  teclaEsc() {
+    if (!this.op.controles) { this.reiniciar(); this.enfocar(); return; }
+    if (this.enMarcha()) this.parar(); else this.pedirReinicio();
+  }
+  destruir() { this.destruido = true; clearInterval(this.timer); this.ro.disconnect(); this.op.cont.innerHTML = ""; }
+
+  pintarPalabra(i) {
+    const w = this.palabras[i], t = this.escrito[i] || "", el = this.wordsEl.children[i];
+    if (!el) return;
+    let h = "";
+    for (let j = 0; j < w.length; j++) { const c = t[j]; h += `<span class="l${c === undefined ? "" : c === w[j] ? " c" : " x"}">${esc(w[j])}</span>`; }
+    for (let j = w.length; j < t.length; j++) h += `<span class="l extra">${esc(t[j])}</span>`;
+    el.innerHTML = h;
+    el.classList.toggle("bad", i < this.wi && t !== w);
+  }
+  colocar() {
+    const el = this.wordsEl.children[this.wi]; if (!el) return;
+    const t = this.escrito[this.wi] || "", ls = el.children;
+    const lh = parseFloat(getComputedStyle(this.view).lineHeight) || 40;
+    const r = t.length < ls.length ? ls[t.length] : ls[ls.length - 1];
+    const left = t.length < ls.length ? r.offsetLeft : r.offsetLeft + r.offsetWidth;
+    const top = el.offsetTop;
+    const shift = Math.max(0, Math.round(top / lh) - 1) * lh;
+    this.wordsEl.style.transform = `translateY(${-shift}px)`;
+    this.caret.style.left = left + "px";
+    this.caret.style.top = (top - shift + lh * 0.2) + "px";
+    this.iluminar();
+  }
+  siguienteCaracter() {
+    const t = this.escrito[this.wi] || "", w = this.palabras[this.wi] || "";
+    if (t !== w.slice(0, t.length)) return "⌫";
+    return t.length >= w.length ? " " : w[t.length];
+  }
+  iluminar() {
+    const kb = this.op.teclado; if (!kb) return;
+    kb.querySelectorAll(".k.next").forEach(e => e.classList.remove("next"));
+    if (this.fin) { if (this.op.dedo) this.op.dedo.textContent = ""; return; }
+    const ch = this.siguienteCaracter();
+    const ks = ch === "⌫" ? ["bk"] : teclasPara(ch);
+    ks.forEach(k => kb.querySelector(`.k[data-k="${CSS.escape(k)}"]`)?.classList.add("next"));
+    if (this.op.dedo) {
+      const principal = ks.find(k => !["shl", "shr", "altgr"].includes(k)) || ks[0];
+      const d = DEDOS[DEDO_DE[principal]];
+      const nombre = ch === " " ? "espacio" : ch === "⌫" ? "borrar" : ch;
+      this.op.dedo.innerHTML = d ? `Siguiente: <b>${esc(nombre)}</b> · usa el <b>${esc(d.nombre)}</b>${ks.includes("shl") || ks.includes("shr") ? " + Mayús con la otra mano" : ""}${ks.includes("altgr") ? " + AltGr con el pulgar derecho" : ""}` : "";
+    }
+  }
+  datos() {
+    let c = 0;
+    for (let i = 0; i < this.wi; i++) if (this.escrito[i] === this.palabras[i]) c += this.palabras[i].length + 1;
+    const t = this.escrito[this.wi] || "", w = this.palabras[this.wi] || "";
+    for (let j = 0; j < t.length; j++) if (t[j] === w[j]) c++;
+    const ahora = this.tFin || (this.pausado ? this.tPausa : performance.now());
+    const seg = this.empezado ? Math.max(0, ahora - this.t0 - this.msPausa) / 1000 : 0;
+    const min = Math.max(seg / 60, 1 / 60);
+    return {
+      ppm: this.empezado ? Math.round(c / 5 / min) : 0,
+      cpm: this.empezado ? Math.round(c / min) : 0,
+      precision: this.pulsaciones ? Math.round(this.aciertos / this.pulsaciones * 100) : 100,
+      segundos: seg,
+      restante: this.op.modo === "tiempo" ? Math.max(0, this.op.dur - Math.floor(seg)) : null,
+      progreso: this.op.modo === "texto" ? Math.round(this.wi / this.palabras.length * 100) : null,
+      palabras: this.wi,
+      fallos: this.pulsaciones - this.aciertos,
+      limite: this.limite,
+      pausa: this.huboPausa
+    };
+  }
+  cambio() {
+    if (this.btnParar) this.btnParar.disabled = !this.enMarcha();
+    if (this.btnPausa) {
+      this.btnPausa.disabled = !this.enMarcha();
+      this.btnPausa.firstElementChild.textContent = this.pausado ? "Reanudar" : "Pausar";
+      this.btnPausa.title = `${this.pausado ? "Reanudar" : "Pausar"} la prueba (${ATAJO_PAUSA})`;
+      this.btnPausa.classList.toggle("on", this.pausado);
+    }
+    this.op.onCambio?.(this.datos());
+  }
+  empezar() {
+    this.empezado = true; this.t0 = performance.now(); this.sheet.classList.add("typing");
+    this.arrancarReloj();
+  }
+  terminar() {
+    if (this.fin) return;
+    clearInterval(this.timer); this.fin = true; this.tFin = performance.now(); this.sheet.classList.remove("typing");
+    const d = this.datos();
+    if (this.op.modo === "tiempo" && d.restante <= 0) d.segundos = this.op.dur;
+    this.cambio(); this.iluminar();
+    this.aviso(this.limite ? "Ronda interrumpida: has superado el máximo de errores" : this.op.controles ? `Prueba finalizada. Pulsa Esc o ${ATAJO_REINICIO} para comenzar otra` : "Ejercicio finalizado. Pulsa Esc o haz clic para repetirlo");
+    this.op.onFin?.(d);
+  }
+  escribir(ch) {
+    if (this.fin) return;
+    if (this.pausado) this.reanudar();
+    if (!this.empezado) this.empezar();
+    this.hint.hidden = true;
+    const w = this.palabras[this.wi], t = this.escrito[this.wi] || "";
+    /* Bloquear en el error (Ajustes): una tecla equivocada cuenta como error, pero no se escribe
+       y el cursor no avanza hasta que se pulsa la correcta. */
+    const bloqueo = typeof prefs === "function" && prefs().bloqueo;
+    if (bloqueo && !(ch === " " && !t.length)) { // un espacio al principio de una palabra no hace nada, igual que sin bloqueo
+      const correcto = ch === " " ? t === w : w[t.length] === ch;
+      if (!correcto) {
+        this.pulsaciones++; this.fallo();
+        if (typeof sonarTecla === "function") sonarTecla(ch === " " && this.errPalabra ? "espacio" : "error");
+        this.errPalabra = true;
+        this.op.onTecla?.(ch === " " ? " " : (w[t.length] ?? ""), false);
+        if (this.pasaLimite()) return;
+        this.cambio(); return;
+      }
+    }
+    if (ch === " ") {
+      if (!t.length) return;
+      this.pulsaciones++; const ok = t === w; if (ok) this.aciertos++;
+      /* El error suena UNA vez: si ya sonó al fallar una letra de esta palabra, el espacio suena como una tecla normal */
+      if (typeof sonarTecla === "function") sonarTecla(ok || this.errPalabra ? "espacio" : "error");
+      this.errPalabra = false;
+      this.op.onTecla?.(" ", ok);
+      if (this.pasaLimite()) return;
+      this.wi++; this.pintarPalabra(this.wi - 1);
+      if (this.wi >= this.palabras.length) { this.terminar(); return; }
+      if (this.wi + 100 > this.pintadas) this.pintarHasta(this.wi + LOTE_PALABRAS);
+      if (this.op.modo === "tiempo" && this.op.generar && this.wi >= this.palabras.length - 40) this.anadirMas();
+    } else {
+      const esperado = w[t.length]; const ok = esperado === ch;
+      this.pulsaciones++; if (ok) this.aciertos++; else { this.fallo(); this.errPalabra = true; }
+      if (typeof sonarTecla === "function") sonarTecla(ok ? "ok" : "error");
+      this.op.onTecla?.(esperado ?? "", ok);
+      if (this.pasaLimite()) return;
+      if (t.length < w.length + 6) this.escrito[this.wi] = t + ch;
+      this.pintarPalabra(this.wi);
+      if (this.wi === this.palabras.length - 1 && this.escrito[this.wi] === w && !(this.op.modo === "tiempo" && this.op.generar)) {
+        this.wi++; this.terminar(); return;
+      }
+    }
+    this.colocar(); this.cambio();
+  }
+  /* Si hay un máximo de fallos y se supera, la ronda se corta */
+  pasaLimite() {
+    if (this.op.maxFallos == null || this.pulsaciones - this.aciertos <= this.op.maxFallos) return false;
+    this.limite = true; this.pintarPalabra(this.wi); this.terminar(); return true;
+  }
+  anadirMas() {
+    this.palabras.push(...this.op.generar().split(/\s+/).filter(Boolean));
+    this.pintarHasta(this.wi + LOTE_PALABRAS);
+  }
+  borrar(todo) {
+    if (this.fin) return;
+    const t = this.escrito[this.wi] || "";
+    if (t.length) { this.escrito[this.wi] = todo ? "" : t.slice(0, -1); this.pintarPalabra(this.wi); }
+    else if (this.wi > 0 && this.escrito[this.wi - 1] !== this.palabras[this.wi - 1]) { this.wi--; this.pintarPalabra(this.wi); this.pintarPalabra(this.wi + 1); }
+    this.colocar();
+  }
+  fallo() {
+    const n = this.op.teclado?.querySelector(".k.next");
+    if (n) { n.classList.add("miss"); setTimeout(() => n.classList.remove("miss"), 180); }
+  }
+  enlazar() {
+    const inp = this.inp;
+    this.sheet.addEventListener("click", () => { if (this.fin) { this.pedirReinicio(); return; } if (this.pausado) { this.reanudar(); return; } this.enfocar(); });
+    // Botones: no quitan el foco del área de escritura al pulsarlos con el ratón
+    [this.btnParar, this.btnReini, this.btnPausa].forEach(b => b?.addEventListener("mousedown", e => e.preventDefault()));
+    this.btnPausa?.addEventListener("click", () => this.alternarPausa());
+    this.btnParar?.addEventListener("click", () => { this.parar(); this.enfocar(); });
+    this.btnReini?.addEventListener("click", () => this.pedirReinicio());
+    inp.addEventListener("focus", () => { if (!this.fin && !this.pausado) this.hint.hidden = true; if (!this.empezado) this.encuadrar(); });
+    // En el móvil, al abrirse el teclado la ventana visible se encoge: se vuelve a encuadrar
+    window.visualViewport?.addEventListener("resize", () => {
+      if (document.activeElement !== inp || this.fin || this.empezado) return; // nunca se mueve mientras se escribe
+      clearTimeout(this.tEnc); this.tEnc = setTimeout(() => this.encuadrar(), 150);
+    });
+    // Al salir del área de escritura, la prueba se pausa de verdad (antes el reloj seguía corriendo)
+    inp.addEventListener("blur", () => {
+      if (this.fin || this.destruido) return;
+      if (this.enMarcha()) this.pausar("porque has salido del área de escritura");
+      else this.aviso("Haz clic aquí o pulsa una tecla para comenzar");
+    });
+    inp.addEventListener("keydown", e => {
+      if (e.key === "Backspace") { e.preventDefault(); this.borrar(e.ctrlKey || e.altKey); }
+      else if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); this.pedirReinicio(); return; }
+      else if (e.key === "Escape") { e.preventDefault(); this.teclaEsc(); return; }
+      else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "p") { e.preventDefault(); if (this.op.controles) this.alternarPausa(); return; }
+      else if (e.key === "Tab") {
+        // Con botones, Tab no saca el foco mientras se escribe (un Tab sin querer no estropea la prueba);
+        // con la prueba parada o sin empezar, Tab funciona normal para llegar a los botones.
+        // En el curso (sin botones) Tab sale del área de escritura con normalidad: nada de trampas de teclado.
+        if (this.op.controles && this.enMarcha()) e.preventDefault();
+        return;
+      }
+      const kb = this.op.teclado; if (!kb) return;
+      const k = e.key === "Backspace" ? "bk" : e.key === "Shift" ? (e.code === "ShiftRight" ? "shr" : "shl") : e.key === "Dead" ? "´" : e.key.toLowerCase();
+      const el = kb.querySelector(`.k[data-k="${CSS.escape(k)}"]`);
+      if (el) { el.classList.add("press"); setTimeout(() => el.classList.remove("press"), 110); }
+    });
+    inp.addEventListener("input", e => {
+      if (e.isComposing || e.inputType === "insertCompositionText") return;
+      for (const ch of (e.data || inp.value)) this.escribir(ch);
+      inp.value = "";
+    });
+    inp.addEventListener("compositionend", e => { for (const ch of (e.data || "")) this.escribir(ch); inp.value = ""; });
+  }
+}

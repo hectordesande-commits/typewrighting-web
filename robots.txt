@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+Disallow: /versiones/
+Disallow: /_fuente/
+
+Sitemap: https://www.typewrighting.es/sitemap.xml

@@ -1,0 +1,65 @@
+# Configuración para Hostinger (servidor Apache/LiteSpeed)
+Options -Indexes -MultiViews
+RewriteEngine On
+
+# 1. Siempre con HTTPS y con www: https://www.typewrighting.es (una sola redirección)
+RewriteCond %{HTTPS} off [OR]
+RewriteCond %{HTTP_HOST} !^www\. [NC]
+RewriteRule ^(.*)$ https://www.typewrighting.es/$1 [R=301,L]
+
+# 2. Archivos internos que no deben verse (devuelven "no encontrado")
+RewriteRule ^(versiones|_fuente)(/.*)?$ - [R=404,L]
+RewriteRule (^|/)\.(git|github)(/.*)?$ - [R=404,L]
+RewriteRule ^(README\.md|[a-z0-9-]+\.zip)$ - [R=404,L]
+RewriteRule ^(PUBLICAR\.md|CUENTAS\.md|supabase\.sql|netlify\.toml|typewrighting-subir\.zip)$ - [R=404,L]
+
+# 3. Direcciones limpias, sin ".html" ni barra final
+#    /index.html -> /      /test-de-mecanografia.html -> /test-de-mecanografia
+RewriteCond %{THE_REQUEST} \s/+index\.html[\s?] [NC]
+RewriteRule ^ / [R=301,L]
+RewriteCond %{THE_REQUEST} \s/+([a-z0-9-]+)\.html[\s?] [NC]
+RewriteCond %1 !^404$
+RewriteRule ^ /%1 [R=301,L]
+#    /test-de-mecanografia/ -> /test-de-mecanografia
+RewriteCond %{DOCUMENT_ROOT}/$1.html -f
+RewriteRule ^([a-z0-9-]+)/$ /$1 [R=301,L]
+#    /test-de-mecanografia se sirve desde test-de-mecanografia.html
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{DOCUMENT_ROOT}/$1.html -f
+RewriteRule ^([a-z0-9-]+)$ $1.html [L]
+
+# 4. Página de error propia
+ErrorDocument 404 /404.html
+
+# 5. Cabeceras de seguridad básicas
+#    Solo /test-insertable se puede mostrar dentro de otras webs (iframe); el resto, solo en la nuestra.
+SetEnvIf Request_URI "^/test-insertable(\.html)?$" TW_INSERTABLE
+<IfModule mod_headers.c>
+  Header always set X-Content-Type-Options "nosniff"
+  Header always set X-Frame-Options "SAMEORIGIN" env=!TW_INSERTABLE
+  Header always set Content-Security-Policy "frame-ancestors 'self'" env=!TW_INSERTABLE
+  Header always set Content-Security-Policy "frame-ancestors *" env=TW_INSERTABLE
+  Header always unset X-Frame-Options env=TW_INSERTABLE
+  Header always set Referrer-Policy "strict-origin-when-cross-origin"
+  Header always set Permissions-Policy "camera=(), microphone=(), geolocation=()"
+  Header always set Strict-Transport-Security "max-age=31536000"
+</IfModule>
+
+# 6. Compresión (los archivos viajan más ligeros)
+<IfModule mod_deflate.c>
+  AddOutputFilterByType DEFLATE text/html text/css application/javascript text/javascript application/json image/svg+xml application/xml text/xml text/plain
+</IfModule>
+
+# 7. Caché. CSS y JS llevan "?v=..." en su enlace, que cambia cuando cambia el archivo,
+#    así que se pueden guardar un año. El HTML se comprueba siempre.
+AddType font/woff2 .woff2
+<IfModule mod_expires.c>
+  ExpiresActive On
+  ExpiresByType text/html "access plus 0 seconds"
+  ExpiresByType text/css "access plus 1 year"
+  ExpiresByType application/javascript "access plus 1 year"
+  ExpiresByType text/javascript "access plus 1 year"
+  ExpiresByType font/woff2 "access plus 1 year"
+  ExpiresByType image/png "access plus 1 month"
+  ExpiresByType image/svg+xml "access plus 1 month"
+</IfModule>

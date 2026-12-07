@@ -1,0 +1,726 @@
+/* =========================================================
+   CURSO: unidades (MUNDOS en el código), niveles y rondas
+   - Genera un ejercicio nuevo en cada ronda (nunca se repite igual).
+   - Las filas de letras y la de números se trabajan dedo a dedo (tipo "dedos").
+   - Las rondas insisten en tus teclas débiles y en las que fallaste en la ronda anterior.
+   - Si pasas del máximo de errores, la ronda se corta.
+   - Progreso en p.curso3 / p.desbloq3. El curso anterior (p.curso2 / p.desbloq2,
+     hasta diciembre de 2026) se migra solo: nadie pierde unidades desbloqueadas.
+   ========================================================= */
+
+/* ---------- Preparar la lista de niveles ---------- */
+const NIVELES = [];
+let _palCache = {};
+const PUNT_FILA = ",.-";
+(function () {
+  let conj = "", dig = "";
+  MUNDOS.forEach(m => m.niveles.forEach((l, i) => {
+    l.m = m.id; l.s = i + 1; l.id = `${m.id}-${i + 1}`; l.g = NIVELES.length + 1;
+    if (l.tipo === "dedos" || l.tipo === "examen") {
+      const num = /\d/.test(l.k);
+      const prev = num ? dig : conj;
+      l.nuevas = [...l.k].filter(c => !prev.includes(c));
+      if (num) { dig += l.nuevas.join(""); l.conj = dig; l.num = true; }
+      else { conj += l.nuevas.join(""); l.conj = conj; l.letras = conj; }
+      // Sin palabras reales posibles (inicio de la fila guía) no hay ronda de palabras; sin teclas
+      // conocidas de antes (primer nivel) tampoco hay ronda de mezcla: serían repeticiones de lo mismo.
+      const hayPalabras = num || palabrasCon(conj.replace(/[,.\-]/g, "")).length >= 8;
+      l.plan = l.tipo === "examen" ? ["examen"]
+        : ["reconocer", "alternar", "mezcla", "palabras", "todo"].filter(k => (k !== "reconocer" || l.nuevas.length)
+            && (k !== "palabras" || hayPalabras) && (k !== "mezcla" || l.nuevas.length < l.conj.length)).slice(-l.rondas);
+      if (l.plan.length !== l.rondas) console.warn("Rondas del nivel " + l.id + " no coinciden con su plan", l.plan);
+    } else if (m.id <= 3) l.letras = conj;
+    if (l.tipo === "numeros") l.digitos = dig || "0123456789";
+    l.marca = l.tipo === "dedos" ? [...l.k]
+      : l.tipo === "mayus" ? (l.lado === "izq" ? ["shl"] : l.lado === "der" ? ["shr"] : ["shl", "shr"])
+      : l.tipo === "tildes" ? (l.k === "ü" ? ["´", "shl", "u"] : ["´"])
+      : l.tipo === "signos" && l.k !== "todo" && l.k !== ".," ? [...l.k]
+      : l.tipo === "simbolos" && l.k !== "todo" ? [...l.k] : [];
+    NIVELES.push(l);
+  }));
+})();
+const nivelPorId = id => NIVELES.find(l => l.id === id);
+const mundoDe = l => MUNDOS[l.m - 1];
+const NOMBRE_RONDA = { reconocer: "Reconocimiento", mezcla: "Con las que ya sabes", examen: "Examen" };
+function nombreRonda(l, r) {
+  if (l.jefe) return "Examen";
+  if (!l.plan) return `Ronda ${r + 1}`;
+  const k = l.plan[r];
+  if (k === "alternar") return l.nuevas.length ? "Solo las teclas nuevas" : l.k.length >= 10 ? "Toda la fila" : "Alternancia de dedos";
+  if (k === "palabras") return l.num ? "Números y palabras" : palabrasNivel(l, true).length >= 8 ? "Palabras" : "Grupos de letras";
+  if (k === "todo") return l.num ? "Cantidades" : "Todo junto";
+  return NOMBRE_RONDA[k] || `Ronda ${r + 1}`;
+}
+const QUE_RONDA = {
+  reconocer: "las teclas nuevas, despacio y en patrones fijos, saliendo de la fila guía y volviendo a ella",
+  alternar: "solo las teclas del nivel, mezcladas al azar",
+  mezcla: "las teclas del nivel junto con las que ya conoces",
+  palabras: "palabras reales que contienen las teclas del nivel",
+  todo: "un ejercicio más largo con todo lo aprendido hasta ahora"
+};
+
+/* ---------- Estado del alumno y migración del curso anterior ---------- */
+const CURSO_V2 = [7, 7, 7, 6, 5, 6, 7, 8, 6, 6]; // niveles por unidad del curso anterior (hasta la v21)
+const estadoNuevo = () => ({ ronda: 0, suma: 0, estrellas: 0, ppm: 0, acc: 0, intentos: 0, fallidas: 0, foco: [], hecho: false });
+/* Traslada el avance del curso anterior: se conservan las unidades completadas (todos sus niveles
+   quedan superados con la nota media que tenías) y el punto hasta el que estaba desbloqueado.
+   Es idempotente y solo sube el progreso: se puede llamar tantas veces como haga falta. */
+function migrarCurso(p) {
+  if (!p) return p;
+  p.curso3 = p.curso3 || {};
+  if (typeof p.desbloq3 !== "number") p.desbloq3 = 0;
+  const viejo = p.curso2 || {};
+  let d2 = p.desbloq2 || 0;
+  if (!d2 && (p.desbloq || 1) > 1) { // quien venía del primer curso de 24 lecciones
+    const d = p.desbloq, u = d <= 6 ? 1 : d <= 12 ? 2 : d <= 18 ? 3 : 4;
+    d2 = CURSO_V2.slice(0, u - 1).reduce((a, b) => a + b, 0) + 1;
+  }
+  const hechos = Object.keys(viejo).filter(k => viejo[k]?.hecho).sort();
+  const firma = d2 + ":" + hechos.join(",");
+  if (p.migrado2 === firma) return p;
+  let base = 0;
+  for (let u = 1; u <= 10; u++) {
+    const n = CURSO_V2[u - 1], niv = MUNDOS[u - 1].niveles;
+    if (d2 > base && d2 <= base + n) { // el nivel desbloqueado más alto estaba en esta unidad
+      const k = d2 - base - 1, idx = Math.round(k / (n - 1) * (niv.length - 1));
+      p.desbloq3 = Math.max(p.desbloq3, niv[idx].g);
+    }
+    if (n === niv.length && !viejo[`${u}-${n}`]?.hecho) { // unidad con los mismos niveles que antes: se copian uno a uno
+      niv.forEach((l, i) => {
+        const o = viejo[`${u}-${i + 1}`]; if (!o?.hecho) return;
+        const c = p.curso3[l.id] || (p.curso3[l.id] = estadoNuevo());
+        if (!c.hecho) { c.hecho = true; c.estrellas = Math.max(c.estrellas || 0, o.estrellas || 1); c.migrado = true; }
+      });
+    }
+    if (viejo[`${u}-${n}`]?.hecho) { // examen aprobado: la unidad entera cuenta como completada
+      const notas = Array.from({ length: n }, (_, i) => viejo[`${u}-${i + 1}`]).filter(c => c?.hecho).map(c => c.estrellas || 1);
+      const est = Math.max(1, Math.round(notas.reduce((a, b) => a + b, 0) / notas.length));
+      niv.forEach(l => {
+        const c = p.curso3[l.id] || (p.curso3[l.id] = estadoNuevo());
+        if (!c.hecho) { c.hecho = true; c.estrellas = Math.max(c.estrellas || 0, est); c.migrado = true; }
+      });
+      p.desbloq3 = Math.max(p.desbloq3, (MUNDOS[u] ? MUNDOS[u].niveles[0] : niv[niv.length - 1]).g);
+    }
+    base += n;
+  }
+  p.migrado2 = firma;
+  return p;
+}
+function progreso() {
+  const p = migrarCurso(P());
+  if (!p.desbloq3) p.desbloq3 = 1;
+  return p;
+}
+/* PRÁCTICA LIBRE: un nivel de una unidad aún bloqueada se puede practicar, pero sus rondas se guardan
+   en ESTADO_LIBRE (solo en memoria): no dan estrellas, no desbloquean nada y no cambian el progreso. */
+let LIBRE = false;
+const ESTADO_LIBRE = {};
+function estado(l) {
+  if (LIBRE) return ESTADO_LIBRE[l.id] || (ESTADO_LIBRE[l.id] = estadoNuevo());
+  const p = progreso();
+  return p.curso3[l.id] || (p.curso3[l.id] = estadoNuevo());
+}
+const nivelesHechos = p => { migrarCurso(p); return NIVELES.filter(l => p.curso3?.[l.id]?.hecho).length; };
+const estrellasCurso = p => NIVELES.reduce((s, l) => s + (p.curso3?.[l.id]?.estrellas || 0), 0);
+function nivelActual(p) { progreso(); return NIVELES[Math.min(p.desbloq3, NIVELES.length) - 1]; }
+const examenDe = m => MUNDOS[m - 1].niveles[MUNDOS[m - 1].niveles.length - 1].id;
+/* Una unidad sin empezar se abre por su pantalla de explicación */
+const unidadEmpezada = (p, m) => MUNDOS[m - 1].niveles.some(l => p.curso3?.[l.id]?.hecho || p.curso3?.[l.id]?.ronda || p.curso3?.[l.id]?.intentos);
+const enlaceNivel = (l, p = progreso()) => l.s === 1 && !unidadEmpezada(p, l.m) ? `#unidad-${l.m}` : `#nivel-${l.id}`;
+
+/* ---------- Generadores de ejercicios ---------- */
+const rnd = n => Math.floor(Math.random() * n);
+const VOCALES = "aeiou";
+const esLetra = c => /[a-zñ]/.test(c);
+function palabrasCon(letras) {
+  if (_palCache[letras]) return _palCache[letras];
+  const ok = new Set(letras);
+  const todas = [...new Set(BANCO.concat(PALABRAS, FRECUENTES, LARGAS))];
+  return (_palCache[letras] = todas.filter(w => [...w].every(c => ok.has(c))));
+}
+/* Palabras reales del nivel: solo con teclas conocidas y, si se pide, con alguna tecla del nivel */
+function palabrasNivel(l, conFoco) {
+  const pal = palabrasCon(l.conj.replace(/[,.\-]/g, ""));
+  const foco = [...l.k].filter(esLetra);
+  return conFoco && foco.length ? pal.filter(w => foco.some(c => w.includes(c))) : pal;
+}
+function elegirPesado(lista, prioridad) {
+  const bolsa = lista.flatMap(w => Array(1 + prioridad.reduce((s, [cs, peso]) => s + (cs.some(c => w.includes(c)) ? peso : 0), 0)).fill(w));
+  return azar(bolsa);
+}
+const MALSONANTES = new Set("caca cacas culo culos pedo pedos puta puto putas putos teta tetas polla pene coño mierda cojon joder follar mear meo".split(" "));
+function pseudo(conocidas, foco, intento = 0) {
+  const v = conocidas.filter(c => VOCALES.includes(c)), co = conocidas.filter(c => !VOCALES.includes(c));
+  const len = 2 + rnd(3); let s = "";
+  for (let i = 0; i < len; i++) {
+    const pool = v.length && co.length ? (i % 2 ? v : co) : conocidas;
+    const fp = foco.filter(c => pool.includes(c));
+    s += Math.random() < .5 && fp.length ? azar(fp) : azar(pool);
+  }
+  if (foco.length && !foco.some(c => s.includes(c))) s = s.slice(0, -1) + azar(foco);
+  return MALSONANTES.has(s) && intento < 5 ? pseudo(conocidas, foco, intento + 1) : s;
+}
+/* Coloca los signos de la fila inferior donde se escriben de verdad: coma y punto al final, guion en medio */
+function conSignos(letras, signos, relleno) {
+  let w = letras || relleno();
+  signos.forEach(s => {
+    if (s === "-") w = w + "-" + relleno(); // el guion une dos palabras: sur-este, franco-alemán
+    else if (!/[,.]$/.test(w)) w += s;
+  });
+  return w;
+}
+function anadirSignos(w, l, prob) {
+  const punt = [...(l.conj || l.letras || "")].filter(c => PUNT_FILA.includes(c));
+  if (!punt.length || Math.random() > prob) return w;
+  const delNivel = [...(l.k || "")].filter(c => punt.includes(c));
+  const c = delNivel.length && Math.random() < .7 ? azar(delNivel) : azar(punt);
+  return conSignos(w, [c], () => pseudo([...l.conj].filter(esLetra), []));
+}
+/* Elige teclas repartiendo por igual: la menos usada tiene más probabilidad de salir */
+function repartidor(teclas, extra = []) {
+  const uso = Object.fromEntries(teclas.map(t => [t, 0]));
+  return () => {
+    if (extra.length && Math.random() < .25) return azar(extra);
+    const min = Math.min(...Object.values(uso)), cand = teclas.filter(t => uso[t] <= min + 1);
+    const t = azar(cand); uso[t]++; return t;
+  };
+}
+function numeroCon(dig, foco) {
+  const len = 2 + rnd(3); let s = "";
+  for (let i = 0; i < len; i++) s += Math.random() < .5 && foco.length ? azar(foco) : azar(dig);
+  if (foco.length && !foco.some(c => s.includes(c))) s = s.slice(0, -1) + azar(foco);
+  if (s.length > 1 && s[0] === "0") s = (azar(dig.filter(d => d !== "0")) || "1") + s.slice(1);
+  return s;
+}
+/* Genera palabras hasta llegar a unos c caracteres. rep: cuántas veces seguidas se escribe cada
+   grupo (jfkd jfkd jfkd): la repetición inmediata es lo que automatiza el gesto de cada dedo. */
+function hastaCaracteres(c, siguiente, rep = 1) {
+  const out = []; let len = 0, guard = 0, ultimo = "", i = 0;
+  while (len < c && guard++ < 800) {
+    const w = siguiente(i);
+    if (!w || w === ultimo) continue;
+    i++; ultimo = w;
+    for (let k = 0; k < rep && len < c; k++) { out.push(w); len += w.length + 1; }
+  }
+  return out.join(" ");
+}
+const REPETIR = { reconocer: 4, alternar: 3, mezcla: 2, palabras: 2, todo: 1, examen: 1 };
+/* Niveles por dedos: cinco tipos de ronda (ver QUE_RONDA) */
+const ANCLA = { r: "f", t: "f", y: "j", u: "j", e: "d", i: "k", w: "s", o: "l", q: "a", p: "ñ", v: "f", b: "f", n: "j", m: "j", c: "d", x: "s", z: "a",
+  4: "f", 5: "f", 6: "j", 7: "j", 3: "d", 8: "k", 2: "s", 9: "l", 1: "a", 0: "ñ" };
+function rondaDedos(l, r, foco) {
+  const tipo = l.plan[Math.min(r, l.plan.length - 1)];
+  const k = [...l.k], letrasK = k.filter(c => esLetra(c) || /\d/.test(c)), signosK = k.filter(c => PUNT_FILA.includes(c));
+  const conj = [...l.conj], conocLetras = conj.filter(esLetra);
+  const focoOk = foco.filter(c => conj.includes(c));
+  const debiles = l.num ? [] : teclasDebiles(P(), l.conj);
+  const relleno = () => pseudo(conocLetras.length ? conocLetras : ["a"], []);
+  const c = l.c || 120, R = REPETIR[tipo] || 1;
+  if (l.num) return rondaNumeros(l, tipo, c, letrasK, focoOk);
+  if (tipo === "reconocer") {
+    const nuevas = l.nuevas.filter(esLetra), sig = l.nuevas.filter(c => PUNT_FILA.includes(c));
+    const intro = [];
+    nuevas.forEach(x => { intro.push(x.repeat(3)); const a = ANCLA[x]; if (a && a !== x && conj.includes(a)) intro.push(a + x + a, x + a + x); });
+    const par = [];
+    for (const x of nuevas) for (const y of nuevas) if (x !== y) par.push(x + y, x + x + y, x + y + x);
+    sig.forEach(s => { const base = nuevas[0] || azar(conocLetras); intro.push(conSignos(base + base, [s], relleno)); });
+    const pool = intro.concat(par.length ? par : nuevas.map(x => x + azar(conocLetras.length ? conocLetras : [x]) + x));
+    return hastaCaracteres(c, i => i < intro.length ? intro[i]
+      : Math.random() < .2 && sig.length ? conSignos(Array.from({ length: 2 + rnd(2) }, () => azar(nuevas.length ? nuevas : conocLetras)).join(""), [azar(sig)], relleno)
+      : azar(pool), R);
+  }
+  if (tipo === "alternar") {
+    // Con una sola letra nueva (C, X, Z) se alterna con la tecla de la fila guía del mismo dedo
+    const base = letrasK.length >= 2 ? letrasK : letrasK.length ? [...new Set(letrasK.concat(letrasK.map(x => ANCLA[x]).filter(a => a && conj.includes(a))))] : conocLetras;
+    const pick = repartidor(base, focoOk);
+    return hastaCaracteres(c, () => {
+      const g = Array.from({ length: 2 + rnd(4) }, pick).join("");
+      return signosK.length && Math.random() < .3 ? conSignos(g, [azar(signosK)], relleno) : g;
+    }, R);
+  }
+  if (tipo === "mezcla") {
+    const fk = letrasK.concat(focoOk);
+    return hastaCaracteres(c, () => {
+      const w = pseudo(conocLetras, fk);
+      return signosK.length && Math.random() < .3 ? conSignos(w, [azar(signosK)], relleno) : anadirSignos(w, l, .1);
+    }, R);
+  }
+  const prio = [[letrasK, 4], [debiles, 2], [focoOk, 4]];
+  if (tipo === "palabras") {
+    const pal = palabrasNivel(l, true), todas = palabrasNivel(l, false);
+    const palabra = () => todas.length ? azar(todas) : relleno();
+    return hastaCaracteres(c, () => {
+      let w = pal.length >= 8 && Math.random() < .8 ? elegirPesado(pal, prio) : todas.length >= 8 && Math.random() < .4 ? azar(todas) : pseudo(conocLetras, letrasK.concat(focoOk));
+      return signosK.length && Math.random() < .3 ? conSignos(w, [azar(signosK)], palabra) : anadirSignos(w, l, .12);
+    }, R);
+  }
+  // todo y examen: sobre todo palabras reales, con algún grupo inventado y los signos conocidos
+  const todas = palabrasNivel(l, false), prioT = tipo === "examen" ? [[debiles, 2], [focoOk, 4]] : prio;
+  return hastaCaracteres(c, () => {
+    const w = todas.length >= 8 && Math.random() < .75 ? elegirPesado(todas, prioT) : pseudo(conocLetras, tipo === "examen" ? focoOk : letrasK.concat(focoOk));
+    return signosK.length && Math.random() < .25 ? conSignos(w, [azar(signosK)], relleno) : anadirSignos(w, l, .15);
+  });
+}
+function rondaNumeros(l, tipo, c, nuevasK, foco) {
+  const dig = [...l.conj], fk = nuevasK.concat(foco.filter(d => /\d/.test(d)));
+  const palabras = FRECUENTES.slice(0, 80);
+  if (tipo === "reconocer") {
+    const intro = [];
+    l.nuevas.forEach(x => { intro.push(x.repeat(3)); const a = ANCLA[x]; intro.push(a + x + a); });
+    const par = []; for (const x of l.nuevas) for (const y of l.nuevas) if (x !== y) par.push(x + y, x + x + y, x + y + x);
+    return hastaCaracteres(c, i => i < intro.length ? intro[i] : azar(par.length ? par : intro), REPETIR.reconocer);
+  }
+  if (tipo === "alternar") { const pick = repartidor(nuevasK.length ? nuevasK : dig, foco); return hastaCaracteres(c, () => Array.from({ length: 2 + rnd(3) }, pick).join(""), REPETIR.alternar); }
+  if (tipo === "mezcla") return hastaCaracteres(c, () => numeroCon(dig, fk), REPETIR.mezcla);
+  if (tipo === "palabras") return hastaCaracteres(c, i => i % 2 ? numeroCon(dig, fk) : azar(palabras), REPETIR.palabras);
+  const frases = CANTIDADES.map(f => f.replace(/\{n\}/g, () => numeroCon(dig, fk)).replace("{mes}", azar(MESES)));
+  return frasesHastaCar(frases, c);
+}
+function frasesHastaCar(lista, c) {
+  let out = "", usadas = mezclar(lista), i = 0;
+  while (out.length < c) { out += (out ? " " : "") + usadas[i % usadas.length]; i++; if (i % usadas.length === 0) usadas = mezclar(lista); }
+  return out;
+}
+
+const GEN = {
+  dedos(l, n, r, foco) { return rondaDedos(l, r, foco); },
+  examen(l, n, r, foco) { return rondaDedos(l, 0, foco); },
+  palabras(l, n, r, foco) {
+    const letras = l.letras.replace(/[,.\-]/g, ""), conoc = [...letras];
+    const pal = palabrasCon(letras);
+    const prio = [[teclasDebiles(P(), l.letras), 3], [foco, 4]];
+    const out = [];
+    while (out.length < n) {
+      let w = pal.length > 6 && Math.random() < .85 ? elegirPesado(pal, prio) : pseudo(conoc, foco);
+      w = anadirSignos(w, l, .12);
+      if (out[out.length - 1] !== w) out.push(w);
+    }
+    return out.join(" ");
+  },
+  silabas(l, n) {
+    return repetidas(n, () => Math.random() < .5 ? azar(SILABAS) : azar(SILABAS) + azar(SILABAS), 2);
+  },
+  frecuentes(l, n, r, foco) {
+    const lista = FRECUENTES.slice(l.de, l.a);
+    return repetidas(n, () => elegirPesado(lista, [[foco, 3]]), 2);
+  },
+  largas(l, n, r, foco) {
+    const lista = LARGAS.filter(w => w.length >= 7);
+    return mezclar(lista).concat(mezclar(lista)).slice(0, n).join(" ");
+  },
+  pares(l, n) {
+    let out = [];
+    while (out.length < n) out = out.concat(azar(PARES).split(" "));
+    return out.join(" ");
+  },
+  mayus(l, n) {
+    if (l.lado === "frases") return frasesHasta(FRASES_MAYUS, n);
+    const der = "yuiophjklñnm", izq = "qwertasdfgzxcvb";
+    const cap = w => w[0].toUpperCase() + w.slice(1);
+    const sinTilde = PALABRAS.filter(w => /^[a-zñ]+$/.test(w));
+    let candidatos;
+    if (l.lado === "nombres") candidatos = NOMBRES.concat(LUGARES);
+    else {
+      const lado = l.lado === "izq" ? der : izq;
+      candidatos = NOMBRES.concat(LUGARES).filter(w => lado.includes(w[0].toLowerCase()))
+        .concat(sinTilde.filter(w => lado.includes(w[0])).map(cap));
+    }
+    return repetidas(n, () => Math.random() < .7 ? azar(candidatos) : azar(sinTilde), l.lado === "nombres" ? 1 : 2);
+  },
+  tildes(l, n) {
+    let lista;
+    if (l.k === "ü") lista = DIERESIS;
+    else if (l.k === "frecuentes") lista = TILDES_FREC;
+    else lista = TILDES.concat(PALABRAS).filter(w => [...l.k].some(c => w.includes(c)));
+    const normales = PALABRAS.filter(w => /^[a-zñ]+$/.test(w));
+    return repetidas(n, () => Math.random() < .65 ? azar(lista) : azar(normales), 2);
+  },
+  signos(l, n) { return frasesHasta(SIGNOS[l.k], n); },
+  numeros(l, n) {
+    const fechas = [
+      () => `el ${1 + rnd(28)} de ${azar(MESES)}`, () => `a las ${rnd(24)}:${String(rnd(12) * 5).padStart(2, "0")}`,
+      () => `${1 + rnd(28)} de ${azar(MESES)} de ${1950 + rnd(80)}`, () => `en ${1900 + rnd(130)}`, () => `de ${8 + rnd(4)}:00 a ${13 + rnd(8)}:30`];
+    const cantidades = () => azar(CANTIDADES).replace(/\{n\}/g, () => String(2 + rnd(Math.random() < .5 ? 20 : 900))).replace("{mes}", azar(MESES));
+    const lista = Array.from({ length: 24 }, (_, i) => i % 2 ? cantidades() : azar(fechas)() + ".");
+    return frasesHasta(lista, n);
+  },
+  simbolos(l, n) {
+    const rellenar = s => s.replace(/\{n\}/g, () => String(1 + rnd(99))).replace(/\{nombre\}/g, () => azar(NOMBRES).toLowerCase());
+    const lista = SIMBOLOS[l.k];
+    if (l.k === "todo") return frasesHasta(lista.map(rellenar), n);
+    const normales = FRECUENTES.slice(0, 60), out = [];
+    while (out.length < n) {
+      if (Math.random() < .7) out.push(...rellenar(azar(lista)).split(" ")); else out.push(azar(normales));
+    }
+    return out.slice(0, n + 3).join(" ");
+  },
+  frases(l, n) { return frasesHasta(l.pool === "tildes" ? FRASES_TILDE : FRASES_CURSO.concat(FRASES_EXTRA), n); },
+  texto(l) {
+    const lista = TEXTOS.filter(t => t.n === l.n), prev = estado(l).ultimoTexto;
+    const t = azar(lista.filter(x => x.id !== prev).length ? lista.filter(x => x.id !== prev) : lista);
+    estado(l).ultimoTexto = t.id;
+    return t.x;
+  },
+  /* Examen de las unidades temáticas: mezcla los niveles anteriores */
+  mezcla(l, n, r, foco) {
+    const m = mundoDe(l);
+    const otros = m.niveles.filter(x => !x.jefe);
+    let out = [];
+    while (out.length < n) { const o = azar(otros); out = out.concat(GEN[o.tipo](o, 8, o.plan ? o.plan.length - 1 : 2, foco).split(" ")); }
+    return out.slice(0, n).join(" ");
+  }
+};
+/* n palabras, cada una escrita rep veces seguidas */
+function repetidas(n, siguiente, rep) {
+  const out = []; let ultimo = "", guard = 0;
+  while (out.length < n && guard++ < 2000) { const w = siguiente(); if (w === ultimo) continue; ultimo = w; for (let k = 0; k < rep && out.length < n; k++) out.push(w); }
+  return out.join(" ");
+}
+function frasesHasta(lista, n) {
+  let out = [], usadas = mezclar(lista), i = 0;
+  while (out.length < n) { out = out.concat(usadas[i % usadas.length].split(" ")); i++; if (i % usadas.length === 0) usadas = mezclar(lista); }
+  return out.join(" ");
+}
+function generarRonda(l, r) {
+  const c = estado(l), foco = c.foco || [];
+  const n = l.jefe || l.tipo === "texto" || l.c ? l.n : l.n + r * 3;
+  return GEN[l.tipo](l, n, r, foco);
+}
+
+/* ---------- Mapa del curso ---------- */
+function reglasTexto(l) {
+  return `${l.rondas} ${l.rondas === 1 ? "ronda" : "rondas"}${l.tr > 1 ? ` de ${l.tr} tramos` : ""} · máx. ${l.fallos} errores${l.tr > 1 ? " por tramo" : ""}${l.ppm ? ` · ${l.ppm} ppm` : ""}`;
+}
+const NOMBRE_TECLA = { ",": "coma", ".": "punto", "-": "guion" };
+function teclasDeNivel(l) {
+  if (l.tipo === "dedos") return [...l.k].map(c => NOMBRE_TECLA[c] || c.toUpperCase()).join(" ");
+  if (l.marca.length) return l.marca.map(c => c === "shl" ? "Mayús izq." : c === "shr" ? "Mayús der." : c.toUpperCase()).filter((x, i, a) => a.indexOf(x) === i).join(" ");
+  return "";
+}
+RUTAS.curso = () => {
+  const p = progreso(), C = p.curso3, actual = nivelActual(p);
+  const hechos = nivelesHechos(p), est = estrellasCurso(p);
+  $("progCurso").innerHTML = `<b>${hechos} de ${NIVELES.length} niveles</b> · ${est} de ${NIVELES.length * 3} ★<div class="barra"><i style="width:${hechos / NIVELES.length * 100}%"></i></div>`;
+  $("avisoNivel").hidden = p.nivelHecho || p.desbloq3 > 1;
+  $("mundos").innerHTML = MUNDOS.map(m => {
+    const niv = m.niveles, hm = niv.filter(l => C[l.id]?.hecho).length;
+    const bloq = niv[0].g > p.desbloq3, completo = hm === niv.length;
+    return `<details class="mundo${bloq ? " bloq" : ""}${completo ? " completo" : ""}" ${m.id === actual.m ? "open" : ""}>
+      <summary><span class="mundo-num">${completo ? "✓" : m.id}</span><span class="mundo-tit"><b>Unidad ${m.id}: ${esc(m.t)}</b><small>${esc(m.d)}</small></span>
+        <span class="mundo-prog">${bloq ? "🔒" : `${hm}/${niv.length}`}<i style="--p:${hm / niv.length * 100}%"></i></span></summary>
+      ${bloq ? `<p class="mundo-aviso">Aprueba el examen de la unidad ${m.id - 1} para entrar. También puedes <a href="#unidad-${m.id}">practicarla en modo libre</a>, sin que cuente para tu progreso.</p>` : ""}
+      <p class="mundo-ex"><a href="#unidad-${m.id}">Explicación de la unidad</a> · qué se trabaja, cómo y dónde va cada dedo</p>
+      <div class="lecciones">${niv.map(l => {
+        const c = C[l.id] || {}, lbloq = l.g > p.desbloq3;
+        const pie = c.hecho ? `<span class="est">${estrellasHTML(c.estrellas || 0)}</span>`
+          : c.ronda ? `<span class="rondas-mini">${puntosRonda(l, c.ronda)}<small>${c.ronda}/${l.rondas}</small></span>` : `<span class="est">${estrellasHTML(0)}</span>`;
+        const cont = `<span class="num">${l.jefe ? "Examen" : `Nivel ${l.s}`}${lbloq ? " · 🔒" : ""}</span><span class="tit">${esc(l.t)}</span>
+          ${teclasDeNivel(l) ? `<span class="teclas">${esc(teclasDeNivel(l))}</span>` : ""}<span class="reglas">${reglasTexto(l)}${l.sinTeclado ? " · sin teclado" : ""}</span>${pie}`;
+        return lbloq ? `<span class="lec bloq${l.jefe ? " jefe" : ""}" aria-disabled="true">${cont}</span>`
+          : `<a class="lec${l === actual ? " actual" : ""}${l.jefe ? " jefe" : ""}" href="${enlaceNivel(l, p)}">${cont}</a>`;
+      }).join("")}</div></details>`;
+  }).join("");
+};
+function puntosRonda(l, hechas, actual = -1) {
+  return `<span class="puntos">${Array.from({ length: l.rondas }, (_, i) => `<i class="${i < hechas ? "on" : i === actual ? "ahora" : ""}"></i>`).join("")}</span>`;
+}
+
+/* ---------- Pantalla de explicación de cada unidad (#unidad-N) ---------- */
+const DEDOS_MANO = { izq: ["mi", "ai", "ci", "ii"], der: ["id", "cd", "ad", "md"] };
+const TECLA_BASE = { mi: "A", ai: "S", ci: "D", ii: "F", id: "J", cd: "K", ad: "L", md: "Ñ" };
+function teclasUnidad(m) {
+  const t = m.ex?.teclas || "";
+  if (!t) return [];
+  return t.split(" ").flatMap(x => ["shl", "shr", "altgr"].includes(x) ? [x] : [...x]);
+}
+/* Dibujo de las dos manos: cada dedo con su color; los que no trabajan en la unidad, apagados */
+function manosSVG(activos) {
+  const alto = { mi: 58, ai: 78, ci: 88, ii: 80, id: 80, cd: 88, ad: 78, md: 58 };
+  const dedo = (d, x) => {
+    const h = alto[d], on = activos.has(d), y = 100 - h;
+    return `<g class="dedo${on ? " on" : ""}"><rect x="${x}" y="${y}" width="30" height="${h + 30}" rx="15" fill="var(--f-${d})" stroke="${on ? "var(--ink)" : "var(--line)"}" stroke-width="${on ? 1.5 : 1}"/>
+      <text x="${x + 15}" y="${y + 22}" text-anchor="middle">${TECLA_BASE[d]}</text></g>`;
+  };
+  const mano = (lado, x0) => {
+    const ds = DEDOS_MANO[lado], pulgarX = lado === "izq" ? x0 + 128 : x0 - 8;
+    return `<rect x="${x0 - 4}" y="112" width="148" height="70" rx="26" fill="var(--soft)" stroke="var(--mute)" stroke-opacity=".5"/>
+      ${ds.map((d, i) => dedo(d, x0 + i * 36)).join("")}
+      <g class="dedo${activos.has("pu") ? " on" : ""}"><rect x="${pulgarX}" y="146" width="44" height="26" rx="13" fill="var(--f-pu)" stroke="var(--mute)" transform="rotate(${lado === "izq" ? -25 : 25} ${pulgarX + 22} 159)"/></g>`;
+  };
+  return `<svg class="manos" viewBox="0 0 400 190" role="img" aria-label="Las dos manos sobre la fila guía: meñique, anular, corazón e índice izquierdos sobre A, S, D y F; índice, corazón, anular y meñique derechos sobre J, K, L y Ñ; los pulgares sobre el espacio.">
+    ${mano("izq", 30)}${mano("der", 230)}</svg>`;
+}
+function pantallaUnidad(n) {
+  const p = progreso(), m = MUNDOS[n - 1], niv = m.niveles;
+  const bloq = niv[0].g > p.desbloq3, empezada = unidadEmpezada(p, n), hm = niv.filter(l => p.curso3[l.id]?.hecho).length;
+  const sig = niv.find(l => !p.curso3[l.id]?.hecho && l.g <= p.desbloq3) || niv[0];
+  const ids = teclasUnidad(m), set = new Set(ids);
+  const activos = new Set(ids.map(k => DEDO_DE[k]).filter(Boolean));
+  if (!ids.length) Object.keys(DEDOS).forEach(d => activos.add(d));
+  const porDedo = {};
+  ids.forEach(k => { const d = DEDO_DE[k]; if (d) (porDedo[d] = porDedo[d] || []).push(k === "shl" ? "Mayús izquierdo" : k === "shr" ? "Mayús derecho" : k === "altgr" ? "AltGr" : NOMBRE_TECLA[k] || k.toUpperCase()); });
+  const orden = ["mi", "ai", "ci", "ii", "id", "cd", "ad", "md", "pu"];
+  const tabla = ids.length ? `<div class="tabla-legal estrecha"><table class="tabla tabla-dedos"><caption class="sr">Qué dedo pulsa cada tecla de esta unidad</caption><thead><tr><th>Dedo</th><th>Teclas de esta unidad</th></tr></thead><tbody>${orden.filter(d => porDedo[d]).map(d => `<tr><td><span class="muestra" style="background:var(--f-${d})"></span>${esc(DEDOS[d].nombre[0].toUpperCase() + DEDOS[d].nombre.slice(1))}</td><td>${esc(porDedo[d].join(", "))}</td></tr>`).join("")}</tbody></table></div>` : "";
+  const porDedos = niv.some(l => l.tipo === "dedos");
+  const minutos = Math.round(niv.reduce((s, l) => s + l.rondas * (l.c || l.n * 6.2) / (Math.max(l.ppm, 6) * 5 + 10), 0) / 5) * 5;
+  const lista = niv.map(l => `<li><b>${esc(l.t)}</b>${teclasDeNivel(l) && l.tipo !== "examen" ? ` <code class="mono">${esc(teclasDeNivel(l))}</code>` : ""}<span>${reglasTexto(l)}</span></li>`).join("");
+  const rondasTxt = porDedos
+    ? `<p>Los niveles siguen siempre el mismo orden de dedos: primero los índices, luego el corazón, los dos juntos, el anular, los tres juntos, el meñique, meñique y anular, y por último toda la fila. Así cada dedo aprende su tecla antes de mezclarse con los demás.</p>
+       <p>Cada nivel tiene entre tres y cinco rondas, y en cada una se escribe algo distinto. Los niveles de repaso empiezan alternando los dedos ya aprendidos, y al principio de la fila guía, cuando todavía no hay vocales suficientes, no hay ronda de palabras:</p>
+       <ul class="rondas-ex">${["reconocer", "alternar", "mezcla", "palabras", "todo"].map(k => `<li><b>${esc(k === "alternar" ? "Solo las teclas nuevas" : k === "palabras" ? "Palabras" : k === "todo" ? "Todo junto" : NOMBRE_RONDA[k])}:</b> ${QUE_RONDA[k]}.</li>`).join("")}</ul>`
+    : `<p>Cada nivel tiene tres rondas con textos distintos y termina con un examen de una sola ronda, más larga.</p>`;
+  const dedosTxt = (distribucion() === "la" && m.ex.dedosLA) || m.ex.dedos;
+  $("lecMiga").textContent = `Curso · Unidad ${n} de ${MUNDOS.length}${bloq ? " · Práctica libre" : ""}`;
+  $("lecTitulo").textContent = `Unidad ${n}: ${m.t}`;
+  $("lecMeta").innerHTML = `<div class="reglas-chips"><span><b>${niv.length}</b> niveles</span><span>Unos <b>${minutos}</b> minutos</span>${hm ? `<span><b>${hm}</b> superados</span>` : ""}</div>`;
+  $("lecIntro").hidden = !bloq;
+  $("lecIntro").innerHTML = bloq ? `<p class="aviso-libre"><b>Unidad bloqueada.</b> Puedes leer la explicación y practicar en modo libre, pero las rondas no contarán para tu progreso hasta que apruebes el examen de la unidad ${n - 1} o hagas la <a href="#prueba-nivel">prueba de nivel</a>.</p>` : "";
+  $("lecUnidad").innerHTML = `
+    <h2>Qué vas a trabajar</h2><p>${esc(m.ex.que)}</p>
+    <h2>Colocación de los dedos</h2><p>${esc(dedosTxt)}</p>
+    <figure class="ex-fig">${manosSVG(activos)}<div class="kb dedos mini ex-kb" aria-hidden="true"></div>
+      <figcaption>${ids.length ? "Las teclas de esta unidad, con el color del dedo que las pulsa. Las demás aparecen atenuadas." : "Cada tecla tiene el color del dedo que la pulsa."}</figcaption></figure>
+    ${tabla}
+    <h2>Cómo se trabaja</h2>${rondasTxt}
+    <p>Las rondas son largas y repetitivas a propósito: cada grupo de letras se escribe varias veces seguidas hasta que el gesto sale solo. Para que no se hagan pesadas, cada ronda se divide en tramos de dos o tres líneas y el marcador muestra cuánto te queda.</p>
+    <p>El máximo de errores se cuenta por tramo (cada tecla equivocada cuenta, aunque la corrijas) y hay que llegar a la velocidad mínima. Si te pasas, repites solo ese tramo, con un texto nuevo que insiste en las teclas que fallaste, y conservas los tramos que ya habías superado. El examen final de la unidad es una sola ronda seguida y abre la unidad siguiente.</p>
+    <h3>Los ${niv.length} niveles</h3><ol class="niveles-ex">${lista}</ol>
+    <h2>Consejos</h2><ul>${m.ex.consejos.map(c => `<li>${esc(c)}</li>`).join("")}</ul>
+    <div class="res-btns"><a class="btn" data-a="empezar" href="#nivel-${sig.id}">${hm === niv.length ? "Repasar el nivel 1" : empezada ? `Continuar: ${esc(sig.t)}` : "Empezar el nivel 1"} <kbd>Intro</kbd></a><a class="btn ghost" href="#curso">Volver al mapa</a></div>`;
+  const kb = $("lecUnidad").querySelector(".ex-kb");
+  pintarTeclado(kb);
+  if (ids.length) kb.querySelectorAll(".k").forEach(k => { const on = set.has(k.dataset.k); k.classList.toggle("nueva", on); k.classList.toggle("apagada", !on); });
+}
+
+/* ---------- Pantalla de un nivel ---------- */
+const PRUEBA_NIVEL = { nivel: true, t: "Prueba de nivel", marca: [],
+  intro: "Escribe durante 30 segundos lo mejor que puedas. Según tu velocidad y precisión, desbloquearemos las unidades que ya dominas.",
+  consejo: "Si escribes despacio, no te preocupes: el curso comienza desde cero." };
+let NV = null, fallosTeclas = {};
+
+function modoUnidad(on) {
+  $("lecUnidad").hidden = !on; $("lecZona").hidden = on; $("lecIntro").hidden = false;
+}
+RUTAS.leccion = id => {
+  const p = progreso();
+  if (typeof id === "string" && /^u\d+$/.test(id)) { // pantalla de explicación de una unidad
+    if (motor) { motor.destruir(); motor = null; }
+    NV = null; LIBRE = false; modoUnidad(true); pantallaUnidad(+id.slice(1));
+    return;
+  }
+  modoUnidad(false);
+  const l = id ? nivelPorId(id) : PRUEBA_NIVEL;
+  LIBRE = !!id && l.g > p.desbloq3;
+  NV = l;
+  arrancarRonda();
+  requestAnimationFrame(() => motor?.encuadrar()); // abrir un nivel ya es abrir el ejercicio: se coloca antes de escribir
+};
+/* TRAMOS: una ronda larga se escribe en varios tramos seguidos (l.tr). El máximo de errores es por
+   tramo: si lo superas, repites solo ese tramo con un texto nuevo y conservas los anteriores.
+   El reloj solo corre mientras escribes, así que el paso de un tramo a otro es un respiro. */
+let TR = null;
+function partirTramos(texto, n) {
+  const ws = texto.split(" "), objetivo = texto.length / n, out = [];
+  let cur = [], len = 0;
+  for (const w of ws) { cur.push(w); len += w.length + 1; if (out.length < n - 1 && len >= objetivo) { out.push(cur.join(" ")); cur = []; len = 0; } }
+  if (cur.length) out.push(cur.join(" "));
+  return out;
+}
+function prepararTramos(l, r) {
+  const n = !l.nivel && !l.jefe && l.tr > 1 ? l.tr : 1;
+  if (n === 1) { TR = null; return; }
+  if (TR && TR.id === l.id && TR.r === r && TR.libre === LIBRE) return; // se continúa donde se dejó
+  TR = { id: l.id, r, libre: LIBRE, n, i: 0, textos: partirTramos(generarRonda(l, r), n), A: { c: 0, seg: 0, puls: 0, ac: 0, fallos: 0, max: 0 } };
+}
+function arrancarRonda() {
+  if (motor) { motor.destruir(); motor = null; }
+  const l = NV, p = P(); fallosTeclas = {};
+  const c = l.nivel ? null : estado(l);
+  if (c && c.ronda >= l.rondas) { c.ronda = 0; c.suma = 0; }
+  const r = c ? c.ronda : 0;
+  if (!l.nivel) prepararTramos(l, r); else TR = null;
+  const m = l.nivel ? null : mundoDe(l);
+  $("lecMiga").textContent = l.nivel ? "Curso · Prueba de nivel" : `Unidad ${m.id}: ${m.t} · ${l.jefe ? "Examen" : `Nivel ${l.s} de ${m.niveles.length}`}${LIBRE ? " · Práctica libre" : ""}`;
+  $("lecTitulo").textContent = l.t;
+  $("lecMeta").innerHTML = l.nivel ? "Duración: <b>30 segundos</b>" :
+    `<div class="rondas">${puntosRonda(l, r, r)}<span><b>${esc(nombreRonda(l, r))}</b>${l.rondas > 1 ? ` · ronda ${r + 1} de ${l.rondas}` : ""}</span></div>
+     <div class="reglas-chips">${TR ? `<span>Tramo <b>${TR.i + 1}</b> de ${TR.n}</span>` : ""}<span>Máx. <b>${l.fallos}</b> errores${TR ? " por tramo" : ""}</span>${l.ppm ? `<span>Mín. <b>${l.ppm}</b> ppm</span>` : `<span>Sin mínimo de velocidad</span>`}${l.sinTeclado ? "<span>Sin teclado en pantalla</span>" : ""}</div>`;
+  const debiles = l.nivel || !l.letras ? [] : teclasDebiles(p, l.letras);
+  const foco = c?.foco?.length ? c.foco : [];
+  $("lecIntro").innerHTML = (LIBRE ? `<p class="aviso-libre"><b>Práctica libre.</b> Esta unidad todavía está bloqueada: puedes practicarla, pero las rondas no cuentan para tu progreso ni desbloquean niveles. Para abrirla, aprueba el examen de la unidad ${m.id - 1} o haz la <a href="#prueba-nivel">prueba de nivel</a>.</p>` : "") + `<p>${esc((distribucion() === "la" && l.introLA) || l.intro)}${l.plan && !l.jefe ? ` <span class="ronda-que">En esta ronda: ${esc(QUE_RONDA[l.plan[r]] || "")}.</span>` : ""}</p><p class="consejo">💡 ${esc(l.consejo)}</p>` +
+    (foco.length ? `<p class="consejo">🎯 Esta ronda refuerza las teclas en las que te equivocaste: <b>${esc(foco.join(", ").toUpperCase())}</b></p>`
+      : debiles.length && l.tipo !== "texto" ? `<p class="consejo">🎯 Incluye más tus teclas débiles: <b>${esc(debiles.join(", ").toUpperCase())}</b></p>` : "");
+  $("lFallosW").hidden = !!l.nivel;
+  $("lProgL").textContent = l.nivel ? "segundos" : TR ? "de la ronda" : "completado";
+  $("lecRes").hidden = true;
+  $("lecKb").hidden = $("lecDedo").hidden = !!l.sinTeclado;
+  motor = new Escritura({
+    cont: $("lecMotor"), teclado: $("lecKb"), dedo: $("lecDedo"),
+    modo: l.nivel ? "tiempo" : "texto", dur: 30, maxFallos: l.nivel ? null : l.fallos,
+    generar: () => l.nivel ? mezclar(FRASES_CURSO).join(" ") : TR ? TR.textos[TR.i] : generarRonda(l, estado(l).ronda),
+    onTecla: (e, ok) => { anotarTecla(e, ok); if (!ok && e && e !== " ") fallosTeclas[e.toLowerCase()] = (fallosTeclas[e.toLowerCase()] || 0) + 1; },
+    onCambio: d => {
+      $("lPpm").textContent = d.ppm; $("lAcc").textContent = d.precision + "%";
+      $("lProg").textContent = l.nivel ? d.restante : (TR ? Math.round((TR.i + d.progreso / 100) / TR.n * 100) : d.progreso) + "%";
+      if (!l.nivel) { $("lFallos").textContent = `${d.fallos}/${l.fallos}`; $("lFallosW").classList.toggle("alerta", d.fallos >= l.fallos - 1); }
+    },
+    onReinicio: () => { $("lecRes").hidden = true; fallosTeclas = {}; },
+    onFin: d => l.nivel ? finPrueba(d) : TR ? finTramo(l, d) : finRonda(l, d)
+  });
+  marcarNuevas(l);
+  const re = motor.reiniciar.bind(motor);
+  motor.reiniciar = t => {
+    if (motor.fin && !l.nivel) { arrancarRonda(); motor.enfocar(); motor.encuadrar(); return; }
+    re(t ?? (l.nivel ? mezclar(FRASES_CURSO).join(" ") : TR ? TR.textos[TR.i] : generarRonda(l, estado(l).ronda))); marcarNuevas(l); };
+}
+function marcarNuevas(l) {
+  const ids = new Set(l.marca.flatMap(ch => ch.length > 1 ? [ch] : teclasPara(ch)));
+  $("lecKb").querySelectorAll(".k").forEach(k => k.classList.toggle("nueva", ids.has(k.dataset.k)));
+}
+const errores3 = l => Math.max(1, Math.round(l.fallos / 5)); // errores permitidos para 3 estrellas
+function estrellasRonda(l, d) {
+  const base = Math.max(l.ppm, 6);
+  const f = d.tramos ? d.maxTramo : d.fallos; // con tramos cuenta el peor tramo
+  if (f <= errores3(l) && d.ppm >= Math.max(base * 1.4, base + 4)) return 3;
+  if (f <= Math.floor(l.fallos / 2) && d.ppm >= Math.max(base * 1.2, base + 2)) return 2;
+  return 1;
+}
+function finTramo(l, d) {
+  const T = TR, c = estado(l), okF = !d.limite && d.fallos <= l.fallos, okP = d.ppm >= l.ppm;
+  if (okF && okP) {
+    const A = T.A; A.c += d.cpm * d.segundos / 60; A.seg += d.segundos; A.fallos += d.fallos; A.max = Math.max(A.max, d.fallos);
+    A.puls += motor ? motor.pulsaciones : 0; A.ac += motor ? motor.aciertos : 0;
+    T.i++;
+    if (T.i < T.n) { // siguiente tramo sin pantalla intermedia
+      arrancarRonda(); motor.enfocar();
+      anunciar(`Tramo ${T.i} de ${T.n} completado. Sigue con el tramo ${T.i + 1}.`);
+      return;
+    }
+    TR = null;
+    finRonda(l, { ppm: Math.round(A.c / 5 / Math.max(A.seg / 60, 1 / 60)), precision: A.puls ? Math.round(A.ac / A.puls * 100) : 100,
+      segundos: A.seg, fallos: A.fallos, limite: false, tramos: T.n, maxTramo: A.max });
+    return;
+  }
+  // Tramo no superado: solo se repite este, con texto nuevo que insiste en las teclas falladas
+  c.intentos++; c.fallidas++;
+  c.foco = Object.entries(fallosTeclas).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k]) => k).filter(k => k.length === 1);
+  T.textos[T.i] = partirTramos(generarRonda(l, T.r), T.n)[T.i] || T.textos[T.i];
+  registrar({ tipo: "curso", v: 3, id: l.id, ppm: d.ppm, acc: d.precision, seg: d.segundos });
+  guardar();
+  medir("ronda-fallada", { nivel: l.id, motivo: okF ? "velocidad" : "fallos", tramo: T.i + 1, libre: LIBRE });
+  const r = $("lecRes");
+  const motivo = !okF ? (d.limite ? `Has llegado a ${d.fallos} errores en este tramo y se ha interrumpido: el máximo es ${l.fallos}.` : `Has cometido ${d.fallos} errores en este tramo y el máximo es ${l.fallos}.`)
+    : `Tu velocidad en este tramo ha sido de ${d.ppm} ppm y el mínimo es ${l.ppm}.`;
+  r.innerHTML = `<h2>${d.limite ? "Tramo interrumpido" : "Tramo no superado"}</h2>
+    <div class="res-nums"><div class="stat"><b class="${okP ? "ok" : "ko"}">${d.ppm}</b><span>ppm${l.ppm ? ` (mín. ${l.ppm})` : ""}</span></div>
+      <div class="stat"><b class="${okF ? "ok" : "ko"}">${d.fallos}</b><span>errores (máx. ${l.fallos})</span></div>
+      <div class="stat"><b>${T.i} de ${T.n}</b><span>tramos superados</span></div></div>
+    <p>${esc(motivo)} ${T.i ? `Conservas ${T.i === 1 ? "el tramo que ya habías superado" : `los ${T.i} tramos que ya habías superado`}: solo repites este, con un texto nuevo.` : "Repites este tramo con un texto nuevo."}${c.foco.length ? ` Insistirá en: <b>${esc(c.foco.join(", ").toUpperCase())}</b>.` : ""}${!okF ? " Reduce el ritmo: es más importante acertar que ir rápido." : ""}</p>
+    <div class="res-btns"><button class="btn" data-a="seguir">Repetir el tramo <kbd>Intro</kbd></button><a class="btn ghost" href="#curso">Volver al mapa</a></div>`;
+  r.hidden = false; r.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  anunciar(`${r.querySelector("h2").textContent}. ${d.fallos} errores. Pulsa Intro para repetir el tramo.`);
+}
+function finRonda(l, d) {
+  const p = P(), c = estado(l), r = $("lecRes");
+  const okF = d.tramos ? true : !d.limite && d.fallos <= l.fallos, okP = d.ppm >= l.ppm, ok = okF && okP;
+  c.intentos++;
+  registrar({ tipo: "curso", v: 3, id: l.id, ppm: d.ppm, acc: d.precision, seg: d.segundos });
+  let html, est = 0, terminado = false;
+  if (ok) {
+    est = estrellasRonda(l, d);
+    c.ronda++; c.suma += est; c.fallidas = 0; c.foco = [];
+    c.ppm = Math.max(c.ppm, d.ppm); c.acc = Math.max(c.acc, d.precision);
+    terminado = c.ronda >= l.rondas;
+    if (terminado) {
+      const final = Math.max(1, Math.round(c.suma / l.rondas));
+      c.estrellas = Math.max(c.estrellas, final); c.hecho = true;
+      if (!LIBRE) p.desbloq3 = Math.max(p.desbloq3, Math.min(l.g + 1, NIVELES.length));
+      est = final;
+    }
+  } else {
+    c.fallidas++;
+    c.foco = Object.entries(fallosTeclas).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k]) => k).filter(k => k.length === 1);
+  }
+  guardar(); comprobarLogros();
+  if (terminado) medir("nivel-superado", { nivel: l.id, estrellas: est, libre: LIBRE });
+  else if (!ok) medir("ronda-fallada", { nivel: l.id, motivo: d.limite || !okF ? "fallos" : "velocidad", libre: LIBRE });
+  const nums = `<div class="res-nums">
+      <div class="stat"><b class="${okP ? "ok" : "ko"}">${d.ppm}</b><span>ppm${l.ppm ? ` (mín. ${l.ppm})` : ""}</span></div>
+      <div class="stat"><b class="${okF ? "ok" : "ko"}">${d.fallos}</b><span>${d.tramos ? `errores en ${d.tramos} tramos (máx. ${l.fallos} por tramo)` : `errores (máx. ${l.fallos})`}</span></div>
+      <div class="stat"><b>${d.precision}%</b><span>precisión</span></div></div>`;
+  const sig = NIVELES[l.g] || l, m = mundoDe(l);
+  if (ok && !terminado) {
+    html = `<h2>Ronda superada</h2><div class="estrellas">${estrellasHTML(est)}</div>${nums}
+      <p>Llevas ${c.ronda} de ${l.rondas}. Siguiente: <b>${esc(nombreRonda(l, c.ronda))}</b>.${est < 3 ? ` Para obtener 3 estrellas: ${errores3(l) === 1 ? "un error" : `${errores3(l)} errores`} como máximo y unas ${Math.ceil(Math.max(Math.max(l.ppm, 6) * 1.4, Math.max(l.ppm, 6) + 4))} ppm.` : ""}</p>
+      <div class="res-btns"><button class="btn" data-a="seguir">Siguiente ronda <kbd>Intro</kbd></button><a class="btn ghost" href="#curso">Volver al mapa</a></div>`;
+  } else if (ok) {
+    const finMundo = l.jefe, finCurso = l.g === NIVELES.length;
+    html = `<h2>${finCurso ? "🎓 Has completado el curso" : finMundo ? `Unidad ${m.id} completada` : "Nivel superado"}</h2><div class="estrellas">${estrellasHTML(est)}</div>${nums}
+      <p>${LIBRE ? "Lo has superado en práctica libre, así que no se guarda en tu progreso. Para desbloquear esta unidad, aprueba el examen de la anterior o haz la prueba de nivel." : finCurso ? "Ya escribes con todos los dedos y sin mirar el teclado. El siguiente paso es ganar velocidad en la práctica libre." : finMundo ? `Se abre la unidad ${m.id + 1}: <b>${esc(MUNDOS[m.id].t)}</b>.` : `Nota del nivel: ${est} de 3 estrellas.${est < 3 ? " Puedes repetirlo cuando quieras para mejorarla." : ""}`}</p>
+      <div class="res-btns">${finCurso ? `<a class="btn" href="#practica">Ir a la práctica libre</a>` : `<a class="btn" href="${enlaceNivel(sig, p)}" data-a="ir">${finMundo ? `Comenzar la unidad ${m.id + 1}` : `Siguiente: ${esc(sig.t)}`} <kbd>Intro</kbd></a>`}<a class="btn ghost" href="#curso">Volver al mapa</a></div>`;
+  } else {
+    const motivo = d.limite ? `Has llegado a ${d.fallos} errores y la ronda se ha interrumpido: el máximo es ${l.fallos}.`
+      : !okF ? `Has cometido ${d.fallos} errores y el máximo es ${l.fallos}.`
+      : `No has superado el máximo de errores, pero tu velocidad ha sido de ${d.ppm} ppm y el mínimo es ${l.ppm}.`;
+    const consejo = !okF ? "Reduce el ritmo: para superar el nivel es más importante acertar que ir rápido." : "Tu precisión es buena. Ahora intenta no detenerte entre palabras.";
+    const ant = NIVELES[l.g - 2];
+    html = `<h2>${d.limite ? "Ronda interrumpida" : "Ronda no superada"}</h2>${nums}
+      <p>${esc(motivo)} ${consejo}${c.foco.length ? ` La próxima ronda insistirá en: <b>${esc(c.foco.join(", ").toUpperCase())}</b>.` : ""}
+      ${c.fallidas >= 4 && ant ? `<br>Llevas ${c.fallidas} intentos seguidos. Puede ser útil <a href="#nivel-${ant.id}">repasar el nivel anterior</a> y volver.` : ""}</p>
+      <div class="res-btns"><button class="btn" data-a="seguir">Repetir la ronda <kbd>Intro</kbd></button><a class="btn ghost" href="#curso">Volver al mapa</a></div>`;
+  }
+  r.innerHTML = html; r.hidden = false; r.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  anunciar(`${r.querySelector("h2").textContent}. ${d.ppm} palabras por minuto, ${d.fallos} errores. Pulsa Intro para continuar.`);
+}
+function finPrueba(d) {
+  const p = progreso(), r = $("lecRes");
+  let mundo = 1;
+  if (d.precision >= 88) { if (d.ppm >= 35) mundo = 5; else if (d.ppm >= 28) mundo = 4; else if (d.ppm >= 20) mundo = 3; else if (d.ppm >= 12) mundo = 2; }
+  const ini = MUNDOS[mundo - 1].niveles[0];
+  p.nivelHecho = true; p.desbloq3 = Math.max(p.desbloq3, ini.g);
+  registrar({ tipo: "nivel", n: 0, ppm: d.ppm, acc: d.precision, seg: d.segundos });
+  medir("prueba-de-nivel", { unidad: mundo, ppm: d.ppm });
+  r.innerHTML = `<h2>${mundo > 1 ? "Tienes una buena base" : "Comenzamos desde el principio"}</h2>
+    <div class="res-nums"><div class="stat"><b>${d.ppm}</b><span>ppm</span></div><div class="stat"><b>${d.precision}%</b><span>precisión</span></div></div>
+    <p>${mundo > 1 ? `Hemos desbloqueado hasta la <b>unidad ${mundo}: ${esc(MUNDOS[mundo - 1].t)}</b>. Si notas que no dominas la posición de los dedos, puedes volver a las unidades anteriores: siguen disponibles.` : "Te recomendamos comenzar por la unidad 1 para aprender bien la posición de cada dedo. Es la base de la velocidad."}</p>
+    <div class="res-btns"><a class="btn" href="${enlaceNivel(ini, p)}">Ir a la unidad ${mundo}</a><a class="btn ghost" href="#curso">Ver el curso</a></div>`;
+  r.hidden = false; r.scrollIntoView({ block: "nearest" });
+  anunciar(`Prueba de nivel terminada: ${d.ppm} palabras por minuto. ${mundo > 1 ? `Se ha desbloqueado hasta la unidad ${mundo}.` : "Te recomendamos empezar por la unidad 1."}`);
+}
+$("lecRes").addEventListener("click", e => {
+  if (!e.target.closest("button[data-a=seguir]")) return;
+  arrancarRonda(); motor.enfocar(); motor.encuadrar();
+});
+/* Intro para continuar cuando aparece el resultado */
+document.addEventListener("keydown", e => {
+  if (e.key !== "Enter" || vistaActual !== "leccion" || hayModal()) return;
+  const enUnidad = !$("lecUnidad").hidden;
+  if (!enUnidad && $("lecRes").hidden) return;
+  // En la explicación, Intro empieza el nivel salvo que el foco esté en otro enlace o botón
+  if (enUnidad && e.target.closest?.("a, button, input, select, textarea, summary")) return;
+  const b = (enUnidad ? $("lecUnidad") : $("lecRes")).querySelector(".res-btns .btn:not(.ghost)");
+  if (b) { e.preventDefault(); b.click(); }
+});
+
+/* Páginas de cada unidad (/mecanografia-fila-guia…): el botón lleva al primer nivel pendiente
+   o, si la unidad aún está bloqueada, a la prueba de nivel. Sin JS, el enlace va al primer nivel. */
+function ctaUnidad() {
+  const caja = document.querySelector(".cta-unidad[data-unidad]");
+  if (!caja) return;
+  const n = +caja.dataset.unidad, m = MUNDOS[n - 1], p = progreso();
+  const btn = caja.querySelector(".btn"), nota = caja.querySelector("[data-unidad-nota]");
+  if (!m || !btn || !nota) return;
+  const niv = m.niveles, hechos = niv.filter(l => p.curso3[l.id]?.hecho).length;
+  if (niv[0].g > p.desbloq3) {
+    btn.href = `/curso-mecanografia#unidad-${n}`; btn.textContent = `Practicar la unidad ${n}`;
+    nota.innerHTML = `Práctica libre: puedes hacer los ejercicios ya, aunque no cuentan para tu progreso hasta que apruebes el examen de la unidad ${n - 1}. Si ya escribes con soltura, la <a href="/curso-mecanografia#prueba-nivel">prueba de nivel</a> de 30 segundos puede desbloquearla directamente.`;
+  } else if (hechos === niv.length) {
+    btn.href = `/curso-mecanografia#nivel-${niv[0].id}`; btn.textContent = `Repasar la unidad ${n}`;
+    nota.textContent = "Ya has completado esta unidad." + (MUNDOS[n] ? ` La siguiente es la unidad ${n + 1}: ${MUNDOS[n].t}.` : "");
+  } else {
+    const sig = niv.find(l => !p.curso3[l.id]?.hecho && l.g <= p.desbloq3) || niv[0];
+    btn.href = `/curso-mecanografia${enlaceNivel(sig, p)}`;
+    btn.textContent = hechos ? `Continuar la unidad ${n}` : n === 1 ? "Empezar el curso" : `Empezar la unidad ${n}`;
+    nota.textContent = hechos ? `Llevas ${hechos} de ${niv.length} niveles completados. Tu progreso se guarda en este navegador.` : "Gratis y sin registro. Tu progreso se guarda en este navegador.";
+  }
+}
