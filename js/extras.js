@@ -1,71 +1,11 @@
 /* =========================================================
-   EXTRAS: reto diario, logros y certificado.
+   EXTRAS: logros y certificado.
    (Las cuentas, la clasificación, Premium y el modo profesores
    se han quitado hasta que haya servidor y pagos. Su código está
    guardado en versiones/v8/js/extras.js para recuperarlo.)
    ========================================================= */
 
-/* ================= RETO DIARIO ================= */
-const numDia = (d = new Date()) => Math.floor(new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime() / 864e5);
-function textoDelDia(d = new Date()) {
-  const lista = TEXTOS.filter(t => t.n === 80 || t.n === 120);
-  return lista[(numDia(d) * 2654435761) % lista.length];
-}
-function lunes(d = new Date()) { const x = new Date(d); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x; }
-function diasSemana() { const l = lunes(); return Array.from({ length: 7 }, (_, i) => { const d = new Date(l); d.setDate(l.getDate() + i); return d; }); }
-
-RUTAS.reto = () => {
-  const p = P(), t = textoDelDia();
-  $("rFecha").textContent = new Date().toLocaleDateString("es-ES", { weekday: "long", day: "numeric", month: "long" });
-  $("rTitulo").innerHTML = `Texto de hoy: <b>${esc(t.t)}</b>`;
-  $("rRes").hidden = true;
-  refrescarReto();
-  motor = new Escritura({
-    cont: $("rMotor"), teclado: $("rKb"), modo: "texto", texto: t.x, onTecla: anotarTecla,
-    onCambio: d => { $("rPpm").textContent = d.ppm; $("rAcc").textContent = d.precision + "%"; },
-    onReinicio: () => { $("rRes").hidden = true; },
-    onFin: d => finReto(t, d),
-    controles: true, onParar: () => paradaReto() // el reto tiene un solo texto al día: Reiniciar lo repite
-  });
-};
-function paradaReto() {
-  const r = $("rRes");
-  r.innerHTML = `<h2>Intento detenido</h2><p>Los intentos detenidos no se tienen en cuenta. Puedes repetir el reto tantas veces como quieras.</p>
-    <div class="res-btns"><button class="btn" data-a="rep">Repetir el reto</button></div>`;
-  r.hidden = false; r.scrollIntoView({ block: "nearest", behavior: "smooth" });
-}
-function finReto(t, d) {
-  const p = P(), ant = p.retos[hoy()];
-  const valido = d.precision >= 85 && !d.pausa; // con pausa no cuenta para la marca del día
-  if (valido && (!ant || d.ppm > ant.ppm)) p.retos[hoy()] = { ppm: d.ppm, acc: d.precision, id: t.id };
-  registrar(Object.assign({ tipo: "reto", ppm: d.ppm, acc: d.precision, seg: d.segundos, titulo: t.t }, d.pausa ? { pausa: true } : {}));
-  medir("reto-terminado", { ppm: d.ppm, precision: d.precision });
-  const r = $("rRes");
-  r.innerHTML = `<h2>${!valido ? "Intento no válido" : !ant ? "Reto de hoy completado" : d.ppm > ant.ppm ? "🏅 Has mejorado tu marca de hoy" : "Intento registrado"}</h2>
-    <div class="res-nums"><div class="stat"><b>${d.ppm}</b><span>ppm</span></div><div class="stat"><b>${d.precision}%</b><span>precisión</span></div><div class="stat"><b>${p.retos[hoy()]?.ppm ?? "–"}</b><span>tu marca de hoy</span></div></div>
-    <p>${valido ? "Puedes repetirlo tantas veces como quieras: se tiene en cuenta tu mejor intento. Mañana habrá un texto nuevo." : d.pausa ? "Los intentos con pausa no cuentan para la marca del día. Puedes volver a intentarlo sin pausas." : "Para que el intento cuente necesitas al menos un 85 % de precisión. Inténtalo de nuevo con más calma."}</p>
-    <div class="res-btns"><button class="btn" data-a="rep">Repetir el reto</button>${valido ? `<button class="btn ghost" data-a="compartir">Compartir resultado</button>` : ""}${botonErrores()}</div>`;
-  ultimoResultado = { ppm: d.ppm, cpm: d.cpm, acc: d.precision, modo: "reto" };
-  anunciar(`Reto terminado: ${d.ppm} palabras por minuto y ${d.precision} % de precisión.`);
-  r.hidden = false;
-  refrescarReto();
-  r.scrollIntoView({ block: "nearest", behavior: "smooth" });
-}
-function refrescarReto() {
-  const p = P();
-  $("rHoy").textContent = p.retos[hoy()] ? p.retos[hoy()].ppm + " ppm" : "–";
-  const ini = "LMXJVSD";
-  $("rSemana").innerHTML = diasSemana().map((d, i) => {
-    const r = p.retos[hoy(d)], esHoy = hoy(d) === hoy();
-    return `<div class="dia ${r ? "hecho" : ""} ${esHoy ? "hoy" : ""}" title="${d.toLocaleDateString("es-ES", { weekday: "long", day: "numeric" })}"><span>${ini[i]}</span><b>${r ? r.ppm : esHoy ? "?" : "·"}</b></div>`;
-  }).join("");
-}
-$("rRes").addEventListener("click", e => {
-  const b = e.target.closest("button"); if (!b) return;
-  if (b.dataset.a === "compartir") { abrirCompartir(ultimoResultado); return; }
-  if (b.dataset.a === "errores") { practicarErrores(); return; }
-  motor.reiniciar(); motor.enfocar(); motor.encuadrar();
-});
+/* La competición semanal (antes «reto diario») está en js/competicion.js */
 /* ================= LOGROS ================= */
 const mejorPpm = (p, tipos = ["practica", "reto"]) => Math.max(0, ...p.tests.filter(t => tipos.includes(t.tipo) && t.acc >= 85 && !t.pausa && !t.bajaPrec).map(t => t.ppm));
 const superadas = p => nivelesHechos(p);
@@ -82,7 +22,7 @@ const LOGROS = [
   { id: "preciso", ic: "✓", t: "Precisión total", d: "Completa una prueba de 40 palabras o más sin ningún error", ok: p => p.tests.some(t => t.tipo === "practica" && /^w/.test(t.modo) && t.modo !== "w20" && t.acc === 100) },
   { id: "racha3", ic: "3", t: "Constancia", d: "Practica 3 días seguidos", ok: p => racha(p) >= 3 },
   { id: "racha7", ic: "7", t: "Una semana entera", d: "Practica 7 días seguidos", ok: p => racha(p) >= 7 },
-  { id: "retos", ic: "R", t: "Retador", d: "Completa 5 retos diarios", ok: p => Object.keys(p.retos).length >= 5 },
+  { id: "retos", ic: "R", t: "Retador", d: "Participa en la competición 5 días distintos", ok: p => Object.keys(p.retos).length >= 5 },
   { id: "maraton", ic: "M", t: "Maratón", d: "Completa una prueba de 10 minutos o de 400 palabras", ok: p => p.tests.some(t => t.tipo === "practica" && ["t600", "t1200", "w400", "w800"].includes(t.modo) && t.acc >= 85) },
   { id: "jugon", ic: "J", t: "Gran jugador", d: "Consigue 500 puntos en Lluvia de palabras", ok: p => (p.juegos.lluvia || 0) >= 500 }
 ];

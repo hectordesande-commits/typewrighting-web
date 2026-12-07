@@ -74,7 +74,7 @@ const TITULOS = {
   inicio: ["Mecanografía online gratis: curso y test · Typewrighting", "Aprende mecanografía gratis en español: curso desde cero por unidades, test de velocidad en palabras y pulsaciones por minuto y juegos. Sin registro."],
   curso: ["Curso de mecanografía gratis desde cero · Typewrighting", "Aprende a escribir con todos los dedos sin mirar el teclado: 10 unidades y 74 niveles, dedo a dedo desde F y J. Gratis, en español y sin registrarte."],
   practica: ["Test de mecanografía online gratis · Typewrighting", "Mide tu velocidad de escritura gratis con textos en español: pruebas por tiempo (de 30 s a 20 min) o por palabras. Resultado en ppm, pulsaciones y precisión."],
-  reto: ["Reto diario de mecanografía · Typewrighting", "Un texto nuevo cada día para medir tu velocidad de escritura, mejorar tu marca y mantener la racha."],
+  reto: ["Competición de mecanografía online con ranking · Typewrighting", "El mismo texto para todos durante una semana: escribe, mejora tu marca y compite en el ranking semanal e histórico de mecanografía en español."],
   juegos: ["Juegos de mecanografía para niños, gratis · Typewrighting", "6 juegos de mecanografía gratis para niños y adultos: el tren de las letras, la cantina de los monstruos, carreras y más. En español y sin registro."],
   estadisticas: ["Tus estadísticas · Typewrighting", "Tu progreso, récords, logros y mapa de errores."],
   "aviso-legal": ["Aviso legal · Typewrighting", "Datos del titular y condiciones de uso de Typewrighting."],
@@ -83,7 +83,7 @@ const TITULOS = {
 };
 /* Cada sección principal tiene su propia página (para Google). Los enlaces antiguos
    con # (#practica, #nivel-2-3...) siguen funcionando y se convierten en la dirección nueva. */
-const PAGINAS = { inicio: "/", curso: "/curso-mecanografia", practica: "/test-de-mecanografia", reto: "/reto-diario",
+const PAGINAS = { inicio: "/", curso: "/curso-mecanografia", practica: "/test-de-mecanografia", reto: "/competicion-de-mecanografia",
   juegos: "/juegos-de-mecanografia", estadisticas: "/estadisticas", "aviso-legal": "/aviso-legal", privacidad: "/privacidad",
   cookies: "/cookies", leccion: "/curso-mecanografia" };
 const rutaLimpia = () => location.pathname.replace(/\/index\.html$/, "/").replace(/\.html$/, "").replace(/(.)\/+$/, "$1");
@@ -192,8 +192,8 @@ RUTAS.inicio = () => {
   const hechas = nivelesHechos(progreso()), act = nivelActual(p);
   $("ctaCurso").textContent = hechas ? `Continuar · unidad ${act.m}, ${act.jefe ? "examen" : "nivel " + act.s}` : "Comenzar el curso gratuito";
   $("ctaCurso").href = hechas ? `/curso-mecanografia${enlaceNivel(act)}` : "/curso-mecanografia";
-  const t = textoDelDia(), r = p.retos[hoy()];
-  $("retoMini").innerHTML = `<b>Reto de hoy:</b> ${esc(t.t)} ${r ? `· tu marca: ${r.ppm} ppm ✓` : "→"}`;
+  const t = textoSemana(), r = mejorSemanaLocal(p);
+  $("retoMini").innerHTML = `<b>Competición de la semana:</b> ${esc(t.t)} ${r ? `· tu marca: ${r.ppm} ppm ✓` : "→"}`;
   const prac = p.tests.filter(t => t.tipo === "practica" || t.tipo === "reto");
   const mejor = Math.max(0, ...prac.map(t => t.ppm));
   $("tilesInicio").innerHTML = [
@@ -465,7 +465,7 @@ RUTAS.estadisticas = () => {
     : "Todavía no hay datos suficientes. Cuando hayas escrito unas cuantas pruebas, aquí aparecerán las letras en las que más te equivocas y un ejercicio para practicarlas.";
 
   const hist = p.tests.slice(-15).reverse();
-  const nombre = t => t.tipo === "curso" ? (t.v === 3 ? `Curso · ${nivelPorId(t.id)?.t || ""}` : "Curso (versión anterior)") : t.tipo === "leccion" ? "Lección del curso antiguo" : t.tipo === "nivel" ? "Prueba de nivel" : t.tipo === "reto" ? `Reto diario · ${t.titulo || ""}` : t.tipo === "propio" ? "Prueba con texto propio" : `Prueba de ${NOMBRE_MODO[t.modo] || "práctica"}`;
+  const nombre = t => t.tipo === "curso" ? (t.v === 3 ? `Curso · ${nivelPorId(t.id)?.t || ""}` : "Curso (versión anterior)") : t.tipo === "leccion" ? "Lección del curso antiguo" : t.tipo === "nivel" ? "Prueba de nivel" : t.tipo === "reto" ? `Competición · ${t.titulo || ""}` : t.tipo === "propio" ? "Prueba con texto propio" : `Prueba de ${NOMBRE_MODO[t.modo] || "práctica"}`;
   $("eHist").innerHTML = hist.length ? `<table class="stack"><thead><tr><th>Fecha</th><th>Ejercicio</th><th class="n">PPM</th><th class="n">Precisión</th></tr></thead><tbody>${hist.map(t => {
     const f = new Date(t.d);
     return `<tr><td>${f.toLocaleDateString("es-ES", { day: "numeric", month: "short" })} ${f.toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" })}</td><td>${esc(nombre(t))}</td><td class="n">${Number(t.ppm) || 0}</td><td class="n">${Number(t.acc) || 0} %</td></tr>`;

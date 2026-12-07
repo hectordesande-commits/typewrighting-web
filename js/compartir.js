@@ -12,10 +12,10 @@
    ========================================================= */
 const DOM_WEB = "https://www.typewrighting.es";
 /* Página a la que lleva el enlace compartido, según la prueba */
-const RUTA_COMPARTIR = { t60: "/test-de-mecanografia-1-minuto", t180: "/test-de-mecanografia-3-minutos", t300: "/test-de-mecanografia-5-minutos", t600: "/test-pulsaciones-por-minuto", reto: "/reto-diario" };
+const RUTA_COMPARTIR = { t60: "/test-de-mecanografia-1-minuto", t180: "/test-de-mecanografia-3-minutos", t300: "/test-de-mecanografia-5-minutos", t600: "/test-pulsaciones-por-minuto", reto: "/competicion-de-mecanografia" };
 let compartido = null; // { ppm, cpm, acc, modo, nombre, fecha }
 
-const nombrePrueba = modo => modo === "reto" ? "Reto diario" : /^t/.test(modo) ? `Prueba de ${NOMBRE_MODO[modo]}` : `Prueba de ${NOMBRE_MODO[modo] || "velocidad"}`;
+const nombrePrueba = modo => modo === "reto" ? "Competición semanal" : /^t/.test(modo) ? `Prueba de ${NOMBRE_MODO[modo]}` : `Prueba de ${NOMBRE_MODO[modo] || "velocidad"}`;
 const enlaceCompartir = modo => DOM_WEB + (RUTA_COMPARTIR[modo] || "/test-de-mecanografia");
 const textoCompartir = r => `He escrito a ${r.ppm} palabras por minuto (${r.cpm} pulsaciones por minuto) con un ${r.acc} % de precisión en Typewrighting. ¿Cuánto escribes tú?`;
 

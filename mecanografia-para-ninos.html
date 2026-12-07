@@ -21,7 +21,7 @@
 <link rel="preload" href="fonts/plexmono-400.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/plexmono-500.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="css/estilos.css?v=ef9dc99d">
+<link rel="stylesheet" href="css/estilos.css?v=b1cfcf53">
 <script>/* Aplica el tema elegido antes de pintar, para que no parpadee */try{var d=JSON.parse(localStorage.getItem("tecleo-datos-v2")),t=d&&d.perfiles[d.activo]&&d.perfiles[d.activo].prefs&&d.perfiles[d.activo].prefs.tema;if(t==="claro"||t==="oscuro")document.documentElement.dataset.theme=t==="claro"?"light":"dark"}catch(e){}</script>
 </head>
 <body data-vista="articulo" data-propia="1">
@@ -31,7 +31,7 @@
   <nav id="nav" aria-label="Principal">
     <a href="/curso-mecanografia" data-v="curso">Curso</a>
     <a href="/test-de-mecanografia" data-v="practica">Práctica</a>
-    <a href="/reto-diario" data-v="reto">Reto diario</a>
+    <a href="/competicion-de-mecanografia" data-v="reto">Competición</a>
     <a href="/juegos-de-mecanografia" data-v="juegos">Juegos</a>
     <a href="/estadisticas" data-v="estadisticas">Estadísticas</a>
   </nav>
@@ -46,7 +46,7 @@
   <!-- ============ CURSO ============ -->
   <!-- ============ LECCIÓN ============ -->
   <!-- ============ PRÁCTICA ============ -->
-  <!-- ============ RETO DIARIO ============ -->
+  <!-- ============ COMPETICIÓN SEMANAL (vista "reto") ============ -->
   <!-- ============ JUEGOS ============ -->
   <!-- ============ ESTADÍSTICAS ============ -->
   <!-- ============ AVISO LEGAL ============ -->
@@ -70,7 +70,7 @@
           <tr><td>De 5 a 7 años</td><td>Conocer el teclado y asociar cada letra con su dedo</td><td><a href="/juego-tren-de-las-letras">El tren de las letras</a> y <a href="/juego-teclas-relampago">Teclas relámpago</a></td></tr>
           <tr><td>De 7 a 9 años</td><td>Aprender la fila guía y escribir sin mirar</td><td><a href="/mecanografia-fila-guia">Unidad 1 del curso</a> y <a href="/juego-dibujo-escondido">El dibujo escondido</a></td></tr>
           <tr><td>De 8 a 12 años</td><td>Completar el abecedario y escribir palabras con tildes y ñ</td><td>Unidades <a href="/mecanografia-fila-superior">2</a> y <a href="/mecanografia-fila-inferior">3</a> del curso y <a href="/juego-cantina-de-los-monstruos">La cantina de los monstruos</a></td></tr>
-          <tr><td>De 9 a 14 años</td><td>Ganar velocidad con textos completos</td><td>El <a href="/curso-mecanografia">curso completo</a>, <a href="/juego-carrera-de-mecanografia">La gran carrera</a> y el <a href="/reto-diario">reto diario</a></td></tr>
+          <tr><td>De 9 a 14 años</td><td>Ganar velocidad con textos completos</td><td>El <a href="/curso-mecanografia">curso completo</a>, <a href="/juego-carrera-de-mecanografia">La gran carrera</a> y la <a href="/competicion-de-mecanografia">competición semanal</a></td></tr>
         </tbody>
       </table></div>
       <p class="nota-pie">Las edades son orientativas: lo que importa es el punto de partida de cada niño, no su curso escolar.</p>
@@ -92,7 +92,7 @@
       <p>Todo funciona en el navegador del aula, sin instalar programas ni crear cuentas de alumnos, y no hace falta dar datos personales. El progreso de cada alumno se guarda en el navegador del equipo que usa. Algunas ideas para el aula:</p>
       <ul>
         <li>Con la frase del día de <a href="/juego-carrera-de-mecanografia">La gran carrera</a>, toda la clase escribe el mismo texto y puede comparar resultados.</li>
-        <li>El <a href="/reto-diario">reto diario</a> también es el mismo texto para todo el mundo cada día.</li>
+        <li>La <a href="/competicion-de-mecanografia">competición semanal</a> es el mismo texto para todo el mundo durante una semana. Para aparecer en el ranking basta un alias inventado; los menores de 14 años necesitan permiso de su madre, padre o tutor.</li>
         <li>Si el centro tiene una web o un blog de clase, puede <a href="/inserta-el-test">insertar el test de mecanografía</a> gratis.</li>
         <li>Toda la web se puede usar solo con el teclado, sin ratón, y los juegos se pausan con la tecla Esc.</li>
       </ul>
@@ -133,7 +133,7 @@
     <label class="interruptor"><input type="checkbox" id="ajSonidoClic"><i></i><span class="sr">Sonido al pulsar botones</span></label></div>
   <div class="aj-fila"><div><b>Teclado</b><span>Cambia el teclado en pantalla y las indicaciones del curso.</span></div>
     <div class="seg" data-pref="teclado" role="group" aria-label="Teclado"><button data-v="es">España</button><button data-v="la">Latinoamérica</button></div></div>
-  <div class="aj-fila"><div><b>Bloquear en el error</b><span>No avanzas hasta pulsar la tecla correcta. Se aplica en el curso, la práctica y el reto.</span></div>
+  <div class="aj-fila"><div><b>Bloquear en el error</b><span>No avanzas hasta pulsar la tecla correcta. Se aplica en el curso, la práctica y la competición.</span></div>
     <label class="interruptor"><input type="checkbox" id="ajBloqueo"><i></i><span class="sr">Bloquear en el error</span></label></div>
   <div class="aj-fila"><div><b>Precisión mínima</b><span>Por debajo de este porcentaje, una prueba no cuenta para los récords ni el certificado.</span></div>
     <div class="seg" data-pref="precMin" role="group" aria-label="Precisión mínima"><button data-v="85">85 %</button><button data-v="90">90 %</button><button data-v="95">95 %</button><button data-v="98">98 %</button></div></div>
@@ -175,13 +175,14 @@
 <script src="js/datos.js?v=bcb47e84"></script>
 <script src="js/textos.js?v=34c74f85"></script>
 <script src="js/textos-largos.js?v=5bfcdff1"></script>
-<script src="js/motor.js?v=51340a78"></script>
-<script src="js/app.js?v=c195de30"></script>
+<script src="js/motor.js?v=dedca985"></script>
+<script src="js/app.js?v=9e817aa4"></script>
 <script src="js/accesibilidad.js?v=340f17ed"></script>
 <script src="js/curso-datos.js?v=eba087cd"></script>
 <script src="js/curso.js?v=5406b070"></script>
-<script src="js/extras.js?v=e2057f83"></script>
-<script src="js/compartir.js?v=d5ab0a68"></script>
+<script src="js/extras.js?v=8f9b5109"></script>
+<script src="js/competicion.js?v=f6b16878"></script>
+<script src="js/compartir.js?v=6bf4c149"></script>
 <script src="js/insertar.js?v=9781441d"></script>
 <script src="js/juegos.js?v=8991ca3f"></script>
 <script src="js/juego-cantina.js?v=532ad651"></script>
