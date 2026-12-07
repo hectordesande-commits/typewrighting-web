@@ -774,3 +774,9 @@ body.insertable{background:var(--bg)}
 .rk-tu{color:var(--mute);font-size:13px}
 .rk-yo p{margin:12px 0 0}
 @media(max-width:600px){.comp-fin{text-align:left}.f-pista{flex-basis:100px}.rk-tabla{font-size:14px}.rk-tabla td,.rk-tabla th{padding:8px 6px}}
+.rk-chip{display:inline-block;font:500 11px var(--ui);letter-spacing:.02em;text-transform:uppercase;color:var(--red);border:1px solid currentColor;border-radius:4px;padding:0 5px;vertical-align:1px}
+.seg button.on .rk-chip{color:inherit}
+.p-textos{margin:-4px 0 14px;width:fit-content;max-width:100%}
+.rk-res:not(:empty){margin-top:14px}.rk-res p{margin:0}.rk-res p+p{margin-top:6px}
+#rkPracticar{min-height:38px;padding:6px 14px;font-size:14px}
+.rk-res .res-btns{margin-top:10px}.rk-res:not(:empty){margin-bottom:12px}

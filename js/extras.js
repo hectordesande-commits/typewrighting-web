@@ -5,7 +5,7 @@
    guardado en versiones/v8/js/extras.js para recuperarlo.)
    ========================================================= */
 
-/* La competición semanal (antes «reto diario») está en js/competicion.js */
+/* El ranking online (antes «reto diario» y «competición semanal») está en js/ranking.js */
 /* ================= LOGROS ================= */
 const mejorPpm = (p, tipos = ["practica", "reto"]) => Math.max(0, ...p.tests.filter(t => tipos.includes(t.tipo) && t.acc >= 85 && !t.pausa && !t.bajaPrec).map(t => t.ppm));
 const superadas = p => nivelesHechos(p);
@@ -22,7 +22,7 @@ const LOGROS = [
   { id: "preciso", ic: "✓", t: "Precisión total", d: "Completa una prueba de 40 palabras o más sin ningún error", ok: p => p.tests.some(t => t.tipo === "practica" && /^w/.test(t.modo) && t.modo !== "w20" && t.acc === 100) },
   { id: "racha3", ic: "3", t: "Constancia", d: "Practica 3 días seguidos", ok: p => racha(p) >= 3 },
   { id: "racha7", ic: "7", t: "Una semana entera", d: "Practica 7 días seguidos", ok: p => racha(p) >= 7 },
-  { id: "retos", ic: "R", t: "Retador", d: "Participa en la competición 5 días distintos", ok: p => Object.keys(p.retos).length >= 5 },
+  { id: "retos", ic: "R", t: "Retador", d: "Completa 5 pruebas de ranking", ok: p => Object.keys(p.retos).length >= 5 || p.tests.filter(t => t.rk).length >= 5 },
   { id: "maraton", ic: "M", t: "Maratón", d: "Completa una prueba de 10 minutos o de 400 palabras", ok: p => p.tests.some(t => t.tipo === "practica" && ["t600", "t1200", "w400", "w800"].includes(t.modo) && t.acc >= 85) },
   { id: "jugon", ic: "J", t: "Gran jugador", d: "Consigue 500 puntos en Lluvia de palabras", ok: p => (p.juegos.lluvia || 0) >= 500 }
 ];

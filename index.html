@@ -21,7 +21,7 @@
 <link rel="preload" href="fonts/plexmono-400.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/plexmono-500.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="css/estilos.css?v=b1cfcf53">
+<link rel="stylesheet" href="css/estilos.css?v=ffc90ea1">
 <script>/* Aplica el tema elegido antes de pintar, para que no parpadee */try{var d=JSON.parse(localStorage.getItem("tecleo-datos-v2")),t=d&&d.perfiles[d.activo]&&d.perfiles[d.activo].prefs&&d.perfiles[d.activo].prefs.tema;if(t==="claro"||t==="oscuro")document.documentElement.dataset.theme=t==="claro"?"light":"dark"}catch(e){}</script>
 </head>
 <body data-vista="inicio">
@@ -31,7 +31,7 @@
   <nav id="nav" aria-label="Principal">
     <a href="/curso-mecanografia" data-v="curso">Curso</a>
     <a href="/test-de-mecanografia" data-v="practica">Práctica</a>
-    <a href="/competicion-de-mecanografia" data-v="reto">Competición</a>
+    <a href="/ranking-de-mecanografia" data-v="reto">Ranking</a>
     <a href="/juegos-de-mecanografia" data-v="juegos">Juegos</a>
     <a href="/estadisticas" data-v="estadisticas">Estadísticas</a>
   </nav>
@@ -54,12 +54,12 @@
           <span><b class="r">right</b> = bien, correctamente</span>
         </div>
         <h1>Escribe rápido. <span class="marca">Escríbelo bien.</span></h1>
-        <p class="lead">Typewrighting combina ambos objetivos: aprender a escribir con todos los dedos y hacerlo sin errores. Un curso desde cero, pruebas de velocidad y una competición semanal con ranking.</p>
+        <p class="lead">Typewrighting combina ambos objetivos: aprender a escribir con todos los dedos y hacerlo sin errores. Un curso desde cero, pruebas de velocidad y un ranking online.</p>
         <div class="ctas">
           <a class="btn big" href="/curso-mecanografia" id="ctaCurso">Comenzar el curso gratuito</a>
           <a class="btn big ghost" href="/test-de-mecanografia">Medir mi velocidad</a>
         </div>
-        <a class="reto-mini" href="/competicion-de-mecanografia" id="retoMini"></a>
+        <a class="reto-mini" href="/ranking-de-mecanografia" id="retoMini"></a>
       </div>
       <div class="hero-kb">
         <div class="kb mini dedos" id="kbHero" aria-hidden="true"></div>
@@ -79,7 +79,7 @@
       <h2>Preguntas frecuentes</h2>
       <details><summary>¿Cuánto tiempo se tarda en aprender mecanografía?</summary><p>Con 15 minutos al día, la mayoría de personas termina el curso básico en 3 o 4 semanas y escribe sin mirar el teclado. La velocidad continúa aumentando con la práctica.</p></details>
       <details><summary>¿Qué es una buena velocidad de escritura?</summary><p>Quien escribe con dos dedos suele alcanzar entre 20 y 30 palabras por minuto. Con mecanografía es habitual llegar a 40–60, y en los puestos de oficina se suele exigir un mínimo de 40 con buena precisión.</p></details>
-      <details><summary>¿Es gratis?</summary><p>Sí, todo es gratuito: el curso, la práctica, la competición semanal, los juegos, las estadísticas y el certificado de velocidad. No es necesario registrarse: tu progreso se guarda en tu navegador. Si quieres, puedes crear una cuenta gratuita para guardarlo en la nube y usarlo en varios dispositivos.</p></details>
+      <details><summary>¿Es gratis?</summary><p>Sí, todo es gratuito: el curso, la práctica, el ranking online, los juegos, las estadísticas y el certificado de velocidad. No es necesario registrarse: tu progreso se guarda en tu navegador. Si quieres, puedes crear una cuenta gratuita para guardarlo en la nube y usarlo en varios dispositivos.</p></details>
       <details><summary>¿Qué diferencia hay entre las pruebas por tiempo y por palabras?</summary><p>En las pruebas por tiempo escribes hasta que termina el tiempo. En las pruebas por palabras debes escribir un número fijo de palabras y medimos cuánto tardas. Ambas calculan tu velocidad y tu precisión.</p></details>
     </div></div>
       <div class="band guia"><div class="wrap texto-guia mapa-web">
@@ -108,7 +108,7 @@
             <li><a href="/test-de-mecanografia-3-minutos">Test de 3 minutos</a></li>
             <li><a href="/test-de-mecanografia-5-minutos">Test de 5 minutos</a></li>
             <li><a href="/test-pulsaciones-por-minuto">Test de pulsaciones por minuto</a></li>
-            <li><a href="/competicion-de-mecanografia">Competición semanal</a></li>
+            <li><a href="/ranking-de-mecanografia">Ranking online</a></li>
             <li><a href="/inserta-el-test">Inserta el test en tu web</a></li>
           </ul>
         </div>
@@ -141,7 +141,7 @@
   <!-- ============ CURSO ============ -->
   <!-- ============ LECCIÓN ============ -->
   <!-- ============ PRÁCTICA ============ -->
-  <!-- ============ COMPETICIÓN SEMANAL (vista "reto") ============ -->
+  <!-- ============ RANKING ONLINE (vista "reto") ============ -->
   <!-- ============ JUEGOS ============ -->
   <!-- ============ ESTADÍSTICAS ============ -->
   <!-- ============ AVISO LEGAL ============ -->
@@ -173,7 +173,7 @@
     <label class="interruptor"><input type="checkbox" id="ajSonidoClic"><i></i><span class="sr">Sonido al pulsar botones</span></label></div>
   <div class="aj-fila"><div><b>Teclado</b><span>Cambia el teclado en pantalla y las indicaciones del curso.</span></div>
     <div class="seg" data-pref="teclado" role="group" aria-label="Teclado"><button data-v="es">España</button><button data-v="la">Latinoamérica</button></div></div>
-  <div class="aj-fila"><div><b>Bloquear en el error</b><span>No avanzas hasta pulsar la tecla correcta. Se aplica en el curso, la práctica y la competición.</span></div>
+  <div class="aj-fila"><div><b>Bloquear en el error</b><span>No avanzas hasta pulsar la tecla correcta. Se aplica en el curso y en la práctica.</span></div>
     <label class="interruptor"><input type="checkbox" id="ajBloqueo"><i></i><span class="sr">Bloquear en el error</span></label></div>
   <div class="aj-fila"><div><b>Precisión mínima</b><span>Por debajo de este porcentaje, una prueba no cuenta para los récords ni el certificado.</span></div>
     <div class="seg" data-pref="precMin" role="group" aria-label="Precisión mínima"><button data-v="85">85 %</button><button data-v="90">90 %</button><button data-v="95">95 %</button><button data-v="98">98 %</button></div></div>
@@ -215,14 +215,14 @@
 <script src="js/datos.js?v=bcb47e84"></script>
 <script src="js/textos.js?v=34c74f85"></script>
 <script src="js/textos-largos.js?v=5bfcdff1"></script>
-<script src="js/motor.js?v=dedca985"></script>
-<script src="js/app.js?v=9e817aa4"></script>
+<script src="js/motor.js?v=c701c06f"></script>
+<script src="js/app.js?v=bcc47e38"></script>
 <script src="js/accesibilidad.js?v=340f17ed"></script>
 <script src="js/curso-datos.js?v=eba087cd"></script>
 <script src="js/curso.js?v=5406b070"></script>
-<script src="js/extras.js?v=8f9b5109"></script>
-<script src="js/competicion.js?v=f6b16878"></script>
-<script src="js/compartir.js?v=6bf4c149"></script>
+<script src="js/extras.js?v=f1bfc4b2"></script>
+<script src="js/ranking.js?v=9d4c30b4"></script>
+<script src="js/compartir.js?v=68fa02a8"></script>
 <script src="js/insertar.js?v=9781441d"></script>
 <script src="js/juegos.js?v=8991ca3f"></script>
 <script src="js/juego-cantina.js?v=532ad651"></script>

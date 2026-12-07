@@ -21,7 +21,7 @@
 <link rel="preload" href="fonts/plexmono-400.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/plexmono-500.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="css/estilos.css?v=b1cfcf53">
+<link rel="stylesheet" href="css/estilos.css?v=ffc90ea1">
 <script>/* Aplica el tema elegido antes de pintar, para que no parpadee */try{var d=JSON.parse(localStorage.getItem("tecleo-datos-v2")),t=d&&d.perfiles[d.activo]&&d.perfiles[d.activo].prefs&&d.perfiles[d.activo].prefs.tema;if(t==="claro"||t==="oscuro")document.documentElement.dataset.theme=t==="claro"?"light":"dark"}catch(e){}</script>
 </head>
 <body data-vista="privacidad">
@@ -31,7 +31,7 @@
   <nav id="nav" aria-label="Principal">
     <a href="/curso-mecanografia" data-v="curso">Curso</a>
     <a href="/test-de-mecanografia" data-v="practica">Práctica</a>
-    <a href="/competicion-de-mecanografia" data-v="reto">Competición</a>
+    <a href="/ranking-de-mecanografia" data-v="reto">Ranking</a>
     <a href="/juegos-de-mecanografia" data-v="juegos">Juegos</a>
     <a href="/estadisticas" data-v="estadisticas">Estadísticas</a>
   </nav>
@@ -46,7 +46,7 @@
   <!-- ============ CURSO ============ -->
   <!-- ============ LECCIÓN ============ -->
   <!-- ============ PRÁCTICA ============ -->
-  <!-- ============ COMPETICIÓN SEMANAL (vista "reto") ============ -->
+  <!-- ============ RANKING ONLINE (vista "reto") ============ -->
   <!-- ============ JUEGOS ============ -->
   <!-- ============ ESTADÍSTICAS ============ -->
   <!-- ============ AVISO LEGAL ============ -->
@@ -58,7 +58,7 @@
       <h2>1. Responsable del tratamiento</h2>
       <p>Héctor de Sande de Luis, NIF 51167237B, domicilio en Calle El Pozo 14, 38201 San Cristóbal de La Laguna (Santa Cruz de Tenerife), España. Contacto: <a href="mailto:administracion@typewrighting.es">administracion@typewrighting.es</a>.</p>
       <h2>2. Qué datos tratamos</h2>
-      <p><b>Sin cuenta, tu progreso no sale de tu dispositivo.</b> Puedes usar Typewrighting sin registrarte. En ese caso, tus resultados (niveles superados, velocidad, precisión, teclas en las que fallas, logros), tus preferencias y el nombre que escribas para el certificado se guardan solo en el almacenamiento local de tu navegador. No los recibimos, salvo que participes en la competición semanal (ver más abajo).</p>
+      <p><b>Sin cuenta, tu progreso no sale de tu dispositivo.</b> Puedes usar Typewrighting sin registrarte. En ese caso, tus resultados (niveles superados, velocidad, precisión, teclas en las que fallas, logros), tus preferencias y el nombre que escribas para el certificado se guardan solo en el almacenamiento local de tu navegador. No los recibimos, salvo los resultados de las pruebas de ranking (ver más abajo).</p>
       <p><b>Textos propios.</b> Los textos que pegas en la opción «Texto propio» de la práctica se guardan únicamente en tu navegador, también si tienes cuenta: no se envían a ningún servidor ni se sincronizan. Puedes eliminarlos desde la propia práctica.</p>
       <p><b>Si creas una cuenta (opcional)</b>, tratamos:</p>
       <ul>
@@ -70,7 +70,7 @@
       <p>Al visitar la web, el servidor donde está alojada registra datos técnicos de la conexión, como la dirección IP, el navegador y las páginas pedidas, para servir la web y protegerla frente a abusos.</p>
       <p><b>Compartir un resultado.</b> La imagen con tu resultado se crea en tu propio navegador. Si la compartes, la descargas o copias el enlace, eres tú quien decide dónde publicarla; nosotros no la recibimos.</p>
       <p><b>Test insertado en otras webs.</b> Otras páginas pueden mostrar nuestro test de mecanografía dentro de su web (desde la dirección /test-insertable). Esa versión no guarda nada en tu navegador, no usa cuentas ni cookies y no envía estadísticas de visitas. Como en cualquier visita, nuestro servidor de alojamiento registra los datos técnicos de la conexión descritos arriba.</p>
-      <p id="ranking"><b>Competición semanal y ranking (opcional).</b> Cuando escribes el texto de la competición, enviamos a nuestra base de datos el resultado de ese intento: duración, caracteres correctos, precisión y los intervalos de tiempo entre pulsaciones (solo los milisegundos, no qué teclas pulsas), para comprobar que el resultado es real. Para reconocerte sin pedirte datos, tu navegador guarda una clave aleatoria («typewrighting-jugador»); si tienes cuenta, el resultado se asocia a ella. Para limitar abusos, cuando se crea un jugador nuevo guardamos durante 24 horas un resumen cifrado (hash) de la dirección IP, que no permite recuperarla. Tus resultados solo son públicos si eliges un alias y aceptas publicarlo: entonces el ranking muestra ese alias, tu velocidad, tu precisión y el número de semanas en que has participado. No uses tu nombre real ni tu correo como alias. Puedes cambiar el alias o borrar todos tus datos del ranking cuando quieras con el botón «Borrar mis datos del ranking» de la página de la competición.</p>
+      <p id="ranking"><b>Ranking online (opcional).</b> Cuando haces una prueba con un texto de ranking, enviamos a nuestra base de datos el resultado: caracteres correctos, precisión y los intervalos de tiempo entre pulsaciones (solo los milisegundos, no qué teclas pulsas), para comprobar que el resultado es real. Si no tienes cuenta, tu navegador guarda una clave aleatoria («typewrighting-jugador») que identifica esos resultados sin datos personales; no son públicos y pasan a tu cuenta si la creas o inicias sesión en ese navegador. Para limitar abusos, cuando se crea un jugador nuevo guardamos durante 24 horas un resumen cifrado (hash) de la dirección IP, que no permite recuperarla. Para aparecer en el ranking necesitas una cuenta y elegir un alias aceptando que se publique: entonces el ranking muestra ese alias, tu velocidad y tu precisión. No uses tu nombre real ni tu correo como alias. Puedes cambiar el alias o borrar todos tus datos del ranking cuando quieras desde la página del ranking.</p>
       <p>Si nos escribes por correo, trataremos tu dirección y tu mensaje solo para contestarte.</p>
       <p><b>Estadísticas de visitas, sin cookies.</b> Para saber cuánta gente usa la web, desde dónde llega y qué secciones funcionan, usamos Umami, una herramienta de analítica que no usa cookies ni guarda nada en tu dispositivo. Registra la página visitada, la página o buscador de procedencia, el tipo de navegador, sistema operativo y dispositivo, el país (deducido de la IP) y acciones como terminar un test o superar un nivel, con su velocidad y precisión. La dirección IP no se guarda: solo se usa en el momento para calcular el país y un identificador anónimo que se renueva cada mes, de modo que no podemos saber quién eres ni seguirte más allá de ese periodo.</p>
       <h2>3. Para qué y con qué base legal</h2>
@@ -79,17 +79,17 @@
         <li>Enviarte los correos de la cuenta (confirmar el alta, recuperar la contraseña): misma base, art. 6.1.b RGPD. No enviamos publicidad por correo.</li>
         <li>Servir la web y mantenerla segura: interés legítimo (art. 6.1.f RGPD).</li>
         <li>Estadísticas de visitas sin cookies (Umami): interés legítimo en saber cómo se usa la web para mejorarla (art. 6.1.f RGPD). Los datos son agregados y no permiten identificarte. Puedes oponerte escribiéndonos o usando un bloqueador de rastreadores, que la web respeta.</li>
-        <li>Registrar y validar tus resultados de la competición: interés legítimo en ofrecer una competición justa y evitar trampas y abusos (art. 6.1.f RGPD). Publicar tu alias y tus resultados en el ranking: tu consentimiento, que das al marcar la casilla y puedes retirar en cualquier momento borrando tus datos del ranking (art. 6.1.a RGPD).</li>
+        <li>Registrar y validar tus resultados del ranking: interés legítimo en ofrecer un ranking justo y evitar trampas y abusos (art. 6.1.f RGPD). Publicar tu alias y tus resultados en el ranking: tu consentimiento, que das al marcar la casilla y puedes retirar en cualquier momento borrando tus datos del ranking (art. 6.1.a RGPD).</li>
         <li>Contestar tus mensajes: tu consentimiento al escribirnos (art. 6.1.a RGPD).</li>
         <li>Publicidad, cuando se active: tu consentimiento (art. 6.1.a RGPD), que puedes retirar en cualquier momento.</li>
       </ul>
       <h2>4. Cuánto tiempo</h2>
-      <p>Los datos de tu cuenta se conservan mientras la tengas. Si la borras (en Ajustes, «Borrar mi cuenta»), se eliminan al momento tu cuenta y tu progreso de nuestra base de datos; las copias de seguridad del proveedor se sobrescriben en sus plazos habituales. Los datos de tu navegador se quedan ahí hasta que los borres (desde Estadísticas, «Borrar todo mi progreso», o borrando los datos del navegador). Los registros del servidor se conservan el tiempo que fija el proveedor de alojamiento. Las estadísticas de visitas se conservan 6 meses. En la competición, los detalles de cada intento se borran a los 60 días; tu mejor marca de cada semana y tu alias se conservan mientras no los borres, y los jugadores que nunca publicaron un alias se eliminan a los 90 días. Los correos, el tiempo necesario para atender tu consulta.</p>
+      <p>Los datos de tu cuenta se conservan mientras la tengas. Si la borras (en Ajustes, «Borrar mi cuenta»), se eliminan al momento tu cuenta y tu progreso de nuestra base de datos; las copias de seguridad del proveedor se sobrescriben en sus plazos habituales. Los datos de tu navegador se quedan ahí hasta que los borres (desde Estadísticas, «Borrar todo mi progreso», o borrando los datos del navegador). Los registros del servidor se conservan el tiempo que fija el proveedor de alojamiento. Las estadísticas de visitas se conservan 6 meses. En el ranking, los detalles de cada intento se borran a los 60 días; tu mejor marca en cada prueba y tu alias se conservan mientras no los borres, y los resultados guardados sin cuenta que no pasan a una cuenta se eliminan a los 90 días. Los correos, el tiempo necesario para atender tu consulta.</p>
       <h2>5. Con quién se comparten</h2>
       <p>No vendemos ni cedemos tus datos. Los proveedores que nos prestan servicio actúan como encargados del tratamiento, con un contrato que les obliga a proteger los datos y a usarlos solo para darnos el servicio:</p>
       <ul>
         <li><b>Hostinger International Ltd.</b> (Chipre, Unión Europea): alojamiento de la web.</li>
-        <li><b>Supabase, Inc.</b> (Estados Unidos): base de datos y autenticación de las cuentas, y resultados de la competición. Los datos se guardan en servidores de la Unión Europea. Como Supabase es una empresa estadounidense, puede haber acceso desde fuera de la UE (por ejemplo, para soporte); en ese caso se aplican las cláusulas contractuales tipo aprobadas por la Comisión Europea, incluidas en su contrato de encargo del tratamiento.</li>
+        <li><b>Supabase, Inc.</b> (Estados Unidos): base de datos y autenticación de las cuentas, y resultados del ranking. Los datos se guardan en servidores de la Unión Europea. Como Supabase es una empresa estadounidense, puede haber acceso desde fuera de la UE (por ejemplo, para soporte); en ese caso se aplican las cláusulas contractuales tipo aprobadas por la Comisión Europea, incluidas en su contrato de encargo del tratamiento.</li>
         <li>El servicio de correo con el que se envían los mensajes de la cuenta.</li>
         <li><b>Umami Software, Inc.</b> (Estados Unidos): estadísticas de visitas sin cookies. Los datos se guardan en servidores de la Unión Europea; si hubiera acceso desde fuera de la UE, se aplican las cláusulas contractuales tipo de la Comisión Europea incluidas en su contrato de encargo del tratamiento.</li>
         <li>Solo si se activa y lo aceptas, el servicio de publicidad que se indique en la política de cookies.</li>
@@ -98,7 +98,7 @@
       <h2>6. Tus derechos</h2>
       <p>Puedes pedir el acceso, la rectificación, la supresión, la oposición, la limitación y la portabilidad de tus datos escribiendo a <a href="mailto:administracion@typewrighting.es">administracion@typewrighting.es</a>. Desde Ajustes puedes además descargar tus datos («Descargar mis datos») y borrar tu cuenta tú mismo («Borrar mi cuenta»). Si crees que no hemos atendido bien tu petición, puedes reclamar ante la Agencia Española de Protección de Datos (www.aepd.es).</p>
       <h2>7. Menores</h2>
-      <p>La web puede usarse sin dar datos personales. Para crear una cuenta, para publicar un alias en el ranking de la competición o para aceptar publicidad si se activa, los menores de 14 años necesitan el consentimiento de sus padres o tutores (art. 7 de la Ley Orgánica 3/2018). Si eres madre, padre o tutor y quieres que borremos el alias de un menor, escríbenos y lo eliminaremos.</p>
+      <p>La web puede usarse sin dar datos personales. Para crear una cuenta, para publicar un alias en el ranking o para aceptar publicidad si se activa, los menores de 14 años necesitan el consentimiento de sus padres o tutores (art. 7 de la Ley Orgánica 3/2018). Si eres madre, padre o tutor y quieres que borremos el alias de un menor, escríbenos y lo eliminaremos.</p>
       <h2>8. Seguridad</h2>
       <p>La conexión con la web y con la base de datos va siempre cifrada (https). Cada cuenta solo puede leer y modificar sus propios datos.</p>
     </div></div>
@@ -131,7 +131,7 @@
     <label class="interruptor"><input type="checkbox" id="ajSonidoClic"><i></i><span class="sr">Sonido al pulsar botones</span></label></div>
   <div class="aj-fila"><div><b>Teclado</b><span>Cambia el teclado en pantalla y las indicaciones del curso.</span></div>
     <div class="seg" data-pref="teclado" role="group" aria-label="Teclado"><button data-v="es">España</button><button data-v="la">Latinoamérica</button></div></div>
-  <div class="aj-fila"><div><b>Bloquear en el error</b><span>No avanzas hasta pulsar la tecla correcta. Se aplica en el curso, la práctica y la competición.</span></div>
+  <div class="aj-fila"><div><b>Bloquear en el error</b><span>No avanzas hasta pulsar la tecla correcta. Se aplica en el curso y en la práctica.</span></div>
     <label class="interruptor"><input type="checkbox" id="ajBloqueo"><i></i><span class="sr">Bloquear en el error</span></label></div>
   <div class="aj-fila"><div><b>Precisión mínima</b><span>Por debajo de este porcentaje, una prueba no cuenta para los récords ni el certificado.</span></div>
     <div class="seg" data-pref="precMin" role="group" aria-label="Precisión mínima"><button data-v="85">85 %</button><button data-v="90">90 %</button><button data-v="95">95 %</button><button data-v="98">98 %</button></div></div>
@@ -173,14 +173,14 @@
 <script src="js/datos.js?v=bcb47e84"></script>
 <script src="js/textos.js?v=34c74f85"></script>
 <script src="js/textos-largos.js?v=5bfcdff1"></script>
-<script src="js/motor.js?v=dedca985"></script>
-<script src="js/app.js?v=9e817aa4"></script>
+<script src="js/motor.js?v=c701c06f"></script>
+<script src="js/app.js?v=bcc47e38"></script>
 <script src="js/accesibilidad.js?v=340f17ed"></script>
 <script src="js/curso-datos.js?v=eba087cd"></script>
 <script src="js/curso.js?v=5406b070"></script>
-<script src="js/extras.js?v=8f9b5109"></script>
-<script src="js/competicion.js?v=f6b16878"></script>
-<script src="js/compartir.js?v=6bf4c149"></script>
+<script src="js/extras.js?v=f1bfc4b2"></script>
+<script src="js/ranking.js?v=9d4c30b4"></script>
+<script src="js/compartir.js?v=68fa02a8"></script>
 <script src="js/insertar.js?v=9781441d"></script>
 <script src="js/juegos.js?v=8991ca3f"></script>
 <script src="js/juego-cantina.js?v=532ad651"></script>

@@ -236,7 +236,7 @@ class Escritura {
       restante: this.op.modo === "tiempo" ? Math.max(0, this.op.dur - Math.floor(seg)) : null,
       progreso: this.op.modo === "texto" ? Math.round(this.wi / this.palabras.length * 100) : null,
       palabras: this.wi,
-      correctos: c, // caracteres correctos (incluidos los espacios); lo usa la competición
+      correctos: c, // caracteres correctos (incluidos los espacios); lo usa el ranking
       fallos: this.pulsaciones - this.aciertos,
       limite: this.limite,
       pausa: this.huboPausa

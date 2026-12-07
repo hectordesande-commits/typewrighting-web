@@ -1,0 +1,238 @@
+/* =========================================================
+   RANKING ONLINE DE LAS PRÁCTICAS
+   - Hay pocos rankings a propósito (con poco tráfico, muchos rankings
+     saldrían vacíos): uno por duración, 1, 3 y 5 minutos, cada uno con
+     un TEXTO FIJO de la práctica (TEXTOS_RANKING). Se añadirán más cuando
+     haya gente.
+   - Se juega en la práctica normal: al elegir el texto del ranking, el
+     resultado se envía al servidor (funciones rk_* de Supabase, ver
+     supabase-ranking.sql), que lo valida con su propio reloj, el ritmo de
+     pulsaciones, la precisión mínima (90 %) y el máximo de 200 ppm.
+   - Para APARECER en el ranking hace falta cuenta y un alias. Sin cuenta, el
+     resultado se guarda en el servidor sin publicar (clave aleatoria del
+     navegador, "typewrighting-jugador") y pasa a la cuenta al iniciar sesión.
+   - Página /ranking-de-mecanografia (vista interna "reto").
+   ========================================================= */
+const TEXTOS_RANKING = { 60: "ceramica", 180: "voluntario", 300: "panaderia" };
+const RK_PREC_MIN = 90, RK_PPM_MAX = 200;
+const CLAVE_JUGADOR = "typewrighting-jugador";
+const RK_ACTIVO = !!(typeof CONFIG !== "undefined" && CONFIG.supabaseUrl && CONFIG.supabaseKey);
+const textoRanking = seg => TEXTOS.find(t => t.id === TEXTOS_RANKING[seg]);
+const esTextoRanking = (seg, id) => TEXTOS_RANKING[seg] === id;
+const nombreDur = seg => seg === 60 ? "1 minuto" : `${seg / 60} minutos`;
+
+/* ---------- Alias (misma comprobación que rk_alias_motivo() en el servidor, que es la que manda) ---------- */
+const ALIAS_PROHIBIDAS = ["puta", "puto", "putas", "putos", "mierda", "polla", "pollas", "cono", "culo", "pene", "pito", "zorra", "joder", "jodete", "hostia", "cabron", "cabrona", "marica", "maricon", "idiota", "imbecil", "subnormal", "retrasado", "retrasada", "mongolo", "gilipollas", "nazi", "hitler", "fuck", "shit", "bitch", "porno", "sexo", "verga", "pendejo", "chinga", "mamon", "facha", "negrata", "sudaca", "follar", "cojones", "huevon", "pajero", "paja", "tonto", "tonta", "estupido", "estupida", "violador", "terrorista", "furcia", "guarra", "capullo", "malparido", "hdp", "ctm"];
+const ALIAS_TROZOS = /gilipoll|hijoputa|hijodeputa|putamadre|mierd|cabron|maricon|follad|cojon|polla|fuck|porno|nazi|hitler|violad|subnormal/;
+const ALIAS_RESERVADOS = /typewright|admin|moderador|soporte|oficial/;
+const ALIAS_SUGERIDOS = ["Lince veloz", "Halcón preciso", "Tecla ágil", "Cursor rápido", "Pluma ligera", "Búho atento", "Gacela tranquila", "Ardilla constante", "Cometa azul", "Rayo sereno", "Tortuga tenaz", "Delfín curioso", "Zorro paciente", "Mirlo puntual", "Nube veloz", "Faro despierto"];
+const aliasSugerido = () => `${ALIAS_SUGERIDOS[Math.floor(Math.random() * ALIAS_SUGERIDOS.length)]} ${10 + Math.floor(Math.random() * 90)}`;
+function motivoAlias(a) {
+  a = (a || "").trim().replace(/\s+/g, " ");
+  if (a.length < 3 || a.length > 20) return "El alias debe tener entre 3 y 20 caracteres.";
+  if (!/^[A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9 _.-]+$/.test(a)) return "Usa solo letras, números, espacios, puntos, guiones y guiones bajos.";
+  if (/[0-9]{6,}/.test(a)) return "El alias no puede contener números largos.";
+  const tr = { á: "a", é: "e", í: "i", ó: "o", ú: "u", ü: "u", ñ: "n", 0: "o", 1: "i", 3: "e", 4: "a", 5: "s", 7: "t", _: " ", ".": " ", "-": " " };
+  const n = a.toLowerCase().replace(/./g, c => tr[c] ?? c), junto = n.replace(/ /g, "");
+  const sinRep = s => s.replace(/(.)\1+/g, "$1"), lista = ALIAS_PROHIBIDAS.map(sinRep);
+  const malo = s => ALIAS_PROHIBIDAS.includes(s) || lista.includes(sinRep(s));
+  if (n.split(" ").some(malo) || malo(junto) || ALIAS_TROZOS.test(junto) || ALIAS_TROZOS.test(sinRep(junto))) return "Ese alias no está permitido. Elige otro.";
+  if (ALIAS_RESERVADOS.test(junto)) return "Ese alias está reservado. Elige otro.";
+  return "";
+}
+
+/* ---------- Servidor ---------- */
+const rk = { token: null, tiempos: [], texto: null, seg: 0, tipo: null, alias: undefined };
+const conSesion = () => typeof sesion !== "undefined" && !!sesion;
+const conCuenta = () => typeof BD !== "undefined" && !!BD.cuenta;
+function claveJugador(crear) {
+  let c = null;
+  try { c = localStorage.getItem(CLAVE_JUGADOR); } catch (e) {}
+  if (!c && crear) {
+    const a = new Uint8Array(24); crypto.getRandomValues(a);
+    c = btoa(String.fromCharCode(...a)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+    try { localStorage.setItem(CLAVE_JUGADOR, c); } catch (e) {}
+  }
+  return c;
+}
+async function rpcRk(fn, args, usarSesion = true) {
+  const h = { "Content-Type": "application/json", apikey: CONFIG.supabaseKey };
+  const tok = usarSesion && conSesion() && sesion.access_token;
+  if (tok) h.Authorization = "Bearer " + tok;
+  const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 10000);
+  try {
+    const r = await fetch(CONFIG.supabaseUrl + "/rest/v1/rpc/" + fn, { method: "POST", headers: h, body: JSON.stringify(args), signal: ctl.signal });
+    if (r.status === 401 && tok) return rpcRk(fn, args, false); // sesión caducada: como invitado
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    return await r.json();
+  } finally { clearTimeout(to); }
+}
+/* Si hay sesión guardada, espera (máx. 4 s) a que cuentas.js la recupere, para que el servidor sepa quién es */
+function esperarSesion() {
+  let guardada = false;
+  try { guardada = !!localStorage.getItem("typewrighting-sesion"); } catch (e) {}
+  if (!guardada || typeof sesion === "undefined" || sesion) return Promise.resolve();
+  return new Promise(ok => { const t0 = Date.now(), i = setInterval(() => { if (sesion || Date.now() - t0 > 4000) { clearInterval(i); ok(); } }, 150); });
+}
+/* Al iniciar sesión, los resultados guardados sin cuenta en este navegador pasan a la cuenta */
+if (RK_ACTIVO) esperarSesion().then(() => {
+  if (conSesion() && claveJugador(false)) rpcRk("rk_vincular", { p_clave: claveJugador(false) }).then(r => { rk.alias = r && r.alias; }).catch(() => {});
+});
+
+/* ---------- En la práctica: se llama desde app.js ---------- */
+/* Preparar una prueba: solo cuenta si es por tiempo con el texto del ranking de esa duración */
+function rkPreparar(seg, texto) {
+  rk.token = null; rk.tiempos = [];
+  rk.seg = seg; rk.texto = texto && esTextoRanking(seg, texto.id) ? texto : null;
+  return !!rk.texto;
+}
+function rkTecla(motor) {
+  if (!rk.texto || !motor || !motor.enMarcha()) return;
+  rk.tiempos.push(Math.round(performance.now()));
+  if (rk.tiempos.length === 1 && RK_ACTIVO)
+    rk.token = rpcRk("rk_empezar", { p_clave: claveJugador(true), p_texto: rk.texto.id }).catch(() => ({ error: "red" }));
+}
+const MOTIVOS_RK = {
+  reloj: "El tiempo medido por el servidor no coincide con el de tu navegador (puede deberse a una conexión lenta o a cambiar de pestaña). Este resultado no entra en el ranking.",
+  velocidad: `La velocidad supera el máximo admitido en el ranking (${RK_PPM_MAX} ppm).`,
+  ritmo: "El ritmo de las pulsaciones no corresponde al de una persona escribiendo. Si crees que es un error, escríbenos a administracion@typewrighting.es.",
+  pulsaciones: "El número de pulsaciones no corresponde al texto. Este resultado no entra en el ranking.",
+  precision: `Para entrar en el ranking necesitas al menos un ${RK_PREC_MIN} % de precisión.`,
+  pausa: "Las pruebas con pausa no entran en el ranking.",
+  texto: "Este texto ya no forma parte del ranking. Recarga la página.",
+  rapido: "Has empezado demasiadas pruebas seguidas. Espera unos segundos.",
+  limite: "Has alcanzado el máximo de pruebas de ranking por hora. Vuelve a intentarlo más tarde.",
+  "limite-ip": "Se han creado demasiados jugadores desde esta conexión hoy. Vuelve a intentarlo mañana.",
+  red: "No se ha podido conectar con el ranking. Tu resultado se ha guardado en tus estadísticas."
+};
+const textoMotivoRk = m => MOTIVOS_RK[m] || `No se ha podido registrar este resultado en el ranking (${String(m || "desconocido").slice(0, 30)}).`;
+
+/* Al terminar la prueba: devuelve el HTML del recuadro de ranking y envía el resultado */
+function rkFin(d) {
+  if (!rk.texto) return "";
+  const caja = `<div class="rk-res" id="pRank" aria-live="polite">`;
+  if (!RK_ACTIVO) return "";
+  if (d.pausa) return caja + `<p class="nota">${textoMotivoRk("pausa")}</p></div>`;
+  if (d.restante > 0) return "";
+  if (d.precision < RK_PREC_MIN) return caja + `<p class="nota">${textoMotivoRk("precision")}</p></div>`;
+  if (!rk.token) return caja + `<p class="nota">${textoMotivoRk("red")}</p></div>`;
+  const ts = rk.tiempos, intervalos = ts.slice(1).map((x, i) => Math.min(60000, x - ts[i])), tokP = rk.token, texto = rk.texto;
+  (async () => {
+    let res;
+    try {
+      const ini = await tokP;
+      res = !ini || ini.error ? { estado: "rechazado", motivo: ini?.error || "red" }
+        : await rpcRk("rk_terminar", { p_clave: claveJugador(true), p_token: ini.token, p_correctos: d.correctos, p_precision: d.precision, p_tiempos: intervalos });
+    } catch (e) { res = { estado: "rechazado", motivo: "red" }; }
+    if (res.estado === "ok") { const p = P(); const t = p.tests[p.tests.length - 1]; if (t) { t.rk = texto.id; Almacen.guardar(BD); } }
+    pintarRkRes(res, texto);
+  })();
+  return caja + `<p class="nota">Enviando tu resultado al ranking…</p></div>`;
+}
+function pintarRkRes(res, texto) {
+  const e = $("pRank"); if (!e) return;
+  const enlace = `<a href="/ranking-de-mecanografia#${esc(texto.id)}">ranking de ${nombreDur(rk.seg)}</a>`;
+  if (res.estado !== "ok") { e.innerHTML = `<p class="nota">${esc(textoMotivoRk(res.motivo))}</p>`; return; }
+  rk.alias = res.alias;
+  if (!res.cuenta) {
+    e.innerHTML = `<p><b>Con este resultado estarías en el puesto ${res.puesto} de ${res.total} del ${enlace}.</b></p>
+      <p class="nota">Para aparecer en el ranking necesitas una cuenta gratuita. Tu resultado queda guardado: cuando la crees o inicies sesión en este navegador, pasará a tu cuenta.</p>
+      <div class="res-btns"><button class="btn" data-a="rk-cuenta">Crear cuenta gratuita</button><button class="btn ghost" data-a="rk-entrar">Ya tengo cuenta</button></div>`;
+    return;
+  }
+  e.innerHTML = `<p><b>${res.mejora ? "Nueva marca en el" : "Tu mejor marca te sitúa en el"} puesto ${res.puesto} de ${res.total} del ${enlace}.</b></p>${res.alias ? "" : formAlias()}`;
+}
+function formAlias(alias) {
+  return `<form class="comp-pub" id="rkPub" novalidate>
+    <h3>Elige cómo apareces en el ranking</h3>
+    <label for="rkAlias">Alias público</label>
+    <div class="comp-pub-fila"><input id="rkAlias" maxlength="20" autocomplete="off" spellcheck="false" value="${esc(alias || aliasSugerido())}" aria-describedby="rkAliasAyuda"><button class="btn">Publicar</button></div>
+    <p class="nota" id="rkAliasAyuda">No uses tu nombre real ni tu correo. Puedes cambiarlo o borrarlo cuando quieras.</p>
+    <label class="comp-acepto"><input type="checkbox" id="rkAcepto"> Tengo 14 años o más (o el permiso de mi madre, padre o tutor) y acepto que este alias y mis resultados aparezcan en el ranking público. <a href="/privacidad#ranking">Más información</a></label>
+    <p class="cuenta-msg error" id="rkPubMsg" hidden></p>
+  </form>`;
+}
+async function publicarAlias(f) {
+  const a = $("rkAlias").value.trim().replace(/\s+/g, " "), msg = $("rkPubMsg");
+  const mal = motivoAlias(a) || (!$("rkAcepto").checked ? "Para aparecer en el ranking tienes que marcar la casilla de aceptación." : "");
+  if (mal) { msg.textContent = mal; msg.hidden = false; return; }
+  msg.hidden = true; f.querySelector("button").disabled = true;
+  try {
+    const r = await rpcRk("rk_publicar", { p_clave: claveJugador(true), p_alias: a, p_acepto: true });
+    if (r.error) {
+      msg.textContent = r.error === "ocupado" ? "Ese alias ya lo usa otra persona. Elige otro." : r.error === "rapido" ? "Espera unos segundos antes de volver a cambiar el alias." : r.error === "cuenta" ? "Necesitas iniciar sesión para publicar un alias." : r.error === "acepto" ? "Tienes que marcar la casilla de aceptación." : "Ese alias no está permitido. Elige otro.";
+      msg.hidden = false; f.querySelector("button").disabled = false; return;
+    }
+    rk.alias = r.alias;
+    f.outerHTML = `<p class="nota">Publicado como <b>${esc(r.alias)}</b>.</p>`;
+    anunciar(`Publicado en el ranking como ${r.alias}.`);
+    medir("ranking-publicado");
+    if (vistaActual === "reto") cargarRanking();
+  } catch (e) { msg.textContent = textoMotivoRk("red"); msg.hidden = false; f.querySelector("button").disabled = false; }
+}
+function abrirCuentaRk(vista) {
+  try { sessionStorage.setItem("tw-volver", location.pathname + location.hash); } catch (e) {}
+  if (typeof abrirCuenta === "function") abrirCuenta(vista);
+}
+document.addEventListener("submit", e => { if (e.target.id === "rkPub") { e.preventDefault(); publicarAlias(e.target); } });
+document.addEventListener("click", e => {
+  const b = e.target.closest("button[data-a]"); if (!b) return;
+  if (b.dataset.a === "rk-cuenta") abrirCuentaRk("crear");
+  else if (b.dataset.a === "rk-entrar") abrirCuentaRk("entrar");
+});
+
+/* ---------- Página del ranking ---------- */
+const DURS_RANKING = Object.keys(TEXTOS_RANKING).map(Number);
+let rkVista = DURS_RANKING[0];
+RUTAS.reto = arg => {
+  const h = location.hash.slice(1), porId = DURS_RANKING.find(s => TEXTOS_RANKING[s] === h);
+  if (porId) rkVista = porId;
+  $("rkTipo").innerHTML = DURS_RANKING.map(s => `<button type="button" data-t="${s}" class="${s === rkVista ? "on" : ""}">${nombreDur(s)}</button>`).join("");
+  cargarRanking();
+};
+async function cargarRanking(seg = rkVista) {
+  rkVista = seg;
+  const t = textoRanking(seg);
+  document.querySelectorAll("#rkTipo button").forEach(b => b.classList.toggle("on", +b.dataset.t === seg));
+  $("rkTexto").innerHTML = `Texto: <b>${esc(t.t)}</b> · prueba de ${nombreDur(seg)}`;
+  $("rkPracticar").href = `${seg === 60 ? "/test-de-mecanografia-1-minuto" : seg === 180 ? "/test-de-mecanografia-3-minutos" : "/test-de-mecanografia-5-minutos"}?texto=${t.id}`;
+  $("rkPracticar").textContent = `Practicar este texto (${nombreDur(seg)})`;
+  if (!RK_ACTIVO) { $("rkInfo").textContent = "El ranking no está disponible en esta versión de la web."; return; }
+  $("rkInfo").textContent = "Cargando el ranking…";
+  try {
+    await esperarSesion();
+    const r = await rpcRk("rk_ranking", { p_clave: claveJugador(false), p_texto: t.id });
+    if (rkVista === seg) pintarRanking(r, seg);
+  } catch (e) {
+    $("rkInfo").textContent = "El ranking no está disponible en este momento. Inténtalo de nuevo más tarde.";
+    $("rkTabla").innerHTML = ""; $("rkYo").innerHTML = "";
+  }
+}
+function pintarRanking(r, seg) {
+  const filas = r.filas || [], n = r.total || 0, quien = n === 1 ? "1 participante" : `${n} participantes`;
+  rk.alias = r.alias;
+  $("rkInfo").textContent = n === 0 ? "Todavía no hay nadie en este ranking. Quien publique el primer resultado lo encabezará."
+    : n < 5 ? `${quien}. El ranking acaba de empezar: los primeros puestos están al alcance de cualquiera.` : `${quien}.`;
+  $("rkTabla").innerHTML = filas.length ? `<table class="rk-tabla"><caption class="sr">Ranking de la prueba de ${nombreDur(seg)}</caption>
+    <thead><tr><th scope="col">Puesto</th><th scope="col">Alias</th><th scope="col">ppm</th><th scope="col">Precisión</th></tr></thead>
+    <tbody>${filas.map(f => `<tr${f.yo ? ` class="yo"` : ""}><td>${f.pos}</td><td>${f.alias ? esc(f.alias) : "<i>Tú (sin publicar)</i>"}${f.yo && f.alias ? ` <span class="rk-tu">(tú)</span>` : ""}</td><td><b>${Math.round(f.ppm)}</b></td><td>${f.prec}%</td></tr>`).join("")}</tbody></table>` : "";
+  const yo = r.yo, fuera = yo && !filas.some(f => f.yo);
+  let pie = fuera ? `<p>Tu posición: <b>${yo.pos}.º</b> con ${Math.round(yo.ppm)} ppm.</p>` : "";
+  if (r.cuenta && r.alias) pie += `<p class="nota">Apareces como <b>${esc(r.alias)}</b>. <button class="enlace" data-a="alias">Cambiar alias</button> · <button class="enlace" data-a="borrar">Borrar mis datos del ranking</button></p>`;
+  else if (r.cuenta) pie += `<p class="nota">${yo ? "Tu resultado aún no es público." : "Todavía no tienes resultados en este ranking."} <button class="enlace" data-a="alias">Elegir alias</button></p>`;
+  else if (yo) pie += `<p class="nota">Tu resultado está guardado, pero no es público: <button class="enlace" data-a="rk-cuenta">crea una cuenta gratuita</button> o <button class="enlace" data-a="rk-entrar">inicia sesión</button> para aparecer en el ranking. <button class="enlace" data-a="borrar">Borrar mis datos</button></p>`;
+  else pie += `<p class="nota">Para aparecer en el ranking necesitas una cuenta gratuita.${conCuenta() ? "" : ` <button class="enlace" data-a="rk-cuenta">Crear cuenta</button>`}</p>`;
+  $("rkYo").innerHTML = pie;
+}
+$("rkTipo").addEventListener("click", e => { const b = e.target.closest("button[data-t]"); if (b) { history.replaceState(null, "", "#" + TEXTOS_RANKING[b.dataset.t]); cargarRanking(+b.dataset.t); } });
+$("rkYo").addEventListener("click", async e => {
+  const b = e.target.closest("button"); if (!b) return;
+  if (b.dataset.a === "alias") {
+    $("rkYo").insertAdjacentHTML("beforeend", formAlias(rk.alias));
+    b.closest("p").remove(); $("rkAlias").focus(); $("rkAlias").select();
+  } else if (b.dataset.a === "borrar") {
+    if (!confirm("Se borrarán tu alias y todos tus resultados del ranking. Tus estadísticas no cambian. ¿Continuar?")) return;
+    try { await rpcRk("rk_borrar", { p_clave: claveJugador(false) }); try { localStorage.removeItem(CLAVE_JUGADOR); } catch (x) {} aviso("Tus datos del ranking se han borrado."); cargarRanking(); }
+    catch (x) { aviso(textoMotivoRk("red")); }
+  }
+});
