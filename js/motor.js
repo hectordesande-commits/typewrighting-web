@@ -92,7 +92,7 @@ class Escritura {
     clearInterval(this.timer);
     if (texto) this.op.texto = texto;
     this.palabras = (this.op.texto || this.op.generar()).split(/\s+/).filter(Boolean);
-    this.escrito = []; this.wi = 0; this.errPalabra = false; this.empezado = false; this.fin = false; this.parado = false;
+    this.escrito = []; this.marcas = {}; this.wi = 0; this.errPalabra = false; this.empezado = false; this.fin = false; this.parado = false;
     this.pausado = false; this.huboPausa = false; this.tPausa = 0; this.msPausa = 0;
     this.sheet.classList.remove("pausa");
     this.pulsaciones = 0; this.aciertos = 0; this.t0 = 0; this.tFin = 0; this.limite = false;
@@ -189,21 +189,36 @@ class Escritura {
   }
   destruir() { this.destruido = true; clearInterval(this.timer); this.ro.disconnect(); this.op.cont.innerHTML = ""; }
 
+  /* Encima de cada letra equivocada se ve, pequeña, la tecla que se pulsó (data-t, la pinta el CSS).
+     Un espacio a destiempo se marca con un símbolo de espacio (clase "sp").
+     Cada tecla errónea se guarda en this.marcas[palabra][posición]: si se corrige (o, con el bloqueo,
+     se pulsa después la correcta) la marca sigue ahí, más tenue (clase "f"), para ver dónde se falló. */
   pintarPalabra(i) {
     const w = this.palabras[i], t = this.escrito[i] || "", el = this.wordsEl.children[i];
     if (!el) return;
+    const m = this.marcas[i], pasada = i < this.wi;
+    const marca = ch => ch === " " ? " sp\" data-t=\"" : `" data-t="${esc(ch)}`;
     let h = "";
-    for (let j = 0; j < w.length; j++) { const c = t[j]; h += `<span class="l${c === undefined ? "" : c === w[j] ? " c" : " x"}">${esc(w[j])}</span>`; }
+    for (let j = 0; j < w.length; j++) {
+      const c = t[j];
+      let cls = c === undefined ? "" : c === w[j] ? " c" : " x", extra = "";
+      if (c !== undefined && c !== w[j]) extra = marca(c);
+      else if (m && m[j] !== undefined) { cls += " f"; extra = marca(m[j]); }
+      h += `<span class="l${cls}${extra}">${esc(w[j])}</span>`;
+    }
     for (let j = w.length; j < t.length; j++) h += `<span class="l extra">${esc(t[j])}</span>`;
     el.innerHTML = h;
-    el.classList.toggle("bad", i < this.wi && t !== w);
+    el.classList.toggle("bad", pasada && t !== w);
+    /* Con bloqueo, una letra pulsada donde tocaba el espacio se marca al final de la palabra */
+    const fin = m && m[w.length];
+    if (fin !== undefined) el.dataset.t = fin; else delete el.dataset.t;
   }
   colocar() {
     const el = this.wordsEl.children[this.wi]; if (!el) return;
     const t = this.escrito[this.wi] || "", ls = el.children;
     const lh = parseFloat(getComputedStyle(this.view).lineHeight) || 40;
     const r = t.length < ls.length ? ls[t.length] : ls[ls.length - 1];
-    const left = t.length < ls.length ? r.offsetLeft : r.offsetLeft + r.offsetWidth;
+    const left = el.offsetLeft + (t.length < ls.length ? r.offsetLeft : r.offsetLeft + r.offsetWidth); // .w es position:relative: las letras miden desde su palabra
     const top = el.offsetTop;
     const shift = Math.max(0, Math.round(top / lh) - 1) * lh;
     this.wordsEl.style.transform = `translateY(${-shift}px)`;
@@ -288,6 +303,9 @@ class Escritura {
       const correcto = ch === " " ? t === w : w[t.length] === ch;
       if (!correcto) {
         this.pulsaciones++; this.fallo();
+        const pos = ch === " " ? t.length : (w[t.length] === undefined ? w.length : t.length);
+        (this.marcas[this.wi] ||= {})[pos] = ch;
+        this.pintarPalabra(this.wi);
         if (typeof sonarTecla === "function") sonarTecla(ch === " " && this.errPalabra ? "espacio" : "error");
         this.errPalabra = true;
         this.op.onTecla?.(ch === " " ? " " : (w[t.length] ?? ""), false);
@@ -301,6 +319,7 @@ class Escritura {
       /* El error suena UNA vez: si ya sonó al fallar una letra de esta palabra, el espacio suena como una tecla normal */
       if (typeof sonarTecla === "function") sonarTecla(ok || this.errPalabra ? "espacio" : "error");
       this.errPalabra = false;
+      if (!ok && t.length < w.length) (this.marcas[this.wi] ||= {})[t.length] = " "; // espacio antes de acabar la palabra
       this.op.onTecla?.(" ", ok);
       if (this.pasaLimite()) return;
       this.wi++; this.pintarPalabra(this.wi - 1);
@@ -309,7 +328,7 @@ class Escritura {
       if (this.op.modo === "tiempo" && this.op.generar && this.wi >= this.palabras.length - 40) this.anadirMas();
     } else {
       const esperado = w[t.length]; const ok = esperado === ch;
-      this.pulsaciones++; if (ok) this.aciertos++; else { this.fallo(); this.errPalabra = true; }
+      this.pulsaciones++; if (ok) this.aciertos++; else { this.fallo(); this.errPalabra = true; if (t.length < w.length) (this.marcas[this.wi] ||= {})[t.length] = ch; }
       if (typeof sonarTecla === "function") sonarTecla(ok ? "ok" : "error");
       this.op.onTecla?.(esperado ?? "", ok);
       if (this.pasaLimite()) return;
