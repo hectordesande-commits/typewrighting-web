@@ -360,7 +360,7 @@ function pintarCuenta(vista, email) {
       <button class="btn" type="submit">Guardar contraseña</button></form>`,
     enviado: `<h2>Revisa tu correo</h2>
       <p>Te hemos enviado un enlace a <b>${esc(email || "")}</b> para activar la cuenta. Ábrelo en este mismo navegador y accederás directamente.</p>
-      <p class="nota">Llega de <b>Typewrighting</b> (administracion@typewrighting.es) con el asunto «Confirma tu cuenta de Typewrighting». Si no lo ves en unos minutos, revisa la carpeta de correo no deseado o de promociones. Mientras tanto, puedes seguir practicando: tu progreso no se pierde.</p>
+      <p class="nota">Llega de <b>Typewrighting</b> (administracion@typewrighting.es) con el asunto «Confirma tu correo en Typewrighting». Si no lo ves en unos minutos, revisa la carpeta de correo no deseado o de promociones. Mientras tanto, puedes seguir practicando: tu progreso no se pierde.</p>
       <div class="modal-btns"><button class="btn" data-cerrar>Entendido</button></div>`,
     "enviado-olvido": `<h2>Revisa tu correo</h2>
       <p>Si hay una cuenta con <b>${esc(email || "")}</b>, recibirás un enlace para elegir una contraseña nueva.</p>
