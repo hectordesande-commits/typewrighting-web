@@ -32,12 +32,14 @@ function estadoPaginaNl(html) {
 const ERRORES_NL = {
   over_email_send_rate_limit: "Se han enviado demasiados correos en poco tiempo. Inténtalo de nuevo dentro de un rato.",
   email_address_invalid: "La dirección de correo electrónico no es válida.",
-  otp_disabled: "Ahora mismo no se pueden hacer suscripciones nuevas. Inténtalo más tarde."
+  otp_disabled: "Ahora mismo no se pueden hacer suscripciones nuevas. Inténtalo más tarde.",
+  email_address_not_authorized: "Ahora mismo no podemos enviar el correo de confirmación. Inténtalo de nuevo más tarde."
 };
 function textoErrorNl(e) {
   if (!navigator.onLine) return "No hay conexión a internet.";
   if (e && ERRORES_NL[e.code]) return ERRORES_NL[e.code];
   if (e && /rate limit|seconds/i.test(e.message || "")) return ERRORES_NL.over_email_send_rate_limit;
+  if (e && /not authorized|sending .*email/i.test(e.message || "")) return ERRORES_NL.email_address_not_authorized;
   return "No se ha podido completar. Inténtalo de nuevo en unos instantes.";
 }
 

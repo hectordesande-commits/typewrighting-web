@@ -836,3 +836,15 @@ body[data-vista="practica"] .pie-atajos{display:block}
 @media(min-width:900px){.mapa-cols{grid-template-columns:repeat(4,1fr)}}
 @media (hover:none) and (pointer:coarse){.hint-btn kbd{display:none}}
 @media (max-width:350px){#nav a{font-size:13px}}
+
+/* Guardar el progreso: franja bajo los resultados y ventajas en el alta (v34) */
+.guardar-franja{margin:18px 0 0;padding:14px 16px;border:1px solid var(--line);border-left:3px solid var(--red);border-radius:10px;display:flex;gap:12px 16px;align-items:center;justify-content:space-between;flex-wrap:wrap;text-align:left}
+.guardar-franja p{margin:0;font-size:14px;flex:1 1 260px;color:var(--mute)}
+.guardar-franja p b{color:var(--ink);font-weight:600}
+.guardar-btns{display:flex;gap:8px;flex-wrap:wrap}
+.cuenta-ventajas{list-style:none;padding:0;margin:4px 0 16px;display:grid;gap:6px;font-size:14px;color:var(--mute)}
+.cuenta-ventajas li{padding-left:22px;position:relative}
+.cuenta-ventajas li::before{content:"✓";position:absolute;left:2px;color:var(--red);font-weight:600}
+.rk-alias-fila{display:grid;gap:6px}
+.rk-alias-fila[hidden]{display:none}
+.form-cuenta label.comp-acepto{flex-direction:row;gap:10px;color:var(--ink)}

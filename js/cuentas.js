@@ -236,13 +236,16 @@ const ERRORES = {
   over_request_rate_limit: "Demasiados intentos seguidos. Espera un minuto.",
   signup_disabled: "Ahora mismo no se pueden crear cuentas nuevas.",
   same_password: "La nueva contraseña tiene que ser distinta de la anterior.",
-  email_address_invalid: "La dirección de correo electrónico no es válida."
+  email_address_invalid: "La dirección de correo electrónico no es válida.",
+  email_address_not_authorized: "Ahora mismo no podemos enviar el correo de confirmación. Usa «Continuar con Google» o inténtalo de nuevo más tarde.",
+  unexpected_failure: "No se ha podido enviar el correo de confirmación. Usa «Continuar con Google» o inténtalo de nuevo más tarde."
 };
 function textoError(e) {
   if (!navigator.onLine) return "No hay conexión a internet.";
   if (e && ERRORES[e.code]) return ERRORES[e.code];
   if (e && /invalid login/i.test(e.message || "")) return ERRORES.invalid_credentials;
   if (e && /not confirmed/i.test(e.message || "")) return ERRORES.email_not_confirmed;
+  if (e && /not authorized|sending .*email/i.test(e.message || "")) return ERRORES.email_address_not_authorized;
   return "Se ha producido un error. Inténtalo de nuevo en unos instantes." + (e && e.message ? ` (${e.message})` : "");
 }
 async function conLib(fn) {
@@ -267,7 +270,7 @@ async function accionCuenta(tipo, f) {
     if (tipo === "olvido") r = await sb.auth.resetPasswordForEmail(email, { redirectTo: URL_BASE });
     if (tipo === "nueva") r = await sb.auth.updateUser({ password: pass });
     if (r.error) { mensajeCuenta(textoError(r.error), true); return; }
-    if (tipo === "crear") medir("cuenta-creada");
+    if (tipo === "crear") medir("cuenta-creada", { via: "email" });
     if (tipo === "crear" && !r.data.session) pintarCuenta("enviado", email);
     if (tipo === "olvido") pintarCuenta("enviado-olvido", email);
     if (tipo === "nueva") { $("mCuenta").hidden = true; aviso("✓ Contraseña cambiada."); if (!BD.cuenta && sesion) entrar(sesion.user); }
@@ -276,6 +279,7 @@ async function accionCuenta(tipo, f) {
 }
 async function entrarGoogle() {
   sessionStorage.setItem("tw-volver", location.pathname + location.hash);
+  if (typeof medir === "function") medir("google-pulsado");
   await conLib(async () => {
     const { error } = await sb.auth.signInWithOAuth({ provider: "google", options: { redirectTo: URL_BASE } });
     if (error) mensajeCuenta(textoError(error), true);
@@ -315,8 +319,9 @@ function descargarDatos() {
 }
 
 /* ---------- Ventana de cuenta (entrar, crear, contraseña) ---------- */
-function abrirCuenta(vista) {
+function abrirCuenta(vista, origen) {
   if (!NUBE_ACTIVA) return;
+  if ((vista || "crear") === "crear" && typeof medir === "function") medir("cuenta-abierta", { origen: origen || "otro" });
   $("mAjustes").hidden = true;
   pintarCuenta(vista || "crear"); $("mCuenta").hidden = false;
   const i = $("cuentaBody").querySelector("input"); if (i) i.focus();
@@ -330,13 +335,13 @@ function pintarCuenta(vista, email) {
   const msg = `<p class="cuenta-msg" id="cuentaMsg" hidden></p>`;
   const vistas = {
     crear: `<h2>Guarda tu progreso</h2>
-      <p class="nota">Gratis. Tu progreso queda en tu cuenta y lo tienes en cualquier dispositivo.${tieneProgreso(inv) ? ` Lo que llevas hecho (${esc(resumenProgreso(inv))}) se pasa a la cuenta.` : ""}</p>
+      <ul class="cuenta-ventajas"><li>${tieneProgreso(inv) ? `Lo que llevas hecho (${esc(resumenProgreso(inv))}) se pasa a la cuenta` : "Tus estadísticas, récords y niveles del curso, a salvo"}</li><li>Continúa en cualquier ordenador, tableta o móvil</li><li>Gratis y sin publicidad por correo</li></ul>
       ${google}<form class="form-cuenta" data-c="crear">${campoEmail}
       <label>Contraseña<input name="pass" type="password" required minlength="8" autocomplete="new-password" placeholder="Mínimo 8 caracteres"></label>
-      ${typeof aliasSugerido === "function" ? `<div class="rk-alta"><label class="comp-acepto"><input type="checkbox" name="rkAcepto"> Tengo 14 años o más y acepto aparecer en el ranking online con este alias:</label>
-      <input name="rkAlias" maxlength="20" autocomplete="off" spellcheck="false" aria-label="Alias para el ranking" value="${esc(aliasSugerido())}">
-      <span class="letra-pequena">Tus resultados válidos en las pruebas de ranking se publicarán automáticamente con ese alias. Puedes cambiarlo o salir en Ajustes.</span></div>` : ""}
-      <label class="comp-acepto nl-alta"><input type="checkbox" name="nlAcepto"> Quiero recibir la newsletter: un correo al mes como máximo con los artículos nuevos. Puedo darme de baja cuando quiera.</label>${msg}
+      ${typeof aliasSugerido === "function" ? `<div class="rk-alta"><label class="comp-acepto"><input type="checkbox" name="rkAcepto"> Quiero aparecer en el ranking online (tengo 14 años o más)</label>
+      <div class="rk-alias-fila" hidden><input name="rkAlias" maxlength="20" autocomplete="off" spellcheck="false" aria-label="Alias para el ranking" value="${esc(aliasSugerido())}">
+      <span class="letra-pequena">Este es tu alias. Tus resultados válidos en las pruebas de ranking se publicarán con él. Puedes cambiarlo o salir en Ajustes.</span></div></div>` : ""}
+      <label class="comp-acepto nl-alta"><input type="checkbox" name="nlAcepto"> Quiero recibir la newsletter (un correo al mes como máximo; puedo darme de baja cuando quiera)</label>${msg}
       <button class="btn" type="submit">Crear cuenta</button></form>
       <p class="letra-pequena">Al crear la cuenta aceptas el <a href="#aviso-legal" data-cerrar>aviso legal</a> y confirmas que has leído la <a href="#privacidad" data-cerrar>política de privacidad</a>. Si tienes menos de 14 años, necesitas permiso de tu madre, padre o tutor.</p>
       <p class="cambiar">¿Ya tienes cuenta? <button class="enlace" data-c="v-entrar">Iniciar sesión</button></p>`,
@@ -355,7 +360,7 @@ function pintarCuenta(vista, email) {
       <button class="btn" type="submit">Guardar contraseña</button></form>`,
     enviado: `<h2>Revisa tu correo</h2>
       <p>Te hemos enviado un enlace a <b>${esc(email || "")}</b> para activar la cuenta. Ábrelo en este mismo navegador y accederás directamente.</p>
-      <p class="nota">Si no lo recibes en unos minutos, revisa la carpeta de correo no deseado. Mientras tanto, puedes seguir practicando: tu progreso no se pierde.</p>
+      <p class="nota">Llega de <b>Typewrighting</b> (administracion@typewrighting.es) con el asunto «Confirma tu cuenta de Typewrighting». Si no lo ves en unos minutos, revisa la carpeta de correo no deseado o de promociones. Mientras tanto, puedes seguir practicando: tu progreso no se pierde.</p>
       <div class="modal-btns"><button class="btn" data-cerrar>Entendido</button></div>`,
     "enviado-olvido": `<h2>Revisa tu correo</h2>
       <p>Si hay una cuenta con <b>${esc(email || "")}</b>, recibirás un enlace para elegir una contraseña nueva.</p>
@@ -366,6 +371,11 @@ function pintarCuenta(vista, email) {
 $("cuentaBody").addEventListener("submit", e => {
   e.preventDefault();
   const f = e.target.closest("form"); if (f) accionCuenta(f.dataset.c, f);
+});
+$("cuentaBody").addEventListener("change", e => {
+  if (e.target.name !== "rkAcepto") return;
+  const fila = $("cuentaBody").querySelector(".rk-alias-fila"); if (fila) fila.hidden = !e.target.checked;
+  if (e.target.checked && fila) fila.querySelector("input").focus();
 });
 $("cuentaBody").addEventListener("click", e => {
   const b = e.target.closest("[data-c]"); if (!b || b.tagName === "FORM") return;
@@ -391,7 +401,10 @@ function pintarUsuario() {
     b.title = BD.cuenta.caducada ? "Tu sesión ha caducado: vuelve a iniciar sesión" : `${BD.cuenta.email} · ${TEXTO_ESTADO[est]}`;
     b.setAttribute("aria-label", "Tu cuenta: " + b.title);
   } else {
-    b.className = "btn ghost peq"; b.textContent = "Acceder"; b.title = "Inicia sesión o crea una cuenta para guardar tu progreso"; b.removeAttribute("aria-label");
+    const hay = tieneProgreso(P());
+    b.className = "btn ghost peq"; b.textContent = hay ? "Guardar progreso" : "Acceder";
+    b.dataset.vista = hay ? "crear" : "entrar";
+    b.title = hay ? "Crea una cuenta gratuita para no perder tu progreso" : "Inicia sesión o crea una cuenta para guardar tu progreso"; b.removeAttribute("aria-label");
   }
 }
 function haceCuanto(t) {
@@ -416,32 +429,47 @@ function pintarCuentaAjustes() {
 $("ajCuenta").addEventListener("click", e => {
   const b = e.target.closest("[data-ca]"); if (!b) return;
   const a = b.dataset.ca;
-  if (a === "crear" || a === "entrar") abrirCuenta(a);
+  if (a === "crear" || a === "entrar") abrirCuenta(a, "ajustes");
   if (a === "sync") sincronizar();
   if (a === "salir") cerrarSesion();
   if (a === "borrar") borrarCuenta();
   if (a === "descargar") descargarDatos();
   if (a === "contrasena") abrirCuenta("nueva");
 });
-$("userChip").addEventListener("click", () => { if (BD.cuenta) abrirAjustes(); else abrirCuenta("entrar"); });
+$("userChip").addEventListener("click", () => { if (BD.cuenta) abrirAjustes(); else abrirCuenta($("userChip").dataset.vista || "entrar", "cabecera"); });
+
+/* ---------- Franja "Guarda este resultado" bajo cada resultado (sin cuenta) ---------- */
+function franjaGuardar(que) {
+  if (!NUBE_ACTIVA || BD.cuenta) return "";
+  return `<div class="guardar-franja"><p><b>${que} solo está guardado en este navegador.</b> Crea una cuenta gratuita para no perderlo y seguir desde cualquier dispositivo.</p>
+    <div class="guardar-btns">${CONFIG.google ? `<button type="button" class="btn peq" data-guardar="google">Guardar con Google</button>` : ""}<button type="button" class="btn ghost peq" data-guardar="email">${CONFIG.google ? "Con mi correo" : "Crear una cuenta gratuita"}</button></div></div>`;
+}
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-guardar]"); if (!b) return;
+  if (b.dataset.guardar === "google") { if (typeof medir === "function") medir("cuenta-abierta", { origen: "resultado-google" }); entrarGoogle(); }
+  else abrirCuenta("crear", "resultado");
+});
 
 /* ---------- Sugerir la cuenta cuando ya hay algo que perder ---------- */
 function sugerirCuenta() {
   if (!NUBE_ACTIVA || BD.cuenta) return;
   const p = P(), n = nivelesHechos(p), t = p.tests.length;
-  if (n < 2 && t < 6) return;
+  if (n < 1 && t < 3) return;
   const s = BD.sugerencia || { veces: 0, ult: 0 };
-  if (s.veces >= 4 || Date.now() - s.ult < 3 * 864e5) return;
-  BD.sugerencia = { veces: s.veces + 1, ult: Date.now() }; Almacen.guardar(BD);
+  if (s.veces >= 3 || Date.now() - s.ult < 2 * 864e5) return;
   setTimeout(() => {
+    const franja = document.querySelector(".guardar-franja");
+    if (BD.cuenta || (franja && franja.offsetParent)) return; // ya se ve la franja del resultado: no se repite el aviso
+    BD.sugerencia = { veces: s.veces + 1, ult: Date.now() }; Almacen.guardar(BD);
     $("sugCuentaTxt").textContent = `Llevas ${resumenProgreso(p)}, guardados solo en este navegador. Si borras los datos de navegación o cambias de dispositivo, se pierden.`;
     $("sugCuenta").hidden = false;
+    if (typeof medir === "function") medir("cuenta-sugerida");
   }, 1500);
 }
 $("sugCuenta").addEventListener("click", e => {
   const b = e.target.closest("button"); if (!b) return;
   $("sugCuenta").hidden = true;
-  if (b.dataset.s === "si") abrirCuenta("crear");
+  if (b.dataset.s === "si") abrirCuenta("crear", "aviso");
 });
 
 /* ---------- Arranque (desde iniciar() en app.js) ---------- */

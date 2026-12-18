@@ -414,7 +414,8 @@ function finPractica(d) {
     </div>
     ${propio || practicaEspecial ? "" : rkFin(d)}
     <p>${antesDeTiempo ? "Has completado el texto antes de que terminara el tiempo; la velocidad se ha calculado con el tiempo real. " : ""}${aviso} Equivale a <b>${d.cpm}</b> pulsaciones correctas por minuto.</p>
-    <div class="res-btns"><button class="btn" data-a="rep">${propio || pTextoId ? "Repetir este texto" : "Nueva prueba con otro texto"}</button>${propio ? `<button class="btn ghost" data-a="cambiar">Cambiar de texto</button>` : ""}${puedeCompartir ? `<button class="btn ghost" data-a="compartir">Compartir resultado</button>` : ""}${cert ? `<button class="btn ghost" data-a="cert">Ver mi certificado</button>` : ""}${botonErrores()}</div>`;
+    <div class="res-btns"><button class="btn" data-a="rep">${propio || pTextoId ? "Repetir este texto" : "Nueva prueba con otro texto"}</button>${propio ? `<button class="btn ghost" data-a="cambiar">Cambiar de texto</button>` : ""}${puedeCompartir ? `<button class="btn ghost" data-a="compartir">Compartir resultado</button>` : ""}${cert ? `<button class="btn ghost" data-a="cert">Ver mi certificado</button>` : ""}${botonErrores()}</div>
+    ${typeof franjaGuardar === "function" ? franjaGuardar("Este resultado") : ""}`;
   ultimoResultado = { ppm: d.ppm, cpm: d.cpm, acc: d.precision, modo };
   anunciar(`Prueba terminada: ${d.ppm} palabras por minuto, ${d.cpm} pulsaciones por minuto y ${d.precision} % de precisión.`);
   r.hidden = false; r.scrollIntoView({ block: "nearest", behavior: "smooth" });
