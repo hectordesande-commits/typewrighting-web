@@ -124,7 +124,8 @@ function ir() {
   if (typeof pararJuego === "function") pararJuego();
   vistaActual = v;
   document.querySelectorAll(".vista").forEach(s => s.classList.toggle("on", s.id === "v-" + v));
-  document.querySelectorAll("#nav a").forEach(a => { const on = a.dataset.v === v || (v === "leccion" && a.dataset.v === "curso") || (v === "grupos" && a.dataset.v === "reto") || (a.dataset.v === "blog" && v === "articulo" && !!document.body.dataset.blog); a.classList.toggle("on", on); if (on) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
+  const compite = v === "grupos" || v === "practica" && !!document.body.dataset.reto; // grupos, reto semanal y retos cuelgan de Ranking
+  document.querySelectorAll("#nav a").forEach(a => { const on = a.dataset.v === v && !compite || (v === "leccion" && a.dataset.v === "curso") || (compite && a.dataset.v === "reto") || (a.dataset.v === "blog" && v === "articulo" && !!document.body.dataset.blog); a.classList.toggle("on", on); if (on) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
   const nv = v === "leccion" && arg ? nivelPorId(arg) : null, nu = v === "leccion" && /^u\d+$/.test(arg) ? MUNDOS[+arg.slice(1) - 1] : null;
   const [tit, desc] = nv ? [`${nv.t} · Unidad ${nv.m}: ${mundoDe(nv).t} · Curso de mecanografía · Typewrighting`, nv.intro]
     : nu ? [`Unidad ${nu.id}: ${nu.t} · Curso de mecanografía · Typewrighting`, nu.ex.que] : TITULOS[v] || TITULOS[v === "leccion" ? "curso" : "inicio"];
@@ -205,6 +206,11 @@ RUTAS.inicio = () => {
   const hechas = nivelesHechos(progreso()), act = nivelActual(p);
   $("ctaCurso").textContent = hechas ? `Continuar · unidad ${act.m}, ${act.jefe ? "examen" : "nivel " + act.s}` : "Comenzar el curso gratuito";
   $("ctaCurso").href = hechas ? `/curso-mecanografia${enlaceNivel(act)}` : "/curso-mecanografia";
+  if (enClase()) { // un alumno no elige por dónde empezar: su siguiente paso son las tareas
+    const n = tareasPendientes();
+    $("ctaCurso").textContent = n ? `Ver mis tareas (${n})` : "Ir a mi clase"; $("ctaCurso").href = "/clase";
+  }
+  $("retoMini").hidden = enClase();
   $("retoMini").innerHTML = `<b>Ranking online:</b> compite en las pruebas de 1, 3 y 5 minutos →`;
   const prac = p.tests.filter(t => t.tipo === "practica" || t.tipo === "reto");
   const mejor = Math.max(0, ...prac.map(t => t.ppm));
@@ -387,7 +393,7 @@ RUTAS.practica = () => {
   const sinTexto = propio && (!pPropio || pPropioEditar);
   $("v-practica").classList.toggle("sin-motor", sinTexto);
   if (propio) pintarPropio();
-  if (sinTexto) { $("pRes").hidden = true; return; } // primero hay que elegir o pegar un texto
+  if (sinTexto) { $("pRes").hidden = true; $("pTextos").style.display = "none"; return; } // primero hay que elegir o pegar un texto
   $("pOpc").innerHTML = opciones.map(o => `<button data-v="${o.v}" class="${o.v === pValor && !practicaEspecial ? "on" : ""}"${o.eq ? ` title="Equivale a unos ${o.eq} a 40 palabras por minuto"` : ""}>${o.l}${o.eq ? `<small>≈ ${o.eq}</small>` : ""}</button>`).join("");
   $("pRes").hidden = true;
   const porTiempo = (pTipo === "tiempo" || !!practicaEspecial) && !propio;
@@ -400,7 +406,7 @@ RUTAS.practica = () => {
   const lista = pTipo === "tiempo" && !practicaEspecial && !propio ? TEXTOS.filter(t => t.n === largoPrueba()) : [];
   $("pTextos").style.display = lista.length > 1 ? "" : "none"; // tiene display:flex, que anula hidden
   const deRk = pSinTildes ? null : lista.find(t => esTextoRanking(pValor, t.id));
-  $("pTextos").innerHTML = lista.length > 1 ? `<label for="pTextoSel">Texto</label> <select id="pTextoSel"><option value="">Al azar</option>${lista.map(t => `<option value="${t.id}"${pTextoId === t.id ? " selected" : ""}>${esc(t.t)}${t === deRk ? " (ranking)" : ""}</option>`).join("")}</select>${deRk && pTextoId !== deRk.id ? ` <button class="enlace" data-t="${deRk.id}">Competir en el ranking</button>` : ""}` : "";
+  $("pTextos").innerHTML = lista.length > 1 ? `<label for="pTextoSel">Texto</label> <select id="pTextoSel"><option value="">Al azar</option>${lista.map(t => `<option value="${t.id}"${pTextoId === t.id ? " selected" : ""}>${esc(t.t)}${t === deRk ? " (ranking)" : ""}</option>`).join("")}</select>${deRk && !EN_RETO && pTextoId !== deRk.id ? ` <button class="enlace" data-t="${deRk.id}">Competir en el ranking</button>` : ""}` : "";
   const deRanking = rkPreparar(dur, !practicaEspecial && !propio && !pSinTildes && porTiempo ? texto : null); // siempre se llama: así no queda un texto de ranking de la prueba anterior
   $("pTitulo").innerHTML = (deRanking ? `<span class="rk-chip">Ranking</span> ` : "") + (practicaEspecial?.palabras ? "<b>Tus palabras difíciles</b> · 1 minuto con las palabras falladas o lentas de tu última prueba, mezcladas con otras corrientes" : practicaEspecial ? "<b>Practica tus errores</b> · 1 minuto con palabras que contienen las letras en las que más te equivocas" : propio ? "Texto propio: escríbelo completo lo más rápido posible y sin errores" : `<b>${esc(texto.t)}</b> · ${porTiempo ? `prueba de ${nombreModo("tiempo", pValor)}: escribe todo lo que puedas antes de que termine el tiempo` : `${pValor} palabras: escríbelas lo más rápido posible y sin errores`}`) + (pSinTildes ? " · <b>sin tildes</b>" : "") + (deRanking ? `<br><span class="nota">Este texto tiene ranking online: si terminas la prueba con al menos un 90 % de precisión y sin pausas, tu resultado se envía al <a href="/ranking-de-mecanografia#${texto.id}">ranking de ${nombreDur(dur)}</a>.</span>` : "");
   $("pTiempoL").textContent = porTiempo ? "segundos restantes" : "segundos";
@@ -494,7 +500,7 @@ function finPractica(d) {
     <p>${antesDeTiempo ? "Has completado el texto antes de que terminara el tiempo; la velocidad se ha calculado con el tiempo real. " : ""}${aviso} Equivale a <b>${d.cpm}</b> pulsaciones correctas por minuto.</p>
     ${valido && !practicaEspecial ? comparativa(d.ppm) : ""}
     ${analisisHTML(motor.analisis(), d)}
-    ${tf ? tf.abajo : ""}<div class="res-btns">${dificiles ? `<button class="btn" data-a="normal">Volver a la prueba</button>` : ""}${tf && tf.btns ? tf.btns.replace(" <kbd>Intro</kbd>", "") : ""}${botonReto}<button class="btn${botonReto || dificiles || tf && tf.btns ? " ghost" : ""}" data-a="rep">${practicaEspecial ? "Repetir el ejercicio" : propio || pTextoId ? "Repetir este texto" : "Nueva prueba con otro texto"}</button>${propio ? `<button class="btn ghost" data-a="cambiar">Cambiar de texto</button>` : ""}${!botonReto && puedeCompartir ? `<button class="btn ghost" data-a="compartir">${BD.clase ? "Compartir resultado" : "Retar a un amigo"}</button>` : ""}${cert ? `<button class="btn ghost" data-a="cert">Ver mi certificado</button>` : ""}${botonErrores()}</div>
+    ${tf ? tf.abajo : ""}<div class="res-btns">${dificiles ? `<button class="btn" data-a="normal">Volver a la prueba</button>` : ""}${tf && tf.btns ? tf.btns.replace(" <kbd>Intro</kbd>", "") : ""}${botonReto}<button class="btn${botonReto || dificiles || tf && tf.btns ? " ghost" : ""}" data-a="rep">${practicaEspecial ? "Repetir el ejercicio" : propio || pTextoId ? "Repetir este texto" : "Nueva prueba con otro texto"}</button>${propio ? `<button class="btn ghost" data-a="cambiar">Cambiar de texto</button>` : ""}${!botonReto && puedeCompartir ? `<button class="btn ghost" data-a="compartir">${BD.clase ? "Compartir resultado" : "Retar a un amigo"}</button>` : ""}${cert ? `<button class="btn ghost" data-a="cert">Ver mi certificado</button>` : ""}${palabrasPracticar.length >= 2 ? "" : botonErrores()}</div>
     ${typeof franjaGuardar === "function" ? franjaGuardar("Este resultado") : ""}`;
   ultimoResultado = { ppm: d.ppm, cpm: d.cpm, acc: d.precision, modo, texto: pTextoActual?.id, movil: TACTIL };
   anunciar(`${enReto || tf && tf.arriba ? r.querySelector("h2").textContent + ". " : ""}Prueba terminada: ${d.ppm} palabras por minuto, ${d.cpm} pulsaciones por minuto y ${d.precision} % de precisión.`);

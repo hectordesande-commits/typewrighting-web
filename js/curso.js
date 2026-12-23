@@ -419,10 +419,12 @@ RUTAS.curso = () => {
   const hechos = nivelesHechos(p), est = estrellasCurso(p);
   $("progCurso").innerHTML = `<b>${hechos} de ${NIVELES.length} niveles</b> · ${est} de ${NIVELES.length * 3} ★<div class="barra"><i style="width:${hechos / NIVELES.length * 100}%"></i></div>`
     + (hechos === NIVELES.length ? `<p class="cert-curso-aviso"><b>Curso completado.</b> <button class="btn" data-a="cert-curso">Ver tu certificado</button></p>`
-      : `<p class="nota cert-curso-aviso">Al superar los ${NIVELES.length} niveles obtienes un certificado de fin de curso con tu nombre. Los niveles hechos en práctica libre no cuentan.</p>`);
+      : `<p class="nota cert-curso-aviso">Al superar los ${NIVELES.length} niveles obtienes un certificado de fin de curso con tu nombre.</p>`);
   $("avisoNivel").hidden = p.nivelHecho || p.desbloq3 > 1;
   const base = hechoCurso(C, "base");
-  $("mundos").innerHTML = `<a class="card lb-entrada" href="#primera-leccion"><span class="mundo-num">${base ? "✓" : "0"}</span><span><b>Primera lección: coloca los dedos</b><small>${base ? "Hecha. Puedes repasarla cuando quieras." : "Empieza por aquí: qué es la mecanografía, cómo sentarse y qué dedo va en cada tecla. Unos 5 minutos."}</small></span></a>` + MUNDOS.map(m => {
+  const primero = !base && !hechos; // quien llega de cero: la primera lección es el paso destacado
+  $("lbEntrada").innerHTML = `${avisoTeclado()}<a class="card lb-entrada${primero ? " primero" : ""}" href="#primera-leccion"><span class="mundo-num">${base ? "✓" : "0"}</span><span><b>Primera lección: coloca los dedos</b><small>${base ? "Hecha. Puedes repasarla cuando quieras." : "Empieza por aquí: qué es la mecanografía, cómo sentarse y qué dedo va en cada tecla. Unos 5 minutos."}</small></span>${primero ? `<span class="btn">Empezar</span>` : ""}</a>`;
+  $("mundos").innerHTML = MUNDOS.map(m => {
     const niv = m.niveles, hm = niv.filter(l => C[l.id]?.hecho).length;
     const bloq = niv[0].g > p.desbloq3, completo = hm === niv.length;
     return `<details class="mundo${bloq ? " bloq" : ""}${completo ? " completo" : ""}" ${m.id === actual.m ? "open" : ""}>
@@ -575,7 +577,7 @@ function arrancarRonda() {
     (sigue ? `<p><b>Continúas desde el ${progresoEjercicio(0)} %.</b> Lo anterior ya está guardado.</p>` : `<p>${esc((distribucion() === "la" && l.introLA) || l.intro)} <span class="consejo-in">${esc(l.consejo)}</span></p>`) +
     (foco.length ? `<p class="consejo">Este texto insiste en las teclas en las que te equivocaste: <b>${esc(foco.join(", ").toUpperCase())}</b></p>`
       : debiles.length && l.tipo !== "texto" && !sigue ? `<p class="consejo">Incluye más tus teclas débiles: <b>${esc(debiles.join(", ").toUpperCase())}</b></p>` : "");
-  if (!sigue) $("lecIntro").innerHTML += recordatorioDedos(l, p);
+  if (!sigue) $("lecIntro").innerHTML += recordatorioDedos(l, p) + avisoTeclado();
   $("lFallosW").hidden = !!l.nivel;
   $("lProgL").textContent = l.nivel ? "segundos" : "completado";
   $("lecBarra").hidden = !!l.nivel;

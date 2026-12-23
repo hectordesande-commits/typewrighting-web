@@ -38,7 +38,7 @@ RUTAS.grupos = async () => {
 };
 function pintarSinCuenta(el) {
   el.innerHTML = `<h1>Grupos privados</h1><p class="lead">Crea un grupo, invita a tus amigos con un enlace y competid cada semana con el mismo texto. Solo quien está en el grupo ve la clasificación.</p>
-    ${BOTONES_CUENTA}<p class="nota cl-sep">Hace falta cuenta para guardar las marcas. ¿Solo quieres picar a alguien ahora mismo? <a href="/reto">Envíale un reto</a>, que no necesita registro.</p>`;
+    ${BOTONES_CUENTA}<p class="nota cl-sep">Hace falta cuenta para guardar las marcas. ¿Solo quieres retar a alguien ahora? <a href="/reto">Envíale un reto</a>, que no necesita registro.</p>`;
 }
 async function pintarInvitacion(el, codigo) {
   let r;
@@ -80,7 +80,7 @@ async function pintarGrupo(el, id) {
     <h2>Clasificación general</h2>
     ${general.length ? `<table class="rk-tabla gr-tabla"><thead><tr><th scope="col">Puntos</th><th scope="col">Apodo</th><th scope="col">Ganadas</th><th scope="col">Mejor ppm</th></tr></thead><tbody>${general.map(m => `<tr${m.yo ? ` class="yo"` : ""}><td><b>${m.puntos}</b></td><td>${nom(m)}</td><td>${m.ganadas} de ${m.jugadas}</td><td>${r(m.mejor)}</td></tr>`).join("")}</tbody></table>` : `<p>Los primeros puntos se reparten el domingo por la noche.</p>`}
     <p class="nota gr-pie">Cada semana cerrada reparte 10 puntos a la primera marca, 7 a la segunda, 5 a la tercera, 3 a la cuarta y 1 al resto de quienes jueguen.</p>
-    <section class="card gr-invitar"><h2>${M.length === 1 ? "Invita a tus amigos" : "Invitar o picar al grupo"}</h2><p class="comp-texto" id="grTexto">${esc(textoGrupo())}</p><p class="comp-enlace">${esc(enlaceGrupo())}</p>
+    <section class="card gr-invitar"><h2>${M.length === 1 ? "Invita a tus amigos" : "Invitar o avisar al grupo"}</h2><p class="comp-texto" id="grTexto">${esc(textoGrupo())}</p><p class="comp-enlace">${esc(enlaceGrupo())}</p>
       <div class="comp-apps">${["whatsapp", "telegram", "correo"].map((a, i) => `<a class="btn${i ? " ghost" : ""}" data-gapp="${a}" href="${esc(APPS[a](encodeURIComponent(textoGrupo()), encodeURIComponent(enlaceGrupo())))}"${a === "correo" ? "" : ` target="_blank" rel="noopener"`}>${{ whatsapp: "WhatsApp", telegram: "Telegram", correo: "Correo" }[a]}</a>`).join("")}${navigator.share ? `<button class="btn ghost" data-g="compartir">Otras aplicaciones</button>` : ""}<button class="btn ghost" data-g="copiar">Copiar</button></div>
       <p class="nota">Cualquiera con este enlace y una cuenta puede entrar. Máximo, 30 personas.</p></section>
     <details class="card cl-nueva"><summary>Ajustes del grupo</summary>

@@ -57,7 +57,7 @@ function pintarPasoBase() {
   $("lecMiga").textContent = `Curso · Antes de empezar${etiquetaTarea("base")}`;
   $("lecMeta").innerHTML = `<div class="reglas-chips"><span>Paso <b>${LB.paso + 1}</b> de ${LB_PASOS.length}</span><span>Unos <b>5</b> min en total</span></div>`;
   const el = $("lecUnidad");
-  el.innerHTML = `<h2 class="lb-tit" tabindex="-1">${s.t}</h2>${s.html()}`;
+  el.innerHTML = `${LB.paso === 0 || s.teclas ? avisoTeclado() : ""}<h2 class="lb-tit" tabindex="-1">${s.t}</h2>${s.html()}`;
   const kb = el.querySelector(".ex-kb"); if (kb) pintarTeclado(kb);
   if (s.teclas) pedirTecla();
   if (s.ancla) lbAviso = setTimeout(() => { const x = $("lbPlanB"); if (x) x.hidden = false; }, 15000);
@@ -128,11 +128,14 @@ function finBase() {
   $("lecMeta").innerHTML = "";
   $("lecUnidad").innerHTML = `<div class="resultado">${tf ? tf.arriba : ""}<h2>Lección terminada</h2>
     <p>Ya sabes dónde va cada dedo. A partir de ahora, antes de cada ejercicio: índices en F y J, y la vista en la pantalla.</p>${tf ? tf.abajo : ""}
-    <div class="res-btns">${tf && tf.btns ? tf.btns : `<a class="btn" href="${enlaceNivel(l, p)}">Empezar: ${esc(l.t)} <kbd>Intro</kbd></a>`}<button class="btn ghost" data-a="repetir-base">Repetir la lección</button></div></div>`;
+    <div class="res-btns">${tf && tf.btns ? tf.btns : `<a class="btn" href="#nivel-${l.id}">Empezar: ${esc(l.t)} <kbd>Intro</kbd></a>`}<button class="btn ghost" data-a="repetir-base">Repetir la lección</button></div></div>`;
   $("lecUnidad").querySelector("[data-a=repetir-base]").addEventListener("click", pantallaBase);
   $("lecTitulo").scrollIntoView({ block: "nearest" });
   anunciar(`${$("lecUnidad").querySelector("h2").textContent}.`);
 }
+/* Móvil o tableta: el curso enseña a usar los diez dedos y necesita un teclado físico (vale uno Bluetooth) */
+const avisoTeclado = () => TACTIL ? `<p class="aviso-libre aviso-teclado"><b>Para el curso necesitas un teclado físico.</b> En la pantalla táctil no se pueden colocar los diez dedos: ábrelo en un ordenador. <button type="button" class="enlace" data-enviar-curso>${navigator.share ? "Enviarme el enlace" : "Copiar el enlace"}</button></p>` : "";
+document.addEventListener("click", e => { if (e.target.closest("[data-enviar-curso]")) enviarCurso(); });
 /* Recordatorio al abrir un nivel de las unidades en las que se aprenden las letras */
 function recordatorioDedos(l, p) {
   if (l.nivel || !l.m || l.m > 4) return "";

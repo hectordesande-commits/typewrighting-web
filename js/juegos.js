@@ -58,8 +58,12 @@ function prepararJuego(resultado) {
     : `<h2>${g.t}</h2><p>${g.d}</p>${best ? `<p class="j-res">${g.record(best)}</p>` : ""}${extra}<button class="btn big" id="jEmpezar">Comenzar</button>`;
   $("jTapa").hidden = false;
 }
+const PAGINA_JUEGO = { tren: "/juego-tren-de-las-letras", cantina: "/juego-cantina-de-los-monstruos", dibujo: "/juego-dibujo-escondido", carrera: "/juego-carrera-de-mecanografia", lluvia: "/juego-lluvia-de-palabras", teclas: "/juego-teclas-relampago" };
 $("jSel").addEventListener("click", e => {
-  const b = e.target.closest(".jcard"); if (b) elegirJuego(b.dataset.j);
+  const b = e.target.closest(".jcard"); if (!b) return;
+  // En la página de un juego, los demás se abren en la suya; en la lista, el juego se trae a la vista (en el móvil queda debajo)
+  if (document.body.dataset.juego && b.dataset.j !== document.body.dataset.juego) { location.href = PAGINA_JUEGO[b.dataset.j]; return; }
+  elegirJuego(b.dataset.j); $("jArea").scrollIntoView({ block: "nearest", behavior: "smooth" });
 });
 $("jArea").addEventListener("click", e => {
   const id = e.target.closest("button")?.id;

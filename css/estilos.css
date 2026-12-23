@@ -650,7 +650,7 @@ body.insertable{background:var(--bg)}
 .tr-teclado span.diana{border:2.5px solid var(--ink);box-shadow:0 3px 0 var(--red);font-weight:600}
 .juego[data-juego=tren] .j-escrito{font:500 17px var(--ui)}
 .tr-letra{font:600 22px var(--mono);background:linear-gradient(transparent 60%,var(--mark) 60%);padding:0 3px}
-.tr-elegir{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:6px;margin:2px 0 16px;width:min(640px,86vw)}
+.tr-elegir{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:6px;margin:2px 0 16px;width:min(640px,100%)}
 .tr-elegir button{display:flex;gap:8px;align-items:center;text-align:left;border:1px solid var(--line);border-radius:8px;background:var(--sheet);padding:6px 10px;min-height:44px;cursor:pointer;color:var(--ink);font:400 13px var(--ui)}
 .tr-elegir button b{font:500 14px var(--mono);width:24px;height:24px;display:grid;place-items:center;border-radius:50%;border:1px solid var(--line);flex:none}
 .tr-elegir button.hecha b{background:var(--f-ci);border-color:var(--ink)}
@@ -988,3 +988,34 @@ body.en-clase #nav [data-v=reto],body.en-clase .reto-mini,body.en-clase .nl-caja
 @media(max-width:860px){.hero-grid{grid-template-areas:"txt" "prueba" "mas";grid-template-rows:none}.hero-mas{margin-top:28px}}
 @media(max-width:600px){#kbHero,#hpDedo{display:none}#hpMotor .view{height:calc(3 * 2.1em)}}
 @media(hover:none) and (pointer:coarse){#kbHero,#hpDedo{display:none}}
+
+/* ---------- Repaso antes de compartir (v49) ---------- */
+#pOpc button{align-content:center}
+.j-tapa{grid-template-columns:minmax(0,1fr)}
+.juegos-otros{font-size:20px;margin:36px 0 14px}
+/* Curso: para quien empieza de cero, la primera lección es el paso destacado */
+.lb-entrada .btn{margin-left:auto;flex:none}
+.lb-entrada.primero{border-color:var(--red);box-shadow:inset 0 0 0 1px var(--red);margin-bottom:16px}
+.lb-entrada.primero b{font-size:18px}
+#lbEntrada:empty{min-height:110px}#lbEntrada+.nivel-aviso{margin-top:0;margin-bottom:24px}
+.aviso-teclado{margin:0 0 16px}.intro .aviso-teclado{margin:12px 0 0}
+/* Al terminar, el teclado y las opciones sobran: el resultado queda justo debajo del texto */
+#v-practica:has(#pRes:not([hidden])) :is(#pKb,.p-opciones),#lecZona:has(#lecRes:not([hidden])) :is(#lecKb,#lecDedo){display:none}
+.resultado{scroll-margin:84px 0 16px}
+/* Avisos arriba: abajo tapaban los botones del resultado */
+.toast{top:78px;right:20px;bottom:auto;left:auto;transform:translateY(-16px)}.toast.on{transform:none}
+/* Pestañas de las cuatro formas de competir */
+.competir a{white-space:nowrap}.en-clase .competir,body[data-reto="1"].con-reto .competir{display:none}
+@media (hover:none) and (pointer:coarse){.btn kbd{display:none}}
+@media(max-width:600px){
+  .top-der .ancho{display:none}
+  #lecZona .stats{display:grid;grid-template-columns:repeat(4,auto);gap:8px;justify-content:space-between}
+  #lecZona .stat b{font-size:22px}#lecZona .stat span{display:block;font-size:11px;line-height:1.3}
+  .reglas-chips{margin-bottom:12px}
+  .res-nums{gap:14px 24px}.res-nums .stat b{font-size:32px}
+  .roles{flex-wrap:nowrap}.roles button{padding-inline:9px;font-size:13px;white-space:nowrap}
+  .toast{top:10px;left:12px;right:12px;max-width:none}.resultado{scroll-margin-top:72px}
+  .competir{overflow-x:auto;justify-content:space-between;margin-bottom:18px}.competir a{padding:8px 4px 10px;font-size:14px}
+  .lb-entrada.primero{flex-wrap:wrap}.lb-entrada.primero>span:nth-child(2){flex:1 1 200px}.lb-entrada .btn{margin-left:0;width:100%;text-align:center;justify-content:center}
+}
+.top-der .btn{gap:.3em}

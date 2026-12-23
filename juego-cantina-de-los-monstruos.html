@@ -22,7 +22,7 @@
 <link rel="preload" href="fonts/plexmono-400.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/plexmono-500.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="css/estilos.css?v=f592fed2">
+<link rel="stylesheet" href="css/estilos.css?v=4a2ca354">
 <script>/* Aplica el tema elegido antes de pintar, para que no parpadee */try{var d=JSON.parse(localStorage.getItem("tecleo-datos-v2")),t=d&&d.perfiles[d.activo]&&d.perfiles[d.activo].prefs&&d.perfiles[d.activo].prefs.tema;if(t==="claro"||t==="oscuro")document.documentElement.dataset.theme=t==="claro"?"light":"dark"}catch(e){}</script>
 </head>
 <body data-vista="juegos" data-juego="cantina" data-propia="1">
@@ -56,6 +56,14 @@
     <div class="band"><div class="wrap">
       <h1>La cantina de los monstruos</h1>
       <p class="lead">Juego de mecanografía de 8 a 12 años. Los monstruos piden platos y tú los sirves escribiendo su nombre antes de que se les acabe la paciencia.</p>
+      <div class="juego" id="jArea">
+        <div class="j-hud" id="jHud"></div>
+        <div class="j-campo" id="jCampo"></div>
+        <div class="j-escrito" id="jEscrito">&nbsp;</div>
+        <div class="j-tapa" id="jTapa"></div>
+        <input class="inp" id="jInp" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Escribe aquí">
+      </div>
+      <h2 class="juegos-otros">Otros juegos</h2>
       <div class="juegos-sel" id="jSel" role="group" aria-label="Elige un juego">
         <button class="jcard on" data-j="cantina"><svg class="jico" viewBox="0 0 48 48" aria-hidden="true"><path d="M10 40q-2-24 14-25q16 1 14 25z" fill="var(--f-ci)"/><circle cx="19" cy="25" r="4" fill="var(--sheet)"/><circle cx="29" cy="25" r="4" fill="var(--sheet)"/><circle cx="19.5" cy="25.5" r="1.6" fill="currentColor" stroke="none"/><circle cx="29.5" cy="25.5" r="1.6" fill="currentColor" stroke="none"/><path d="M19 33q5 4 10 0" fill="none"/><path d="M15 16l-3-6l6 3zM33 16l3-6l-6 3z" fill="var(--f-ci)"/></svg><b>La cantina de los monstruos</b><span>Sirve los platos que piden los monstruos escribiendo su nombre.</span><em data-best="cantina"></em><i class="jedad">De 8 a 12 años</i></button>
         <button class="jcard" data-j="dibujo"><svg class="jico" viewBox="0 0 48 48" aria-hidden="true"><rect x="8" y="8" width="32" height="32" rx="3" fill="var(--f-ii)"/><path d="M8 32h32v5a3 3 0 0 1-3 3H11a3 3 0 0 1-3-3z" fill="var(--f-cd)"/><rect x="20" y="16" width="8" height="16" fill="var(--sheet)"/><rect x="20" y="20" width="8" height="4" fill="var(--red)" stroke="none"/><rect x="28" y="8" width="12" height="12" fill="var(--f-pu)" stroke="none"/></svg><b>El dibujo escondido</b><span>Cada letra bien escrita pinta un trocito de un dibujo secreto.</span><em data-best="dibujo"></em><i class="jedad">Todas las edades</i></button>
@@ -63,13 +71,6 @@
         <button class="jcard" data-j="carrera"><svg class="jico" viewBox="0 0 48 48" aria-hidden="true"><path d="M4 16h40M4 30h40" /><ellipse cx="22" cy="24" rx="8" ry="5" fill="var(--f-ai)"/><circle cx="31" cy="20" r="4" fill="var(--f-ai)"/><path d="M29 17l0-4l3 3zM33 16l2-4l1 4z" fill="var(--f-ai)"/><path d="M40 8v32" stroke-dasharray="3 3"/></svg><b>La gran carrera</b><span>Escribe la frase y gana a los animales y a tu propio récord.</span><em data-best="carrera"></em><i class="jedad">De 9 a 14 años</i></button>
         <button class="jcard" data-j="lluvia"><svg class="jico" viewBox="0 0 48 48" aria-hidden="true"><rect x="8" y="8" width="18" height="9" rx="2" fill="var(--f-id)"/><rect x="22" y="22" width="18" height="9" rx="2" fill="var(--f-ad)"/><path d="M6 42h36"/></svg><b>Lluvia de palabras</b><span>Escribe las palabras antes de que toquen el suelo.</span><em data-best="lluvia"></em><i class="jedad">Desde 10 años</i></button>
         <button class="jcard" data-j="teclas"><svg class="jico" viewBox="0 0 48 48" aria-hidden="true"><rect x="10" y="10" width="28" height="28" rx="5" fill="var(--f-md)"/><path d="M26 14l-8 12h7l-3 9l9-13h-7z" fill="var(--sheet)"/></svg><b>Teclas relámpago</b><span>¿Cuántas letras aciertas en 30 segundos?</span><em data-best="teclas"></em><i class="jedad">Todas las edades</i></button>
-      </div>
-      <div class="juego" id="jArea">
-        <div class="j-hud" id="jHud"></div>
-        <div class="j-campo" id="jCampo"></div>
-        <div class="j-escrito" id="jEscrito">&nbsp;</div>
-        <div class="j-tapa" id="jTapa"></div>
-        <input class="inp" id="jInp" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Escribe aquí">
       </div>
     </div></div>
       <div class="band guia"><div class="wrap texto-guia">
@@ -176,26 +177,26 @@
 <script src="js/datos.js?v=bcb47e84"></script>
 <script src="js/textos.js?v=d396fa5d"></script>
 <script src="js/textos-largos.js?v=5bfcdff1"></script>
-<script src="js/motor.js?v=f61972b3"></script>
-<script src="js/app.js?v=340c384c"></script>
+<script src="js/motor.js?v=6ef3e0b8"></script>
+<script src="js/app.js?v=eb5c0d46"></script>
 <script src="js/accesibilidad.js?v=340f17ed"></script>
 <script src="js/curso-datos.js?v=eba087cd"></script>
-<script src="js/curso.js?v=2e398a89"></script>
-<script src="js/leccion-base.js?v=ba6e9787"></script>
+<script src="js/curso.js?v=b7dd1484"></script>
+<script src="js/leccion-base.js?v=9e8a917e"></script>
 <script src="js/extras.js?v=c1768931"></script>
-<script src="js/ranking.js?v=af6e8d51"></script>
+<script src="js/ranking.js?v=f8bc09d9"></script>
 <script src="js/reto.js?v=dfd67856"></script>
 <script src="js/compartir.js?v=1e47c384"></script>
 <script src="js/insertar.js?v=9781441d"></script>
-<script src="js/portada.js?v=3994d793"></script>
-<script src="js/juegos.js?v=25d1c8f5"></script>
+<script src="js/portada.js?v=3a8c624b"></script>
+<script src="js/juegos.js?v=42ea9d15"></script>
 <script src="js/juego-cantina.js?v=532ad651"></script>
 <script src="js/juego-dibujo.js?v=1db3afae"></script>
 <script src="js/juego-tren.js?v=ca2c5f8d"></script>
 <script src="js/juego-carrera.js?v=cb4efaba"></script>
 <script src="js/consentimiento.js?v=e5ed8789"></script>
 <script src="js/preferencias.js?v=45d8722a"></script>
-<script src="js/cuentas.js?v=82ff0b0f"></script>
+<script src="js/cuentas.js?v=bbdef944"></script>
 <script src="js/newsletter.js?v=933bb40e"></script>
 <script src="js/clase-alumno.js?v=375b7fab"></script>
 <script>iniciar();</script>

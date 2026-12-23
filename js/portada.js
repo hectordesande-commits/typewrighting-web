@@ -74,10 +74,15 @@ $("hpRes")?.addEventListener("click", async e => {
   const q = b.dataset.hp;
   if (q === "otra") { fraseN++; iniciarPortada(); motor.enfocar(); return; }
   if (q !== "enviar") { medir("portada-siguiente", { destino: q }); return; }
+  if (await enviarCurso()) medir("portada-siguiente", { destino: "enviar" });
+});
+/* Enviarse o copiar el enlace del curso para abrirlo en el ordenador (portada y aviso de teclado físico del curso) */
+async function enviarCurso() {
   const url = "https://www.typewrighting.es/curso-mecanografia";
   try {
     if (navigator.share) await navigator.share({ title: "Curso de mecanografía gratis", url });
     else { await navigator.clipboard.writeText(url); aviso("Enlace copiado"); }
-    medir("portada-siguiente", { destino: "enviar" });
+    return true;
   } catch (x) { if (x.name !== "AbortError") aviso("No se ha podido compartir. La dirección es typewrighting.es"); }
-});
+  return false;
+}

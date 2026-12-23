@@ -96,7 +96,7 @@ class Escritura {
     this.escrito = []; this.marcas = {}; this.wi = 0; this.errPalabra = false; this.empezado = false; this.fin = false; this.parado = false;
     this.pausado = false; this.huboPausa = false; this.tPausa = 0; this.msPausa = 0;
     this.sheet.classList.remove("pausa");
-    this.registro = []; this.falladas = new Set(); this.msPalabra = []; this.tPalabra = 0; // para analisis()
+    this.registro = []; this.falladas = new Set(); this.sinEspacio = new Set(); this.msPalabra = []; this.tPalabra = 0; // para analisis()
     this.pulsaciones = 0; this.aciertos = 0; this.t0 = 0; this.tFin = 0; this.limite = false;
     this.wordsEl.innerHTML = ""; this.pintadas = 0; this.espejo = []; this.inp.value = "";
     this.pintarHasta(LOTE_PALABRAS);
@@ -250,7 +250,7 @@ class Escritura {
   }
   datos() {
     let c = 0;
-    for (let i = 0; i < this.wi; i++) if (this.escrito[i] === this.palabras[i]) c += this.palabras[i].length + 1;
+    for (let i = 0; i < this.wi; i++) if (this.escrito[i] === this.palabras[i]) c += this.palabras[i].length + (this.sinEspacio.has(i) ? 0 : 1);
     const t = this.escrito[this.wi] || "", w = this.palabras[this.wi] || "";
     for (let j = 0; j < t.length; j++) if (t[j] === w[j]) c++;
     const ahora = this.tFin || (this.pausado ? this.tPausa : performance.now());
@@ -345,7 +345,8 @@ class Escritura {
     }
     if (ch === " ") {
       if (!t.length) return;
-      this.pulsaciones++; const ok = t === w; if (ok) this.aciertos++; this.anotar(ok);
+      /* Con todas las letras puestas, el espacio está bien pulsado aunque la palabra lleve un error, que ya se contó en su letra */
+      this.pulsaciones++; const ok = t === w || t.length >= w.length; if (ok) this.aciertos++; this.anotar(ok);
       const ahoraS = this.segundosActivos(); this.msPalabra[this.wi] = (this.msPalabra[this.wi] || 0) + (ahoraS - this.tPalabra) * 1000; this.tPalabra = ahoraS;
       /* El error suena UNA vez: si ya sonó al fallar una letra de esta palabra, el espacio suena como una tecla normal */
       if (typeof sonarTecla === "function") sonarTecla(ok || this.errPalabra ? "espacio" : "error");
@@ -364,14 +365,37 @@ class Escritura {
       this.op.onTecla?.(esperado ?? "", ok);
       if (this.pasaLimite()) return;
       if (t.length < w.length + 6) this.escrito[this.wi] = t + ch;
+      this.reenganchar();
       this.pintarPalabra(this.wi);
-      if (this.wi === this.palabras.length - 1 && this.escrito[this.wi] === w && !(this.op.modo === "tiempo" && this.op.generar)) {
+      if (this.wi === this.palabras.length - 1 && this.escrito[this.wi] === this.palabras[this.wi] && !(this.op.modo === "tiempo" && this.op.generar)) {
         this.wi++; this.terminar(); return;
       }
       /* Portada: al llegar a la última letra se acaba aunque haya errores (no hay que adivinar que falta un espacio) */
       if (this.op.portada && this.wi === this.palabras.length - 1 && this.escrito[this.wi]?.length >= w.length) { this.wi++; this.terminar(); return; }
     }
     this.colocar(); this.cambio();
+  }
+  /* Un espacio olvidado (o cambiado por otra letra) dejaba el texto corrido una palabra: desde ahí todo salía mal
+     hasta borrar lo escrito. Si lo tecleado de más es el principio de la palabra siguiente, se pasa a ella.
+     El descuido cuenta como un solo error y no puntúa el espacio que falta. */
+  reenganchar() {
+    if (ANDROID) return; // sincronizarAndroid lleva la cuenta de las letras de cada palabra
+    const w = this.palabras[this.wi], t = this.escrito[this.wi], sig = this.palabras[this.wi + 1];
+    if (!sig || sig.length < 2) return;
+    const n = Math.min(3, sig.length), ini = sig.slice(0, n);
+    let queda, perdona;
+    if (t.startsWith(w) && t.slice(w.length) === ini) { queda = w; perdona = n - 1; this.sinEspacio.add(this.wi); }   // «casapor»
+    else if (t.startsWith(w) && t.slice(w.length + 1) === ini) { queda = t.slice(0, w.length + 1); perdona = n; }       // «casaxpor»
+    // Ya iba una palabra por delante: solo en las pruebas, y solo si la anterior quedó mal
+    else if (this.op.controles && n === 3 && t === ini && !w.startsWith(t[0]) && this.wi && this.escrito[this.wi - 1] !== this.palabras[this.wi - 1]) { queda = ""; perdona = n; }
+    else return;
+    this.escrito[this.wi] = queda; this.escrito[this.wi + 1] = ini;
+    this.aciertos += perdona;
+    this.registro.slice(-perdona).forEach(r => { r[1] = true; });
+    delete this.marcas[this.wi + 1]; if (!queda) delete this.marcas[this.wi];
+    this.tPalabra = this.segundosActivos(); this.errPalabra = false;
+    this.pintarPalabra(this.wi); this.wi++;
+    if (this.wi + 100 > this.pintadas) this.pintarHasta(this.wi + LOTE_PALABRAS);
   }
   /* Si hay un máximo de fallos y se supera, la ronda se corta */
   pasaLimite() {

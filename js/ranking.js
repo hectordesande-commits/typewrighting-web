@@ -299,6 +299,7 @@ function pintarRanking(r, seg) {
   if (r.cuenta && r.alias) pie += `<p class="nota">Apareces como <b>${esc(r.alias)}</b>. <button class="enlace" data-a="alias">Cambiar alias</button> · <button class="enlace" data-a="borrar">Borrar mis datos del ranking</button></p>`;
   else if (r.cuenta && fueraRk()) pie += `<p class="nota">Has salido del ranking: tus resultados no se envían. Puedes volver en Ajustes.</p>`;
   else if (r.cuenta) pie += bloqueUnirse();
+  else if (BD.clase) pie += `<p class="nota">Con el código de clase puedes practicar este texto, pero tu marca no se publica en el ranking.</p>`;
   else pie += `<p class="nota">Regístrate para salir en el ranking y guardar tus resultados. <button class="enlace" data-a="rk-cuenta">Crear cuenta gratuita</button> · <button class="enlace" data-a="rk-entrar">Iniciar sesión</button></p>`;
   $("rkYo").innerHTML = pie;
 }
