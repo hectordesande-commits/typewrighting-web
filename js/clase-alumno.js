@@ -28,11 +28,14 @@ const fechaLimite = l => fechaCorta(l + "T12:00:00");
 const finDelDia = l => new Date(l + "T23:59:59").getTime();
 
 /* ---------- Tareas: cada una es una lista de "refs" ----------
-   "3" = la unidad 3 entera · "3-2" = un nivel · "base" = la primera lección (leccion-base.js) · "t60" = una prueba de práctica de 60 s hecha después de asignarla */
+   "3" = la unidad 3 entera · "3-2" = un nivel · "base" = la primera lección (leccion-base.js) · "texto" = el texto que ha escrito el profesor · "t60" = una prueba de práctica de 60 s hecha después de asignarla */
 const PRUEBA_REF = { t60: ["Prueba de 1 minuto", "/test-de-mecanografia-1-minuto"], t180: ["Prueba de 3 minutos", "/test-de-mecanografia-3-minutos"], t300: ["Prueba de 5 minutos", "/test-de-mecanografia-5-minutos"] };
+const TEXTO_REF = "texto"; // el texto que escribe el profesor en la propia tarea (t.texto): se hace en /test-de-mecanografia?tarea=<id>
+const esPrueba = ref => !!PRUEBA_REF[ref] || ref === TEXTO_REF;
 const unidadRef = ref => /^\d+$/.test(ref) ? MUNDOS[+ref - 1] : null;
 function nombreRef(ref) {
   if (PRUEBA_REF[ref]) return PRUEBA_REF[ref][0];
+  if (ref === TEXTO_REF) return "Texto del profesor";
   if (ref === "base") return "Primera lección: coloca los dedos";
   const u = unidadRef(ref), l = u ? null : nivelPorId(ref);
   return u ? `Unidad ${u.id} completa: ${u.t}` : l ? `Unidad ${l.m}, ${l.jefe ? "examen" : `nivel ${l.s}`}: ${l.t}` : "Ejercicio retirado";
@@ -42,7 +45,8 @@ function refHecha(ref, curso3) {
   const u = unidadRef(ref);
   return u ? u.niveles.every(l => hechoCurso(curso3, l.id)) : hechoCurso(curso3, ref);
 }
-function urlRef(ref, p) {
+function urlRef(ref, p, t) {
+  if (ref === TEXTO_REF) return "/test-de-mecanografia?tarea=" + t.id;
   if (PRUEBA_REF[ref]) return PRUEBA_REF[ref][1];
   const u = unidadRef(ref);
   if (ref === "base") return "/curso-mecanografia#primera-leccion";
@@ -55,7 +59,7 @@ function urlRef(ref, p) {
 function estadoTarea(t, hechas, curso3) {
   const h = (hechas && hechas[t.id]) || {};
   const items = t.refs.map(ref => {
-    const x = Array.isArray(h[ref]) ? h[ref] : null, ok = !!x || !PRUEBA_REF[ref] && refHecha(ref, curso3);
+    const x = Array.isArray(h[ref]) ? h[ref] : null, ok = !!x || !esPrueba(ref) && refHecha(ref, curso3);
     return { ref, ok, d: x ? Number(x[0]) || 0 : 0, ppm: x ? Number(x[1]) || 0 : 0, acc: x ? Number(x[2]) || 0 : 0 };
   });
   const n = items.filter(i => i.ok).length, hecha = n === items.length, fin = hecha ? Math.max(0, ...items.map(i => i.d)) : 0;
@@ -69,9 +73,9 @@ function revisarTareas(p) {
   T.forEach(t => {
     const antes = estadoTarea(t, H, null).hecha, h = H[t.id] = H[t.id] || {};
     t.refs.forEach(ref => {
-      if (PRUEBA_REF[ref]) {
+      if (esPrueba(ref)) {
         p.tests.forEach(x => {
-          if (x.tipo !== "practica" || x.modo !== ref || x.d < t.creada || x.pausa || x.sinTildes || x.acc < 85) return;
+          if ((ref === TEXTO_REF ? x.txt !== "p_t_" + t.id : x.tipo !== "practica" || x.modo !== ref) || x.d < t.creada || x.pausa || x.sinTildes || x.acc < 85) return;
           if (!h[ref] || x.ppm > h[ref][1]) h[ref] = [h[ref] ? h[ref][0] : x.d, x.ppm, x.acc]; // fecha de la primera, resultado de la mejor
         });
         return;
@@ -233,13 +237,13 @@ function pintarMenu() {
 /* ---------- Pantalla final de un ejercicio: qué pasa con la tarea ----------
    La usan finEjercicio (curso.js) y finPractica (app.js). ref = nivel o prueba que se acaba de hacer;
    cuenta = si ha servido. Devuelve { arriba, abajo, btns }: si hay btns, sustituyen al botón principal. */
-const enTarea = (t, ref) => t.refs.includes(ref) || !PRUEBA_REF[ref] && t.refs.includes(String(ref).split("-")[0]);
+const enTarea = (t, ref) => t.refs.includes(ref) || !esPrueba(ref) && t.refs.includes(String(ref).split("-")[0]);
 const porFecha = (a, b) => (a.limite || "9999").localeCompare(b.limite || "9999");
 const pendientesDe = p => (BD.clase.tareas || []).filter(t => !estadoTarea(t, p.tareasHechas, p.curso3).hecha).sort(porFecha);
 function siguienteDe(t, p) { // lo primero que falta de una tarea
   const i = estadoTarea(t, p.tareasHechas, p.curso3).items.find(x => !x.ok), u = unidadRef(i.ref);
   const l = u && u.niveles.find(x => !hechoCurso(p.curso3, x.id));
-  return { url: urlRef(i.ref, p), txt: nombreRef(l ? l.id : i.ref) };
+  return { url: urlRef(i.ref, p, t), txt: nombreRef(l ? l.id : i.ref) };
 }
 function textoGuardado() {
   if (!enClase()) return "";
@@ -249,7 +253,7 @@ function textoGuardado() {
 function pintarGuardado() { document.querySelectorAll("[data-guardado]").forEach(x => { x.textContent = textoGuardado(); }); }
 const cajaHecha = (tit, txt) => `<div class="tarea-fin"><span class="tarea-fin-ok" aria-hidden="true">✓</span><div><h2>${tit}</h2><p>${txt}</p><p class="nota" data-guardado>${textoGuardado()}</p></div></div>`;
 const etiquetaTarea = ref => { const t = enClase() && pendientesDe(P()).find(x => enTarea(x, ref)); return t ? ` · Tarea: ${t.titulo}` : ""; };
-function finTarea(ref, cuenta) {
+function finTarea(ref, cuenta, idTarea) { // idTarea: solo con el texto del profesor, que es de una tarea concreta
   const nuevas = clTerminadas; clTerminadas = [];
   if (!enClase() || !(BD.clase.tareas || []).length) return null;
   const p = P(), pend = pendientesDe(p), intro = " <kbd>Intro</kbd>", mias = `<a class="btn ghost" href="/clase">Ver mis tareas</a>`;
@@ -263,12 +267,12 @@ function finTarea(ref, cuenta) {
     return { arriba: cajaHecha(nuevas.length > 1 ? "Tareas terminadas" : "Tarea terminada", `Has completado ${nom}. Te ${pend.length === 1 ? "queda 1 tarea" : `quedan ${pend.length} tareas`}.`), abajo: "",
       btns: `<a class="btn" href="${siguienteDe(pend[0], p).url}">Empezar la siguiente: ${esc(pend[0].titulo)}${intro}</a>${mias}` };
   }
-  const t = pend.find(x => enTarea(x, ref));
+  const t = pend.find(x => idTarea ? x.id === idTarea : enTarea(x, ref));
   if (t) {
     const e = estadoTarea(t, p.tareasHechas, p.curso3), s = siguienteDe(t, p), u = unidadRef(t.refs.find(r => r === String(ref).split("-")[0]) || "");
-    const av = u && !PRUEBA_REF[ref] ? ` Llevas ${u.niveles.filter(l => hechoCurso(p.curso3, l.id)).length} de ${u.niveles.length} niveles de la unidad ${u.id}.` : "";
+    const av = u && !esPrueba(ref) ? ` Llevas ${u.niveles.filter(l => hechoCurso(p.curso3, l.id)).length} de ${u.niveles.length} niveles de la unidad ${u.id}.` : "";
     const abajo = `<div class="tarea-va"><p><b>Tarea: ${esc(t.titulo)}</b> · ${e.n} de ${e.total} ${e.total === 1 ? "ejercicio hecho" : "ejercicios hechos"}.${av}</p><span class="barra"><i style="width:${e.n / e.total * 100}%"></i></span>
-      ${cuenta ? "" : `<p>${PRUEBA_REF[ref] ? "Esta prueba no cuenta para la tarea: hace falta un 85 % de precisión como mínimo, con tildes y sin pausas." : "Este nivel todavía no cuenta: tienes que superarlo."}</p>`}</div>`;
+      ${cuenta ? "" : `<p>${esPrueba(ref) ? "Esta prueba no cuenta para la tarea: hace falta un 85 % de precisión como mínimo, con tildes y sin pausas." : "Este nivel todavía no cuenta: tienes que superarlo."}</p>`}</div>`;
     return { arriba: "", abajo, btns: cuenta ? `<a class="btn" href="${s.url}">Siguiente de la tarea: ${esc(s.txt)}${intro}</a>${mias}` : "" };
   }
   return { arriba: "", btns: "", abajo: pend.length
@@ -300,7 +304,7 @@ function tareaAlumno(t) {
     ${t.nota ? `<p class="tarea-nota">${esc(t.nota)}</p>` : ""}
     <ul class="tarea-items">${e.items.map(i => {
       const u = unidadRef(i.ref), av = u && !i.ok ? ` · ${u.niveles.filter(l => hechoCurso(p.curso3, l.id)).length} de ${u.niveles.length} niveles` : "";
-      return `<li class="${i.ok ? "ok" : ""}"><span class="marca-ok" aria-hidden="true">${i.ok ? "✓" : ""}</span><a href="${urlRef(i.ref, p)}">${esc(nombreRef(i.ref))}</a><small>${i.ok ? "Hecho" + (i.ppm ? ` · ${i.ppm} ppm` : "") : "Pendiente" + av}</small></li>`;
+      return `<li class="${i.ok ? "ok" : ""}"><span class="marca-ok" aria-hidden="true">${i.ok ? "✓" : ""}</span><a href="${urlRef(i.ref, p, t)}">${esc(nombreRef(i.ref))}</a><small>${i.ok ? "Hecho" + (i.ppm ? ` · ${i.ppm} ppm` : "") : "Pendiente" + av}</small></li>`;
     }).join("")}</ul></article>`;
 }
 RUTAS.clase = () => {

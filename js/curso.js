@@ -402,6 +402,13 @@ function generarRonda(l, r) {
   return GEN[l.tipo](l, n, r, foco);
 }
 
+/* ---------- Juegos dentro del curso ----------
+   Tras estos niveles se ofrece un juego que solo usa las teclas aprendidas hasta ahí (?hasta=nivel, ver juegos.js).
+   Es opcional: no da estrellas ni desbloquea nada. Lluvia de palabras necesita palabras reales, por eso empieza en el 1-9. */
+const JUEGO_TRAS = { "1-3": "teclas", "1-6": "teclas", "1-9": "lluvia", "2-2": "teclas", "2-5": "lluvia", "2-8": "lluvia", "3-2": "teclas", "3-5": "lluvia", "3-8": "lluvia" };
+const NOMBRE_JUEGO = { teclas: "Teclas relámpago", lluvia: "Lluvia de palabras" };
+const urlJuegoCurso = id => `/juego-${JUEGO_TRAS[id] === "teclas" ? "teclas-relampago" : "lluvia-de-palabras"}?hasta=${id}`;
+
 /* ---------- Mapa del curso ---------- */
 const minutosNivel = l => Math.max(1, Math.round(l.rondas * (l.c || l.n * 6.2) / (Math.max(l.ppm, 6) * 5 + 10)));
 const maxNivel = l => (l.tr > 1 ? l.fallos * l.tr : l.fallos) * (l.jefe ? 1 : Math.max(1, l.rondas));
@@ -440,6 +447,10 @@ RUTAS.curso = () => {
           ${teclasDeNivel(l) ? `<span class="teclas">${esc(teclasDeNivel(l))}</span>` : ""}<span class="reglas">${reglasTexto(l)}${l.sinTeclado ? " · sin teclado" : ""}</span>${pie}`;
         return lbloq ? `<span class="lec bloq${l.jefe ? " jefe" : ""}" aria-disabled="true">${cont}</span>`
           : `<a class="lec${l === actual ? " actual" : ""}${l.jefe ? " jefe" : ""}" href="${enlaceNivel(l, p)}">${cont}</a>`;
+      }).map((h, i) => { // el juego va detrás de su nivel y se abre al superarlo
+        const l = niv[i], j = JUEGO_TRAS[l.id]; if (!j) return h;
+        const c = `<span class="num">Juego${C[l.id]?.hecho ? "" : " · 🔒"}</span><span class="tit">${NOMBRE_JUEGO[j]}</span><span class="reglas">Solo con las teclas que ya sabes. Opcional.</span>`;
+        return h + (C[l.id]?.hecho ? `<a class="lec juego" href="${urlJuegoCurso(l.id)}">${c}</a>` : `<span class="lec juego bloq" aria-disabled="true">${c}</span>`);
       }).join("")}</div></details>`;
   }).join("");
 };
@@ -583,11 +594,11 @@ function arrancarRonda() {
   $("lecBarra").hidden = !!l.nivel;
   $("lecBarra").firstElementChild.style.width = (l.nivel ? 0 : progresoEjercicio(0)) + "%";
   $("lecRes").hidden = true;
-  $("lecKb").hidden = $("lecDedo").hidden = !!l.sinTeclado;
+  $("lecKb").hidden = $("lecDedo").hidden = !!l.sinTeclado; actualizarBotonManos();
   // Límites de las partes (en palabras, desde el punto de partida) para saber qué puntos guardados se alcanzan
   const limites = []; if (EJ) { let acc = 0; for (let r = EJ.desde; r < EJ.partes.length - 1; r++) { acc += EJ.pal[r]; limites.push(acc); } EJ.cruzadas = 0; }
   motor = new Escritura({
-    cont: $("lecMotor"), teclado: $("lecKb"), dedo: $("lecDedo"),
+    cont: $("lecMotor"), teclado: $("lecKb"), dedo: $("lecDedo"), manos: !l.nivel,
     modo: l.nivel ? "tiempo" : "texto", dur: 30, maxFallos: maxF,
     generar: () => l.nivel ? mezclar(FRASES_CURSO).join(" ") : textoEjercicio(),
     onTecla: (e, ok) => { anotarTecla(e, ok); if (!ok && e && e !== " ") fallosTeclas[e.toLowerCase()] = (fallosTeclas[e.toLowerCase()] || 0) + 1; },
@@ -647,6 +658,7 @@ function finEjercicio(l, d, maxF) {
     html = `${tf ? tf.arriba : ""}<h2>${finCurso ? "Has completado el curso" : finMundo ? `Unidad ${m.id} completada` : "Nivel superado"}</h2><div class="estrellas">${estrellasHTML(est)}</div>${nums}
       <p>${LIBRE ? "Lo has superado en práctica libre, así que no se guarda en tu progreso." : finCurso ? (cursoCompleto(p) ? "Ya escribes con todos los dedos y sin mirar el teclado. Tu certificado de fin de curso está listo; el siguiente paso es ganar velocidad en la práctica libre." : `Has aprobado el examen final. Para el certificado de fin de curso te faltan ${pl(NIVELES.length - nivelesHechos(p), "nivel", "niveles")} por superar; los tienes marcados sin estrellas en el mapa del curso.`) : finMundo ? `Se abre la unidad ${m.id + 1}: <b>${esc(MUNDOS[m.id].t)}</b>.` : est < 3 ? `Para 3 estrellas: ${pl(Math.max(1, Math.floor(maxF / 5)), "error", "errores")} como máximo y unas ${Math.ceil(Math.max(Math.max(l.ppm, 6) * 1.4, Math.max(l.ppm, 6) + 4))} ppm.` : ""}</p>
       ${tf ? tf.abajo : ""}<div class="res-btns">${tf && tf.btns ? tf.btns + (finCurso ? botones.replace('class="btn"', 'class="btn ghost"') : "") : botones}</div>
+      ${!LIBRE && JUEGO_TRAS[l.id] && !(tf && tf.btns) ? `<p class="pausa-juego"><b>¿Un descanso?</b> <a href="${urlJuegoCurso(l.id)}">Juega a ${NOMBRE_JUEGO[JUEGO_TRAS[l.id]]}</a> solo con las teclas que ya sabes.</p>` : ""}
       ${!LIBRE && typeof franjaGuardar === "function" ? franjaGuardar("Tu avance en el curso") : ""}`;
   } else {
     c.fallidas++;

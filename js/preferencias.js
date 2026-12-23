@@ -4,7 +4,7 @@
    objetivo diario. Se guardan dentro del perfil (p.prefs), así
    que viajan con la cuenta si el usuario tiene una.
    ========================================================= */
-const PREFS_DEF = { tema: "auto", sonido: false, sonidoError: null, sonidoClic: false, teclado: "es", objetivo: 10, bloqueo: false, precMin: 85, t: 0 };
+const PREFS_DEF = { tema: "auto", sonido: false, sonidoError: null, sonidoClic: false, teclado: "es", objetivo: 10, bloqueo: false, precMin: 85, manos: true, t: 0 };
 function prefs() { const p = BD.perfiles[BD.activo]; return Object.assign({}, PREFS_DEF, p && p.prefs); }
 function cambiarPref(clave, valor) {
   const p = P(), antes = prefs()[clave];

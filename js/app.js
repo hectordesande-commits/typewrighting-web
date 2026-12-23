@@ -260,6 +260,10 @@ function limpiarTexto(x) {
 const contarPalabras = x => x.split(" ").filter(Boolean).length;
 function pintarPropio() {
   const el = $("pPropio"), lista = leerPropios();
+  if (pPropio && pPropio.tarea) {
+    el.innerHTML = `<p class="pp-actual"><b>Tarea: ${esc(pPropio.t)}</b> · ${contarPalabras(pPropio.x)} palabras <a href="/clase">Volver a mis tareas</a></p>`;
+    return;
+  }
   if (pPropio && !pPropioEditar) {
     el.innerHTML = `<p class="pp-actual"><b>${esc(pPropio.t)}</b> · ${contarPalabras(pPropio.x)} palabras <button class="enlace" data-pp="cambiar">Cambiar de texto</button></p>`;
     return;
@@ -301,6 +305,9 @@ const enLista = () => vistaActual === "practica" && !pAbierto && !practicaEspeci
 function leerUrlPractica() {
   const q = new URLSearchParams(location.search), id = q.get("texto"), t = id && TEXTOS.find(x => x.id === id);
   pUrlLeida = true;
+  /* Texto que ha puesto el profesor en una tarea (?tarea=id): se escribe como un texto propio, pero no se guarda en la lista */
+  const ta = q.get("tarea") && BD.clase && (BD.clase.tareas || []).find(x => x.id === q.get("tarea") && x.texto);
+  if (ta) { pTipo = "propio"; pPropioEditar = false; pPropio = { id: "t_" + ta.id, t: ta.titulo, x: ta.texto, tarea: ta.id }; return; }
   pAbierto = !!id || !q.has("ver") && (!!PRESET || EN_RETO);
   pTextoId = t ? t.id : null;
   if (t) { // la duración va con el texto
@@ -484,6 +491,7 @@ RUTAS.practica = () => {
   const mt = texto && !propio ? marcasTexto(texto.id) : null;
   $("pTitulo").innerHTML = practicaEspecial?.palabras ? "<b>Tus palabras difíciles</b> 1 minuto con las palabras falladas o lentas de tu última prueba, mezcladas con otras corrientes"
     : practicaEspecial ? "<b>Practica tus errores</b> 1 minuto con palabras que contienen las letras en las que más te equivocas"
+    : propio && pPropio.tarea ? "Texto de tu profesor: escríbelo entero. Importa más acertar que ir rápido"
     : propio ? "Texto propio: escríbelo completo lo más rápido posible y sin errores"
     : `<b>${esc(texto.t)}</b> ${[etiquetaModo() + (pSinTildes ? ", sin tildes" : ""), mt.mejor && !EN_SEMANAL ? `tu mejor marca: ${mt.mejor} ppm` : "", deRanking ? `cuenta para el <a href="/ranking-de-mecanografia#${hashRk(dur)}">ranking</a>` : ""].filter(Boolean).join(" · ")}`;
   $("pTiempoL").textContent = porTiempo ? "segundos restantes" : "segundos";
@@ -554,7 +562,7 @@ function finPractica(d) {
     txt ? { txt } : {}, d.pausa ? { pausa: true } : {}, pSinTildes ? { sinTildes: true } : {}, d.precision < minAcc && d.precision >= 85 ? { bajaPrec: true } : {}));
   medir("test-terminado", { modo, ppm: d.ppm, precision: d.precision });
   const enReto = finReto(d);
-  const r = $("pRes"), tf = typeof finTarea === "function" ? finTarea(modo, !propio && !d.pausa && !pSinTildes && d.precision >= 85) : null;
+  const r = $("pRes"), tf = typeof finTarea === "function" ? finTarea(propio && pPropio.tarea ? "texto" : modo, (!propio || !!pPropio.tarea) && !d.pausa && !pSinTildes && d.precision >= 85, propio && pPropio.tarea) : null;
   const media = p.tests.filter(t => t.tipo === "practica").slice(-10);
   const prom = Math.round(media.reduce((s, t) => s + t.ppm, 0) / media.length);
   const cert = modo === "t60" && valido && d.precision >= 90;
@@ -564,6 +572,7 @@ function finPractica(d) {
   const mins = Math.floor(d.segundos / 60), segs = Math.round(d.segundos % 60);
   const antesDeTiempo = pTipo === "tiempo" && !practicaEspecial && d.restante > 0;
   const aviso = dificiles ? "Este ejercicio repite pocas palabras, así que no cuenta para los récords. Vuelve ahora a una prueba normal y comprueba si te salen mejor."
+    : propio && pPropio.tarea ? "Es el texto de tu profesor: cuenta para la tarea, pero no para los récords."
     : propio ? "Las pruebas con texto propio se guardan en tus estadísticas, pero no cuentan para los récords, los logros ni el certificado."
     : pSinTildes ? "Sin tildes la prueba es más fácil, así que el resultado se guarda en tus estadísticas, pero no cuenta para los récords, el ranking ni el certificado."
     : d.pausa ? "Has utilizado la pausa, así que el resultado se guarda en tus estadísticas, pero no cuenta para los récords ni para el certificado."
@@ -580,7 +589,7 @@ function finPractica(d) {
     <p>${antesDeTiempo ? "Has completado el texto antes de que terminara el tiempo; la velocidad se ha calculado con el tiempo real. " : ""}${aviso} Equivale a <b>${d.cpm}</b> pulsaciones correctas por minuto.</p>
     ${valido && !practicaEspecial ? comparativa(d.ppm) : ""}
     ${analisisHTML(motor.analisis(), d)}
-    ${tf ? tf.abajo : ""}<div class="res-btns">${dificiles ? `<button class="btn" data-a="normal">Volver a la prueba</button>` : ""}${tf && tf.btns ? tf.btns.replace(" <kbd>Intro</kbd>", "") : ""}${botonReto}<button class="btn${botonReto || dificiles || tf && tf.btns ? " ghost" : ""}" data-a="rep">${practicaEspecial ? "Repetir el ejercicio" : propio || pTextoId ? "Repetir este texto" : "Nueva prueba con otro texto"}</button>${!propio && !practicaEspecial && !retoActivo() && !EN_SEMANAL ? `<button class="btn ghost" data-a="textos">Ver los textos</button>` : ""}${propio ? `<button class="btn ghost" data-a="cambiar">Cambiar de texto</button>` : ""}${!botonReto && puedeCompartir ? `<button class="btn ghost" data-a="compartir">${BD.clase ? "Compartir resultado" : "Retar a un amigo"}</button>` : ""}${cert ? `<button class="btn ghost" data-a="cert">Ver mi certificado</button>` : ""}${palabrasPracticar.length >= 2 ? "" : botonErrores()}</div>
+    ${tf ? tf.abajo : ""}<div class="res-btns">${dificiles ? `<button class="btn" data-a="normal">Volver a la prueba</button>` : ""}${tf && tf.btns ? tf.btns.replace(" <kbd>Intro</kbd>", "") : ""}${botonReto}<button class="btn${botonReto || dificiles || tf && tf.btns ? " ghost" : ""}" data-a="rep">${practicaEspecial ? "Repetir el ejercicio" : propio || pTextoId ? "Repetir este texto" : "Nueva prueba con otro texto"}</button>${!propio && !practicaEspecial && !retoActivo() && !EN_SEMANAL ? `<button class="btn ghost" data-a="textos">Ver los textos</button>` : ""}${propio && !pPropio.tarea ? `<button class="btn ghost" data-a="cambiar">Cambiar de texto</button>` : ""}${!botonReto && puedeCompartir ? `<button class="btn ghost" data-a="compartir">${BD.clase ? "Compartir resultado" : "Retar a un amigo"}</button>` : ""}${cert ? `<button class="btn ghost" data-a="cert">Ver mi certificado</button>` : ""}${palabrasPracticar.length >= 2 ? "" : botonErrores()}</div>
     ${typeof franjaGuardar === "function" ? franjaGuardar("Este resultado") : ""}`;
   pintarPaneles();
   ultimoResultado = { ppm: d.ppm, cpm: d.cpm, acc: d.precision, modo, texto: pTextoActual?.id, movil: TACTIL };
@@ -601,7 +610,7 @@ $("pRes").addEventListener("click", e => {
 });
 $("pTipo").addEventListener("click", e => {
   const b = e.target.closest("button"); if (!b) return;
-  if (pTipo !== b.dataset.v) { pTipo = b.dataset.v; if (pTipo !== "propio") pValor = pTipo === "tiempo" ? 60 : 40; }
+  if (pTipo !== b.dataset.v) { pTipo = b.dataset.v; if (pPropio?.tarea) pPropio = null; if (pTipo !== "propio") pValor = pTipo === "tiempo" ? 60 : 40; }
   practicaEspecial = null; recargarPractica();
 });
 $("pOpc").addEventListener("click", e => {

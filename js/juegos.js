@@ -23,6 +23,19 @@ const menosMovimiento = () => matchMedia("(prefers-reduced-motion: reduce)").mat
 const baseLetra = ch => { const l = ch.toLowerCase(); return l === "ñ" ? l : l.normalize("NFD")[0]; };
 const colorDedo = ch => `var(--f-${DEDO_DE[baseLetra(ch)] || "pu"})`;
 
+/* Juego abierto desde el curso (?hasta=1-6): solo salen las teclas aprendidas hasta ese nivel, al ritmo de ese nivel.
+   Al ser más fácil, no cuenta para el récord. */
+const JUEGO_CURSO = (() => {
+  const l = nivelPorId(new URLSearchParams(location.search).get("hasta"));
+  if (!l || !JUEGO_TRAS[l.id] || document.body.dataset.juego !== JUEGO_TRAS[l.id]) return null;
+  const letras = [...l.conj].filter(esLetra);
+  return { nivel: l, letras, propias: [...l.k].filter(esLetra), ritmo: Math.min(1, Math.max(.3, l.ppm / 25)) };
+})();
+function pieJuegoCurso() {
+  const p = progreso(), sig = NIVELES[JUEGO_CURSO.nivel.g] || JUEGO_CURSO.nivel;
+  return `<p class="j-curso"><a href="/curso-mecanografia${enlaceNivel(sig, p)}">Seguir con el curso: ${esc(sig.t)}</a></p>`;
+}
+
 function pararJuego() {
   juego.activo = false; juego.pausa = false;
   cancelAnimationFrame(juego.raf);
@@ -52,9 +65,10 @@ function prepararJuego(resultado) {
   $("jCampo").innerHTML = ""; $("jEscrito").innerHTML = "&nbsp;";
   $("jEscrito").hidden = g.escrito === false;
   $("jHud").innerHTML = g.hud();
-  const extra = g.opciones ? g.opciones() : "";
+  const extra = g.opciones ? g.opciones() : "", enCurso = JUEGO_CURSO && clave === JUEGO_TRAS[JUEGO_CURSO.nivel.id];
   $("jTapa").innerHTML = resultado
-    ? `<h2>${resultado.titulo}</h2><div class="j-res">${resultado.texto}</div>${extra}<button class="btn big" id="jEmpezar">Jugar de nuevo</button>`
+    ? `<h2>${resultado.titulo}</h2><div class="j-res">${resultado.texto}</div>${extra}<button class="btn big" id="jEmpezar">Jugar de nuevo</button>${enCurso ? pieJuegoCurso() : ""}`
+    : enCurso ? `<h2>${g.t}</h2><p>${clave === "lluvia" ? "Escribe cada palabra antes de que toque el suelo." : "Aparece una letra: púlsala con su dedo. Tienes 30 segundos."} Solo salen las teclas que ya has aprendido: <b>${esc(JUEGO_CURSO.letras.join(" ").toUpperCase())}</b></p><button class="btn big" id="jEmpezar">Comenzar</button>${pieJuegoCurso()}`
     : `<h2>${g.t}</h2><p>${g.d}</p>${best ? `<p class="j-res">${g.record(best)}</p>` : ""}${extra}<button class="btn big" id="jEmpezar">Comenzar</button>`;
   $("jTapa").hidden = false;
 }
@@ -108,11 +122,11 @@ function reanudarJuego() {
 function finJuego(titulo, valor, texto, opciones = {}) {
   pararJuego();
   const p = P(), clave = juego.tipo, ant = p.juegos[clave] || 0;
-  const mejora = !opciones.sinRecord && valor > ant;
+  const mejora = !opciones.sinRecord && !JUEGO_CURSO && valor > ant;
   if (mejora) p.juegos[clave] = valor;
   if (!p.dias.includes(hoy())) p.dias.push(hoy());
   guardar(); comprobarLogros(); marcarMejores();
-  medir("juego-terminado", { juego: clave, puntos: valor });
+  medir("juego-terminado", Object.assign({ juego: clave, puntos: valor }, JUEGO_CURSO ? { curso: JUEGO_CURSO.nivel.id } : {}));
   prepararJuego({ titulo: mejora && ant ? "Nuevo récord" : titulo, texto });
   $("jEmpezar").focus({ preventScroll: true }); // el foco no se pierde al terminar la partida
   anunciar(`${$("jTapa").querySelector("h2").textContent}. ${$("jTapa").querySelector(".j-res")?.textContent || ""}`);
@@ -120,7 +134,7 @@ function finJuego(titulo, valor, texto, opciones = {}) {
 function marcaMal(el) { el.classList.remove("mal"); void el.offsetWidth; el.classList.add("mal"); setTimeout(() => el.classList.remove("mal"), 220); }
 
 /* ---------- Lluvia de palabras ---------- */
-const PAL_JUEGO = PALABRAS.filter(w => w.length >= 3 && w.length <= 9);
+const PAL_JUEGO = (JUEGO_CURSO ? palabrasCon(JUEGO_CURSO.letras.join("")) : PALABRAS).filter(w => w.length >= 3 && w.length <= 9);
 JUEGOS.lluvia = {
   t: "Lluvia de palabras",
   d: "Las palabras caen desde arriba. Escríbelas antes de que toquen el suelo. Si no consigues escribir tres a tiempo, la partida termina. Cada 8 palabras aumenta el nivel.",
@@ -129,7 +143,7 @@ JUEGOS.lluvia = {
   empezar() { Object.assign(juego, { caen: [], vidas: 3, nivel: 1, espera: 99 }); },
   paso(dt) {
     const campo = $("jCampo"), H = campo.clientHeight;
-    const vel = 26 + juego.nivel * 9, cada = Math.max(0.65, 2.3 - juego.nivel * 0.17);
+    const lento = JUEGO_CURSO ? JUEGO_CURSO.ritmo : 1, vel = (26 + juego.nivel * 9) * lento, cada = Math.max(0.65, 2.3 - juego.nivel * 0.17) / lento;
     juego.espera += dt;
     if (juego.espera > cada || !juego.caen.length) {
       juego.espera = 0;
@@ -208,7 +222,8 @@ JUEGOS.teclas = {
   }
 };
 function nuevaLetra() {
-  let l; do { l = azar([...LETRAS_JUEGO]); } while (l === juego.letra);
+  // En el curso, la mitad de las veces sale una tecla de las últimas aprendidas
+  let l; do { l = azar(!JUEGO_CURSO ? [...LETRAS_JUEGO] : Math.random() < .5 ? JUEGO_CURSO.propias : JUEGO_CURSO.letras); } while (l === juego.letra);
   juego.letra = l;
   $("jCampo").innerHTML = `<div class="letra-grande">${l.toUpperCase()}</div><p class="letra-dedo">${esc(DEDOS[DEDO_DE[l]].nombre)}</p>`;
 }

@@ -10,7 +10,7 @@ const CL = { clases: null, panel: null, cuando: 0, form: null, abiertas: new Set
 const ERR_CL = {
   sesion: "Tu sesión ha caducado. Vuelve a iniciar sesión.", clase: "No se ha encontrado la clase.", condiciones: "Para crear la clase tienes que aceptar las condiciones.",
   nombre: "Revisa el nombre: no puede estar vacío, ser demasiado largo ni contener una arroba.", repetido: "Ya hay un alumno con ese nombre en la clase.", probar: "No se ha podido entrar como alumno. Inténtalo de nuevo.",
-  titulo: "Escribe un título de hasta 80 caracteres.", refs: "Elige al menos un nivel, una unidad o una prueba (máximo 80).", limite: "Has llegado al máximo permitido."
+  titulo: "Escribe un título de hasta 80 caracteres.", refs: "Elige al menos un nivel, una unidad, una prueba o un texto tuyo (máximo 80).", texto: "El texto tiene que tener entre 20 y 2.000 caracteres.", limite: "Has llegado al máximo permitido."
 };
 async function rpcProfe(fn, args) {
   await esperarSesion();
@@ -84,6 +84,7 @@ function pintarClase(vista, al) {
 }
 
 /* La tarea de la guía /guia-profesores, lista para revisar y poner. Si se cambia aquí, cambiar la guía. */
+const MAX_TEXTO_TAREA = 2000;
 const PRIMERA_SESION = { titulo: "Primera sesión: coloca los dedos", nota: "Haz primero la lección y después los niveles, en orden. Usa el dedo que se indica en cada tecla, sin mirar el teclado y sin prisa.", refs: ["base", "1-1", "1-2", "1-3"] };
 /* Tareas: lista con el recuento y, al abrir una, quién la ha hecho */
 function vistaTareas() {
@@ -99,6 +100,7 @@ function vistaTareas() {
         <span class="cl-cuenta"><b>${n} de ${c.alumnos.length}</b> la han hecho<span class="barra"><i style="width:${c.alumnos.length ? n / c.alumnos.length * 100 : 0}%"></i></span></span></summary>
         ${t.nota ? `<p class="tarea-nota">${esc(t.nota)}</p>` : ""}
         ${t.refs.length > 1 ? `<ul class="cl-refs">${t.refs.map(r => `<li>${esc(nombreRef(r))} <small>· ${c.alumnos.filter(a => estadoDe(t, a).items.find(i => i.ref === r).ok).length} de ${c.alumnos.length}</small></li>`).join("")}</ul>` : ""}
+        ${t.texto ? `<details class="cl-refs"><summary>Ver tu texto</summary><p>${esc(t.texto)}</p></details>` : ""}
         <table class="stack"><thead><tr><th>Alumno</th><th>Estado</th><th>Terminada</th><th class="n">Hecho</th></tr></thead><tbody>${E.map(([a, e]) => `<tr>
           <td><a href="#${c.id}/alumno/${a.id}">${esc(a.nombre)}</a></td>
           <td><span class="estado ${e.hecha ? "ok" : e.n ? "medio" : ""}">${e.hecha ? "Hecha" : e.n ? "Empezada" : "Sin hacer"}</span>${e.tarde ? ` <b class="tarde">fuera de plazo</b>` : ""}</td>
@@ -117,6 +119,8 @@ function formTarea(t) {
       ${MUNDOS.map(m => { const n = m.niveles.filter(l => R.has(l.id)).length; return `<details class="cl-unidad"${n || R.has(String(m.id)) ? " open" : ""}><summary>Unidad ${m.id}: ${esc(m.t)}</summary>
         ${casilla(m.id, `<b>Toda la unidad</b> (${m.niveles.length} niveles)`, "cl-toda")}${m.niveles.map(l => casilla(l.id, `${l.jefe ? "Examen" : `Nivel ${l.s}`}: ${esc(l.t)} <small>· unos ${minutosNivel(l)} min</small>`)).join("")}</details>`; }).join("")}</fieldset>
     <fieldset><legend>Pruebas de velocidad</legend><p class="nota">Cuentan las que se hagan después de poner la tarea, con un 85 % de precisión como mínimo.</p>${Object.entries(PRUEBA_REF).map(([k, v]) => casilla(k, v[0])).join("")}</fieldset>
+    <fieldset><legend>Un texto tuyo</legend><p class="nota">Un dictado, vocabulario o un párrafo del tema que estéis dando. Lo escriben entero, con un 85 % de precisión como mínimo. No pongas datos de personas.</p>
+      <div class="form-cuenta"><label>Texto (opcional, hasta 2.000 caracteres)<textarea name="texto" maxlength="${MAX_TEXTO_TAREA}" rows="5">${esc(t.texto || "")}</textarea></label></div></fieldset>
     <p class="cuenta-msg error" role="alert" hidden></p>
     <div class="res-btns"><button class="btn" type="submit">${t.id ? "Guardar cambios" : "Poner la tarea"}</button><button class="btn ghost" type="button" data-cl="cancelar-tarea">Cancelar</button></div></form>`;
 }
@@ -149,7 +153,7 @@ function vistaAlumnos() {
 /* Actividad: qué se ha hecho y quién lo ha hecho */
 function filaActividad(t, a) {
   const d = num(t.d), curso = t.tipo === "curso", l = curso ? nivelPorId(t.id) : null;
-  const que = curso ? `${t.ok === true ? "Superó" : "Intentó"} ${l ? esc(nombreRef(l.id)) : "un nivel"}${t.libre ? " (práctica libre)" : ""}` : t.tipo === "propio" ? "Prueba con un texto propio" : t.tipo === "practica" ? `Prueba de ${esc(NOMBRE_MODO[t.modo] || "práctica")}` : "Ejercicio";
+  const que = curso ? `${t.ok === true ? "Superó" : "Intentó"} ${l ? esc(nombreRef(l.id)) : "un nivel"}${t.libre ? " (práctica libre)" : ""}` : t.tipo === "propio" ? String(t.txt).startsWith("p_t_") ? "Escribió el texto de una tarea" : "Prueba con un texto propio" : t.tipo === "practica" ? `Prueba de ${esc(NOMBRE_MODO[t.modo] || "práctica")}` : "Ejercicio";
   return `<tr><td>${haceDia(d)}${hoy(new Date(d)) === hoy() ? "" : " " + new Date(d).toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" })}</td>${a ? `<td><a href="#${CL.panel.id}/alumno/${a.id}">${esc(a.nombre)}</a></td>` : ""}<td>${que}</td><td class="n" data-l="ppm">${num(t.ppm)}</td><td class="n" data-l="Precisión">${num(t.acc)} %</td></tr>`;
 }
 const tablaActividad = (filas, conAlumno) => `<table class="stack cl-act"><thead><tr><th>Cuándo</th>${conAlumno ? "<th>Alumno</th>" : ""}<th>Qué ha hecho</th><th class="n">Ppm</th><th class="n">Precisión</th></tr></thead><tbody>${filas.join("")}</tbody></table>`;
@@ -263,11 +267,12 @@ $("clasesBody").addEventListener("submit", async e => {
     }
     if (q === "tarea") {
       const refs = [...f.querySelectorAll("input[name=ref]:checked")].map(i => i.value), m = f.querySelector(".cuenta-msg");
+      const texto = limpiarTexto(f.texto.value); if (texto) refs.push(TEXTO_REF); // el texto, sin comillas tipográficas ni rayas que no están en el teclado
       const titulo = f.titulo.value.trim() || (refs.length === 1 ? nombreRef(refs[0]).slice(0, 80) : "");
-      const mal = !refs.length ? ERR_CL.refs : !titulo ? ERR_CL.titulo : "";
+      const mal = !refs.length ? ERR_CL.refs : texto && texto.length < 20 ? ERR_CL.texto : !titulo ? ERR_CL.titulo : "";
       m.textContent = mal; m.hidden = !mal; if (mal) return;
       const nueva = !CL.form.id;
-      await rpcProfe("cl_tarea", { p_clase: CL.panel.id, p_tarea: CL.form.id || null, p_titulo: titulo, p_nota: f.nota.value, p_refs: refs, p_limite: f.limite.value || null });
+      await rpcProfe("cl_tarea", { p_clase: CL.panel.id, p_tarea: CL.form.id || null, p_titulo: titulo, p_nota: f.nota.value, p_refs: refs, p_limite: f.limite.value || null, p_texto: texto });
       if (nueva) medir("tarea-creada", { ejercicios: refs.length });
       CL.form = null; await recargar(); aviso(nueva ? "Tarea puesta. Ya les aparece a los alumnos." : "Cambios guardados.");
     }

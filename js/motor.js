@@ -66,7 +66,7 @@ const AVISO_OTRA = TACTIL ? "Pulsa Reiniciar para comenzar otra" : `Pulsa Esc o 
 
 /* ---------- Clase principal ---------- */
 class Escritura {
-  /* op: { cont, teclado, dedo, modo:"texto"|"tiempo", dur, texto, generar(), onFin(res), onCambio(st), onTecla(esperado, ok),
+  /* op: { cont, teclado, dedo, manos (dibujarlas sobre el teclado, ver manos.js), modo:"texto"|"tiempo", dur, texto, generar(), onFin(res), onCambio(st), onTecla(esperado, ok),
          controles (botones Pausar, Detener y Reiniciar), onParar(res), alReiniciar() (si no está, se repite el mismo texto) } */
   constructor(op) {
     this.op = op;
@@ -237,10 +237,11 @@ class Escritura {
   iluminar() {
     const kb = this.op.teclado; if (!kb) return;
     kb.querySelectorAll(".k.next").forEach(e => e.classList.remove("next"));
-    if (this.fin) { if (this.op.dedo) this.op.dedo.textContent = ""; return; }
+    if (this.fin) { if (this.op.dedo) this.op.dedo.textContent = ""; if (this.op.manos) pintarManos(kb); return; }
     const ch = this.siguienteCaracter();
     const ks = ch === "⌫" ? ["bk"] : teclasPara(ch);
     ks.forEach(k => kb.querySelector(`.k[data-k="${CSS.escape(k)}"]`)?.classList.add("next"));
+    if (this.op.manos) pintarManos(kb, ks);
     if (this.op.dedo) {
       const principal = ks.find(k => !["shl", "shr", "altgr"].includes(k)) || ks[0];
       const d = DEDOS[DEDO_DE[principal]];

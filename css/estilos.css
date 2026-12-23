@@ -1002,7 +1002,7 @@ body.en-clase #nav [data-v=reto],body.en-clase .reto-mini,body.en-clase .nl-caja
 #lbEntrada:empty{min-height:110px}#lbEntrada+.nivel-aviso{margin-top:0;margin-bottom:24px}
 .aviso-teclado{margin:0 0 16px}.intro .aviso-teclado{margin:12px 0 0}
 /* Al terminar, el teclado y las opciones sobran: el resultado queda justo debajo del texto */
-#v-practica:has(#pRes:not([hidden])) :is(#pKb,.p-opciones),#lecZona:has(#lecRes:not([hidden])) :is(#lecKb,#lecDedo){display:none}
+#v-practica:has(#pRes:not([hidden])) :is(#pKb,.p-opciones),#lecZona:has(#lecRes:not([hidden])) :is(#lecKb,.dedo-fila){display:none}
 .resultado{scroll-margin:84px 0 16px}
 /* Avisos arriba: abajo tapaban los botones del resultado */
 .toast{top:78px;right:20px;bottom:auto;left:auto;transform:translateY(-16px)}.toast.on{transform:none}
@@ -1062,3 +1062,27 @@ body:not([data-preset],[data-reto]) #v-practica.en-texto .lead{display:none}
 .lt li:has(.lt-no+.lt-no){grid-template-columns:minmax(0,1fr) auto}.lt li:has(.lt-no+.lt-no) .lt-t{grid-column:auto}.lt li:has(.lt-no+.lt-no) .lt-no{display:none}
 .p-paneles .card{padding:18px 16px}
 }
+
+/* ---------- Manos sobre el teclado del curso (manos.js) ----------
+   mix-blend-mode deja leer la letra de la tecla a través del dedo */
+.dedo-fila{display:flex;justify-content:space-between;align-items:baseline;gap:16px;min-height:1.6em}
+.dedo-fila .enlace{font-size:13px;color:var(--mute);white-space:nowrap}
+.dedo-fila .enlace[hidden]{display:none}
+.kb.con-manos{position:relative}
+.manos-kb{position:absolute;left:-1px;top:-1px;pointer-events:none;overflow:hidden;mix-blend-mode:multiply;-webkit-mask-image:linear-gradient(#000 80%,transparent);mask-image:linear-gradient(#000 80%,transparent)}
+.kb:not(.con-manos) .manos-kb{display:none}
+.manos-kb path{fill:none;stroke-linecap:round;transition:d .12s ease-out}
+.manos-borde path{stroke:var(--mano-borde)}.manos-borde rect{fill:var(--mano-borde);stroke:var(--mano-borde);stroke-width:2.5}
+.manos-piel path{stroke:var(--mano)}.manos-piel rect{fill:var(--mano)}
+.manos-borde path.on{stroke:light-dark(#b4574f,#e08a80)}.manos-piel path.on{stroke:light-dark(#f7dad5,#6b332d)}
+:root{--mano:light-dark(#efebe8,#1d1b1a);--mano-borde:light-dark(#b9b2ad,#6f6965)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .manos-kb{mix-blend-mode:screen}}
+:root[data-theme=dark] .manos-kb{mix-blend-mode:screen}
+@media(prefers-reduced-motion:reduce){.manos-kb path{transition:none}}
+@media(max-width:640px){#lecManos{display:none}}
+
+/* ---------- Juegos dentro del curso ---------- */
+.lec.juego{border-style:dashed}
+.lec.juego .num{color:var(--red)}
+.pausa-juego{margin:18px 0 0;padding-top:12px;border-top:1px solid var(--line)}
+.j-curso{margin:12px 0 0}
