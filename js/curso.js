@@ -609,7 +609,7 @@ function finEjercicio(l, d, maxF) {
   const p = P(), c = estado(l), r = $("lecRes");
   const okF = !d.limite, okP = d.ppm >= l.ppm, ok = okF && okP;
   c.intentos++;
-  registrar({ tipo: "curso", v: 3, id: l.id, ppm: d.ppm, acc: d.precision, seg: d.segundos });
+  registrar(Object.assign({ tipo: "curso", v: 3, id: l.id, ppm: d.ppm, acc: d.precision, seg: d.segundos, ok }, LIBRE ? { libre: true } : {}));
   const nums = `<div class="res-nums">
       <div class="stat"><b class="${okP ? "ok" : "ko"}">${d.ppm}</b><span>ppm${l.ppm ? ` (mín. ${l.ppm})` : ""}</span></div>
       <div class="stat"><b class="${okF ? "ok" : "ko"}">${d.fallos}</b><span>errores (máx. ${maxF})</span></div>

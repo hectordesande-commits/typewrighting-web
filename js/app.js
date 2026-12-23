@@ -77,6 +77,8 @@ const TITULOS = {
   reto: ["Ranking de mecanografía online · Typewrighting", "Compite en el ranking online de mecanografía en español: pruebas de 1, 3 y 5 minutos con un texto fijo cada una. Gratis, con cuenta opcional."],
   juegos: ["Juegos de mecanografía gratis online: juegos de escribir · Typewrighting", "6 juegos de escribir con el teclado, gratis y online, para niños y adultos: el tren de las letras, carreras, lluvia de palabras y más. Sin registro."],
   estadisticas: ["Tus estadísticas · Typewrighting", "Tu progreso, récords, logros y mapa de errores."],
+  clases: ["Mis clases · Typewrighting", "Panel del profesor: clases, alumnos, tareas y resultados."],
+  clase: ["Mi clase · Typewrighting", "Entra en tu clase de mecanografía con el código que te ha dado tu profesor."],
   "aviso-legal": ["Aviso legal · Typewrighting", "Datos del titular y condiciones de uso de Typewrighting."],
   privacidad: ["Política de privacidad · Typewrighting", "Cómo trata Typewrighting tus datos: sin cuenta, tu progreso se queda en tu navegador; con cuenta, se guarda en la nube."],
   cookies: ["Política de cookies · Typewrighting", "Qué cookies y almacenamiento usa Typewrighting y cómo gestionarlos."]
@@ -85,7 +87,7 @@ const TITULOS = {
    con # (#practica, #nivel-2-3...) siguen funcionando y se convierten en la dirección nueva. */
 const PAGINAS = { inicio: "/", curso: "/curso-mecanografia", practica: "/test-de-mecanografia", reto: "/ranking-de-mecanografia",
   juegos: "/juegos-de-mecanografia", estadisticas: "/estadisticas", "aviso-legal": "/aviso-legal", privacidad: "/privacidad",
-  cookies: "/cookies", leccion: "/curso-mecanografia" };
+  cookies: "/cookies", clases: "/mis-clases", clase: "/clase", leccion: "/curso-mecanografia" };
 const rutaLimpia = () => location.pathname.replace(/\/index\.html$/, "/").replace(/\.html$/, "").replace(/(.)\/+$/, "$1");
 // null si la página no está en su dirección habitual (por ejemplo, en una vista previa)
 const vistaDeRuta = () => Object.keys(PAGINAS).find(k => k !== "leccion" && PAGINAS[k] === rutaLimpia()) || null;
@@ -112,7 +114,7 @@ function ir() {
   }
   // Dirección limpia: /#practica pasa a /test-de-mecanografia (sin recargar)
   if (enSitio) {
-    const destino = PAGINAS[v] + location.search + (v === "leccion" ? location.hash : "");
+    const destino = PAGINAS[v] + location.search + (v === "leccion" || v === "clases" ? location.hash : "");
     if (location.pathname + location.search + location.hash !== destino) history.replaceState(null, "", destino);
   }
   rutaPintada = location.pathname + location.hash;
@@ -130,6 +132,7 @@ function ir() {
     document.querySelector('meta[name="description"]').setAttribute("content", desc);
   }
   RUTAS[v](arg);
+  if (typeof pintarMenu === "function") pintarMenu();
   window.scrollTo(0, 0);
 }
 const alNavegar = () => { if (location.pathname + location.hash !== rutaPintada) ir(); };
@@ -465,8 +468,8 @@ OPC_TIEMPO.forEach(o => NOMBRE_MODO["t" + o.v] = o.l);
 OPC_PALABRAS.forEach(o => NOMBRE_MODO["w" + o.v] = o.l + " palabras");
 RUTAS.estadisticas = () => {
   const p = P();
-  $("eTitulo").textContent = BD.cuenta ? `Estadísticas de ${p.nombre}` : "Tus estadísticas";
-  $("eLead").innerHTML = BD.cuenta ? "Tu progreso, récords y logros, guardados en tu cuenta."
+  $("eTitulo").textContent = BD.cuenta && !BD.clase ? `Estadísticas de ${p.nombre}` : "Tus estadísticas";
+  $("eLead").innerHTML = BD.clase ? `Tu progreso se guarda en tu clase, ${esc(BD.clase.clase)}.` : BD.cuenta ? "Tu progreso, récords y logros, guardados en tu cuenta."
     : NUBE_ACTIVA ? `Tu progreso se guarda solo en este navegador. <button class="enlace" data-a="crear-cuenta">Crea una cuenta gratuita</button> para no perderlo y tenerlo en cualquier dispositivo.`
     : "Tu progreso se guarda en este navegador. No hace falta registrarse.";
   const prac = p.tests.filter(t => t.tipo === "practica");

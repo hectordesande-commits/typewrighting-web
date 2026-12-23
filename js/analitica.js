@@ -10,6 +10,7 @@
    ========================================================= */
 (function () {
   if (!CONFIG.umamiId || location.hostname !== "www.typewrighting.es") return;
+  try { if ((JSON.parse(localStorage.getItem("tecleo-datos-v2")) || {}).clase) return; } catch (e) {} // alumnos de una clase: sin estadísticas de visitas
   const s = document.createElement("script");
   s.defer = true;
   s.src = CONFIG.umamiSrc;
@@ -31,7 +32,7 @@ function medirInicio(evento, clave, datos) {
    (bloqueadores de anuncios, sin conexión…). Si el script aún no ha cargado,
    lo reintenta unos segundos. */
 function medir(evento, datos, intento = 0) {
-  if (!CONFIG.umamiId) return;
+  if (!CONFIG.umamiId || typeof BD !== "undefined" && BD.clase) return;
   try {
     if (window.umami && typeof umami.track === "function") umami.track(evento, datos);
     else if (intento < 10) setTimeout(() => medir(evento, datos, intento + 1), 1000);

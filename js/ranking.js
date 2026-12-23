@@ -17,7 +17,7 @@ const TEXTOS_RANKING = { 60: "ceramica", 180: "voluntario", 300: "panaderia" };
 const RK_PREC_MIN = 90, RK_PPM_MAX = 200;
 const RK_ACTIVO = !!(typeof CONFIG !== "undefined" && CONFIG.supabaseUrl && CONFIG.supabaseKey);
 const textoRanking = seg => TEXTOS.find(t => t.id === TEXTOS_RANKING[seg]);
-const esTextoRanking = (seg, id) => TEXTOS_RANKING[seg] === id;
+const esTextoRanking = (seg, id) => !BD.clase && TEXTOS_RANKING[seg] === id;
 const nombreDur = seg => seg === 60 ? "1 minuto" : `${seg / 60} minutos`;
 
 /* ---------- Alias (misma comprobación que rk_alias_motivo() en el servidor, que es la que manda) ---------- */
@@ -42,7 +42,7 @@ function motivoAlias(a) {
 
 /* ---------- Servidor ---------- */
 const rk = { token: null, tiempos: [], texto: null, seg: 0, tipo: null, alias: undefined };
-const conSesion = () => typeof sesion !== "undefined" && !!sesion;
+const conSesion = () => !BD.clase && typeof sesion !== "undefined" && !!sesion;
 const conCuenta = () => typeof BD !== "undefined" && !!BD.cuenta;
 /* Sin cuenta no se guarda nada en el servidor: el jugador es siempre el de la cuenta (auth.uid()).
    El parámetro p_clave del servidor (jugadores sin cuenta) ya no se usa: se manda null. */
@@ -88,7 +88,7 @@ if (RK_ACTIVO) esperarSesion().then(sincronizarAliasRk);
 
 /* ---------- En la práctica: se llama desde app.js ---------- */
 /* Preparar una prueba: solo cuenta si es por tiempo con el texto del ranking de esa duración */
-const fueraRk = () => typeof prefs === "function" && !!prefs().rkFuera; // «Salir del ranking» en Ajustes: no se envía nada
+const fueraRk = () => !!BD.clase || typeof prefs === "function" && !!prefs().rkFuera; // «Salir del ranking» en Ajustes: no se envía nada
 function rkPreparar(seg, texto) {
   rk.token = null; rk.tiempos = [];
   rk.seg = seg; rk.texto = texto && esTextoRanking(seg, texto.id) && !fueraRk() ? texto : null;

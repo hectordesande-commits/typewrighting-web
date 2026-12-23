@@ -20,7 +20,7 @@ const Almacen = {
   },
   perfilVacio(nombre, email) {
     return { nombre, email: email || "", creado: Date.now(), invitado: !email && nombre === "Invitado",
-      curso: {}, desbloq: 1, curso2: {}, desbloq2: 0, curso3: {}, desbloq3: 0, nivelHecho: false, tests: [], teclas: {}, records: {}, tiempo: 0, dias: [],
+      curso: {}, desbloq: 1, curso2: {}, desbloq2: 0, curso3: {}, desbloq3: 0, nivelHecho: false, tests: [], teclas: {}, tareasHechas: {}, records: {}, tiempo: 0, dias: [],
       logros: {}, retos: {}, juegos: {}, textos: [], premium: false, clase: "", prefs: {}, reinicio: 0 };
   }
 };

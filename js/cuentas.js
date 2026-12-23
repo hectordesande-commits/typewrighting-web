@@ -18,7 +18,7 @@ let syncEstado = "ok", syncUltima = 0, syncEnCurso = false, syncOtraVez = false,
 /* ---------- Perfiles locales ---------- */
 const idCuenta = uid => "u_" + uid;
 function idInvitado() {
-  let id = Object.keys(BD.perfiles).find(k => !k.startsWith("u_"));
+  let id = Object.keys(BD.perfiles).find(k => !/^[uc]_/.test(k));
   if (!id) { id = Date.now().toString(36) + Math.random().toString(36).slice(2, 5); BD.perfiles[id] = Almacen.perfilVacio("Invitado"); }
   return id;
 }
@@ -78,6 +78,11 @@ function fusionar(a, b, sumar) {
   r.desbloq = Math.max(a.desbloq || 1, b.desbloq || 1);
   r.desbloq2 = Math.max(a.desbloq2 || 0, b.desbloq2 || 0);
   r.desbloq3 = Math.max(a.desbloq3 || 0, b.desbloq3 || 0);
+  r.tareasHechas = {}; // tareas de clase (clase-alumno.js): se unen las de los dos lados
+  for (const o of [b.tareasHechas || {}, a.tareasHechas || {}]) for (const k in o) {
+    const R = r.tareasHechas[k] = r.tareasHechas[k] || {};
+    for (const ref in o[k]) if (!R[ref] || o[k][ref][1] > R[ref][1]) R[ref] = o[k][ref];
+  }
   delete r.migrado2; // la mezcla puede traer avance antiguo de otro dispositivo: se vuelve a migrar
   r.nivelHecho = !!(a.nivelHecho || b.nivelHecho);
   r.teclas = {};
@@ -162,10 +167,16 @@ async function entrar(user) {
   const migrar = tieneProgreso(BD.perfiles[inv]);
   if (migrar) BD.cuenta.migrar = inv;
   const texto = migrar ? resumenProgreso(BD.perfiles[inv]) : "";
-  BD.activo = id; Almacen.guardar(BD);
+  if (!BD.clase) BD.activo = id;
+  Almacen.guardar(BD);
   if (!$("cuentaBody").querySelector("form[data-c=nueva]")) $("mCuenta").hidden = true; // no cerrar si está eligiendo contraseña nueva
   await sincronizar();
   aviso(`<span>✓</span><span><b>Has iniciado sesión como ${esc(user.email || nombre)}</b><br>${texto ? `Tu progreso (${esc(texto)}) se ha guardado en tu cuenta.` : "Tu progreso se guarda en tu cuenta."}</span>`);
+  let pidio = false; try { pidio = sessionStorage.getItem("tw-rol") === "profesor"; sessionStorage.removeItem("tw-rol"); } catch (e) {}
+  if ((pidio || (user.user_metadata || {}).rol === "profesor") && BD.cuenta) {
+    const primera = !esProfesor(); marcarProfesor();
+    if ((pidio || primera) && vistaActual !== "clases") { location.href = "/mis-clases"; return; }
+  }
   aplicarPrefs(); refrescarVista();
 }
 /* Repinta la sección actual sin cortar un ejercicio en marcha */
@@ -213,6 +224,7 @@ async function sincronizar() {
 function programarSync(ms) { clearTimeout(syncT); syncT = setTimeout(sincronizar, ms); }
 /* Se llama desde guardar() (app.js) cada vez que cambia algo */
 function alGuardar() {
+  if (BD.clase) { alGuardarClase(); return; } // alumno de una clase: se guarda en la clase
   cambios++;
   if (!BD.cuenta || !NUBE_ACTIVA) return;
   if (!BD.cuenta.pendiente) { BD.cuenta.pendiente = true; Almacen.guardar(BD); }
@@ -258,7 +270,10 @@ async function accionCuenta(tipo, f) {
   if ((tipo === "crear" || tipo === "nueva") && pass.length < 8) { mensajeCuenta("La contraseña debe tener al menos 8 caracteres.", true); return; }
   /* Ranking: casilla y alias del alta (se guardan en los datos del usuario; ranking.js los aplica al iniciar sesión) */
   const rkAcepto = !!(f.rkAcepto && f.rkAcepto.checked), rkAlias = f.rkAlias ? f.rkAlias.value.trim().replace(/\s+/g, " ") : "";
+  const rolProf = rolCuenta === "profesor";
+  if (tipo === "entrar" || tipo === "crear") try { rolProf ? sessionStorage.setItem("tw-rol", "profesor") : sessionStorage.removeItem("tw-rol"); } catch (e) {}
   const datosAlta = f.rkAlias ? { rk_acepto: rkAcepto, rk_alias: rkAcepto ? rkAlias : null } : {};
+  if (rolProf) datosAlta.rol = "profesor";
   if (f.nlAcepto && f.nlAcepto.checked) datosAlta.newsletter = true; // la base de datos la da de alta al confirmar el correo (supabase-newsletter.sql)
   if (tipo === "crear" && rkAcepto && typeof motivoAlias === "function" && motivoAlias(rkAlias)) { mensajeCuenta(motivoAlias(rkAlias), true); return; }
   if (boton) { boton.disabled = true; boton.dataset.txt = boton.textContent; boton.textContent = "Espera, por favor…"; }
@@ -278,7 +293,8 @@ async function accionCuenta(tipo, f) {
   if (boton && boton.isConnected) { boton.disabled = false; boton.textContent = boton.dataset.txt; }
 }
 async function entrarGoogle() {
-  sessionStorage.setItem("tw-volver", location.pathname + location.hash);
+  sessionStorage.setItem("tw-volver", rolCuenta === "profesor" ? "/mis-clases" : location.pathname + location.hash);
+  if (rolCuenta === "profesor") sessionStorage.setItem("tw-rol", "profesor"); else sessionStorage.removeItem("tw-rol");
   if (typeof medir === "function") medir("google-pulsado");
   await conLib(async () => {
     const { error } = await sb.auth.signInWithOAuth({ provider: "google", options: { redirectTo: URL_BASE } });
@@ -287,7 +303,7 @@ async function entrarGoogle() {
 }
 function salirLocal() {
   if (BD.cuenta) delete BD.perfiles[idCuenta(BD.cuenta.uid)];
-  BD.cuenta = null; sesion = null; BD.activo = idInvitado();
+  BD.cuenta = null; sesion = null; if (!BD.clase) BD.activo = idInvitado();
   Almacen.guardar(BD); aplicarPrefs(); pintarUsuario(); $("mAjustes").hidden = true; ir();
   if (typeof pintarCajasNl === "function") { nlEstadoCache = undefined; pintarCajasNl(); }
 }
@@ -301,7 +317,7 @@ async function cerrarSesion() {
   });
 }
 function borrarCuenta() {
-  confirmar("Se borrarán tu cuenta y todo tu progreso guardado en la nube. No se puede deshacer. ¿Borrar la cuenta?", async () => {
+  confirmar("Se borrarán tu cuenta, todo tu progreso guardado en la nube y, si eres profesor, tus clases con los datos de tus alumnos. No se puede deshacer. ¿Borrar la cuenta?", async () => {
     await conLib(async () => {
       const { error } = await sb.rpc("borrar_mi_cuenta");
       if (error) { aviso(textoError(error)); return; }
@@ -319,8 +335,11 @@ function descargarDatos() {
 }
 
 /* ---------- Ventana de cuenta (entrar, crear, contraseña) ---------- */
-function abrirCuenta(vista, origen) {
+/* Tres formas de entrar: para uno mismo (""), como profesor o como alumno de una clase (con código, sin cuenta) */
+let rolCuenta = "";
+function abrirCuenta(vista, origen, rol) {
   if (!NUBE_ACTIVA) return;
+  rolCuenta = rol || "";
   if ((vista || "crear") === "crear" && typeof medir === "function") medir("cuenta-abierta", { origen: origen || "otro" });
   $("mAjustes").hidden = true;
   pintarCuenta(vista || "crear"); $("mCuenta").hidden = false;
@@ -333,19 +352,25 @@ function pintarCuenta(vista, email) {
   const google = CONFIG.google ? `<button type="button" class="btn ghost btn-google" data-c="google"><svg viewBox="0 0 48 48" width="18" height="18" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2c-2 1.5-4.5 2.4-7.2 2.4-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>Continuar con Google</button><div class="separador"><span>o con tu email</span></div>` : "";
   const campoEmail = `<label>Correo electrónico<input name="email" type="email" required autocomplete="email" value="${esc(email || "")}"></label>`;
   const msg = `<p class="cuenta-msg" id="cuentaMsg" hidden></p>`;
+  const prof = rolCuenta === "profesor";
+  const roles = `<div class="seg roles" role="group" aria-label="Cómo quieres entrar">${[["", "Para mí"], ["profesor", "Soy profesor"], ["alumno", "Soy alumno"]].map(([v, t]) => `<button type="button" data-rol="${v}" class="${v === rolCuenta ? "on" : ""}" aria-pressed="${v === rolCuenta}">${t}</button>`).join("")}</div>`;
+  if (rolCuenta === "alumno" && (vista === "crear" || vista === "entrar")) {
+    b.innerHTML = roles + `<h2>Entra en tu clase</h2><p class="nota">Con el código que te ha dado tu profesor. No necesitas correo ni contraseña.</p>${formCodigo("mCod")}`;
+    return;
+  }
   const vistas = {
-    crear: `<h2>Guarda tu progreso</h2>
-      <ul class="cuenta-ventajas"><li>${tieneProgreso(inv) ? `Lo que llevas hecho (${esc(resumenProgreso(inv))}) se pasa a la cuenta` : "Tus estadísticas, récords y niveles del curso, a salvo"}</li><li>Continúa en cualquier ordenador, tableta o móvil</li><li>Gratis y sin publicidad por correo</li></ul>
+    crear: `${roles}<h2>${prof ? "Crea tu cuenta de profesor" : "Guarda tu progreso"}</h2>
+      ${prof ? `<ul class="cuenta-ventajas"><li>Crea varias clases y añade a tus alumnos sin pedirles el correo</li><li>Ponles niveles del curso y pruebas como tarea</li><li>Mira quién la ha hecho, cuándo y con qué resultado</li></ul>` : ""}<ul class="cuenta-ventajas"${prof ? " hidden" : ""}><li>${tieneProgreso(inv) ? `Lo que llevas hecho (${esc(resumenProgreso(inv))}) se pasa a la cuenta` : "Tus estadísticas, récords y niveles del curso, a salvo"}</li><li>Continúa en cualquier ordenador, tableta o móvil</li><li>Gratis y sin publicidad por correo</li></ul>
       ${google}<form class="form-cuenta" data-c="crear">${campoEmail}
       <label>Contraseña<input name="pass" type="password" required minlength="8" autocomplete="new-password" placeholder="Mínimo 8 caracteres"></label>
-      ${typeof aliasSugerido === "function" ? `<div class="rk-alta"><label class="comp-acepto"><input type="checkbox" name="rkAcepto"> Quiero aparecer en el ranking online (tengo 14 años o más)</label>
+      ${!prof && typeof aliasSugerido === "function" ? `<div class="rk-alta"><label class="comp-acepto"><input type="checkbox" name="rkAcepto"> Quiero aparecer en el ranking online (tengo 14 años o más)</label>
       <div class="rk-alias-fila" hidden><input name="rkAlias" maxlength="20" autocomplete="off" spellcheck="false" aria-label="Alias para el ranking" value="${esc(aliasSugerido())}">
       <span class="letra-pequena">Este es tu alias. Tus resultados válidos en las pruebas de ranking se publicarán con él. Puedes cambiarlo o salir en Ajustes.</span></div></div>` : ""}
       <label class="comp-acepto nl-alta"><input type="checkbox" name="nlAcepto"> Quiero recibir la newsletter (un correo al mes como máximo; puedo darme de baja cuando quiera)</label>${msg}
       <button class="btn" type="submit">Crear cuenta</button></form>
       <p class="letra-pequena">Al crear la cuenta aceptas el <a href="#aviso-legal" data-cerrar>aviso legal</a> y confirmas que has leído la <a href="#privacidad" data-cerrar>política de privacidad</a>. Si tienes menos de 14 años, necesitas permiso de tu madre, padre o tutor.</p>
       <p class="cambiar">¿Ya tienes cuenta? <button class="enlace" data-c="v-entrar">Iniciar sesión</button></p>`,
-    entrar: `<h2>Iniciar sesión</h2>
+    entrar: `${roles}<h2>${prof ? "Acceso para profesores" : "Iniciar sesión"}</h2>
       ${google}<form class="form-cuenta" data-c="entrar">${campoEmail}
       <label>Contraseña<input name="pass" type="password" required autocomplete="current-password"></label>${msg}
       <button class="btn" type="submit">Iniciar sesión</button></form>
@@ -378,6 +403,11 @@ $("cuentaBody").addEventListener("change", e => {
   if (e.target.checked && fila) fila.querySelector("input").focus();
 });
 $("cuentaBody").addEventListener("click", e => {
+  const rb = e.target.closest("[data-rol]");
+  if (rb) {
+    const f = $("cuentaBody").querySelector("form"), v = f && f.dataset.c === "crear" || rb.dataset.rol === "profesor" && !(f && f.dataset.c === "entrar") ? "crear" : "entrar";
+    rolCuenta = rb.dataset.rol; pintarCuenta(v); const i = $("cuentaBody").querySelector("input"); if (i) i.focus(); return;
+  }
   const b = e.target.closest("[data-c]"); if (!b || b.tagName === "FORM") return;
   const c = b.dataset.c;
   if (c === "google") entrarGoogle();
@@ -394,6 +424,12 @@ function pintarUsuario() {
   const b = $("userChip"); if (!b) return;
   if (!NUBE_ACTIVA) { b.hidden = true; return; }
   b.hidden = false;
+  if (typeof pintarMenu === "function") pintarMenu();
+  if (BD.clase) {
+    b.className = "user";
+    b.innerHTML = `<i>${esc(BD.clase.nombre[0].toUpperCase())}</i><span class="user-nombre">${esc(BD.clase.nombre)}</span>`;
+    b.title = `${BD.clase.nombre} · ${BD.clase.clase}`; b.setAttribute("aria-label", "Mi clase: " + b.title); return;
+  }
   if (BD.cuenta) {
     const est = BD.cuenta.caducada ? "error" : syncEstado;
     b.className = "user";
@@ -414,6 +450,7 @@ function haceCuanto(t) {
 }
 function pintarCuentaAjustes() {
   const el = $("ajCuenta");
+  if (BD.clase) { el.innerHTML = `<h3>Tu clase</h3><p class="nota">Has entrado como <b>${esc(BD.clase.nombre)}</b> en ${esc(BD.clase.clase)}. Tu progreso se guarda en la clase.</p><div class="aj-botones"><button class="btn ghost" data-cl="salir">Salir de la clase</button></div>`; return; }
   if (!NUBE_ACTIVA) { el.innerHTML = `<h3>Tu progreso</h3><p class="nota">Se guarda en este navegador. Si borras los datos de navegación, se pierde.</p><p><button class="enlace" data-ca="descargar">Descargar mis datos</button></p>`; return; }
   if (!BD.cuenta) {
     el.innerHTML = `<h3>Tu cuenta</h3><p class="nota">Ahora tu progreso solo está en este navegador. Con una cuenta gratis lo guardas en la nube y lo tienes en cualquier dispositivo.</p>
@@ -436,11 +473,11 @@ $("ajCuenta").addEventListener("click", e => {
   if (a === "descargar") descargarDatos();
   if (a === "contrasena") abrirCuenta("nueva");
 });
-$("userChip").addEventListener("click", () => { if (BD.cuenta) abrirAjustes(); else abrirCuenta($("userChip").dataset.vista || "entrar", "cabecera"); });
+$("userChip").addEventListener("click", () => { if (BD.clase) location.href = "/clase"; else if (BD.cuenta) abrirAjustes(); else abrirCuenta($("userChip").dataset.vista || "entrar", "cabecera"); });
 
 /* ---------- Franja "Guarda este resultado" bajo cada resultado (sin cuenta) ---------- */
 function franjaGuardar(que) {
-  if (!NUBE_ACTIVA || BD.cuenta) return "";
+  if (!NUBE_ACTIVA || BD.cuenta || BD.clase) return "";
   return `<div class="guardar-franja"><p><b>${que} solo está guardado en este navegador.</b> Crea una cuenta gratuita para no perderlo y seguir desde cualquier dispositivo.</p>
     <div class="guardar-btns">${CONFIG.google ? `<button type="button" class="btn peq" data-guardar="google">Guardar con Google</button>` : ""}<button type="button" class="btn ghost peq" data-guardar="email">${CONFIG.google ? "Con mi correo" : "Crear una cuenta gratuita"}</button></div></div>`;
 }
@@ -452,7 +489,7 @@ document.addEventListener("click", e => {
 
 /* ---------- Sugerir la cuenta cuando ya hay algo que perder ---------- */
 function sugerirCuenta() {
-  if (!NUBE_ACTIVA || BD.cuenta) return;
+  if (!NUBE_ACTIVA || BD.cuenta || BD.clase) return;
   const p = P(), n = nivelesHechos(p), t = p.tests.length;
   if (n < 1 && t < 3) return;
   const s = BD.sugerencia || { veces: 0, ult: 0 };
@@ -476,6 +513,7 @@ $("sugCuenta").addEventListener("click", e => {
 function iniciarCuentas() {
   pintarUsuario();
   if (!NUBE_ACTIVA) return;
+  if (BD.clase) refrescarClase();
   if (BD.cuenta) ponerEstado(BD.cuenta.pendiente ? (navigator.onLine ? "sync" : "offline") : "ok");
   if (BD.cuenta || vieneDeEnlace() || localStorage.getItem(CLAVE_SESION)) {
     cargarLib().catch(() => ponerEstado("offline"));
