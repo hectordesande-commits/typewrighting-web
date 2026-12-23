@@ -8,10 +8,10 @@ RewriteCond %{HTTP_HOST} !^www\. [NC]
 RewriteRule ^(.*)$ https://www.typewrighting.es/$1 [R=301,L]
 
 # 2. Archivos internos que no deben verse (devuelven "no encontrado")
-RewriteRule ^(versiones|_fuente)(/.*)?$ - [R=404,L]
+RewriteRule ^(versiones|_fuente|copia)(/.*)?$ - [R=404,L]
 RewriteRule (^|/)\.(git|github)(/.*)?$ - [R=404,L]
 RewriteRule ^(README\.md|[a-z0-9-]+\.zip)$ - [R=404,L]
-RewriteRule ^(PUBLICAR\.md|CUENTAS\.md|supabase\.sql|supabase-competicion\.sql|supabase-ranking\.sql|supabase-newsletter\.sql|supabase-clases\.sql|supabase-grupos\.sql|NEWSLETTER-PASOS\.md|netlify\.toml|typewrighting-subir\.zip)$ - [R=404,L]
+RewriteRule ^(PUBLICAR\.md|CUENTAS\.md|supabase\.sql|supabase-competicion\.sql|supabase-ranking\.sql|supabase-newsletter\.sql|supabase-clases\.sql|supabase-grupos\.sql|supabase-copia\.sql|NEWSLETTER-PASOS\.md|netlify\.toml|typewrighting-subir\.zip)$ - [R=404,L]
 
 # 2b. El antiguo reto diario y la competición semanal son ahora el ranking
 RewriteRule ^(reto-diario|competicion-de-mecanografia)(\.html)?/?$ /ranking-de-mecanografia [R=301,L]
