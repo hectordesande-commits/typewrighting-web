@@ -906,3 +906,9 @@ body.en-clase #nav [data-v=reto],body.en-clase .reto-mini,body.en-clase .nl-caja
   .papel b{font-size:16px}.papel small{color:#555}.papel code{font:600 22px var(--mono);letter-spacing:.06em}
 }
 .cl-numerar{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}.form-cuenta .cl-numerar label{display:flex;flex-direction:row;align-items:center;gap:8px;font-weight:400}.form-cuenta .cl-numerar input{width:76px}
+/* Final de una tarea (alumno) */
+.tarea-fin{display:flex;gap:16px;align-items:flex-start;background:var(--f-ci);border-radius:10px;padding:20px 22px;margin:0 0 22px;color:var(--ink)}
+.tarea-fin h2{margin:0 0 4px;font-size:24px}.tarea-fin p,.resultado .tarea-fin p{margin:0;color:var(--ink)}.tarea-fin .nota,.resultado .tarea-fin .nota{margin-top:8px}
+.tarea-fin-ok{flex:none;display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:var(--ink);color:var(--bg);font-size:22px}
+.tarea-va{border-top:1px solid var(--line);margin-top:16px;padding-top:14px}.resultado .tarea-va p{color:var(--ink)}.tarea-va .barra{display:block;margin:8px 0}
+#claseBody>.tarea-fin{margin-top:20px}

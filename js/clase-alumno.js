@@ -9,7 +9,7 @@
    ========================================================= */
 const idAlumno = id => "c_" + id;
 const enClase = () => !!BD.clase;
-let clReintento = null, clSync = null, clEnCurso = false, clOtra = false, clFallo = false;
+let clTerminadas = [], clReintento = null, clSync = null, clEnCurso = false, clOtra = false, clFallo = false;
 
 async function rpcCl(fn, args, tok) {
   const h = { "Content-Type": "application/json", apikey: CONFIG.supabaseKey };
@@ -133,7 +133,7 @@ async function salirClase() {
 function alGuardarClase() {
   const nuevas = revisarTareas(P());
   BD.clase.pendiente = true; Almacen.guardar(BD);
-  if (nuevas.length) setTimeout(() => aviso(`<span>✓</span><span><b>Tarea terminada</b><br>${esc(nuevas.map(t => t.titulo).join(", "))}</span>`), 600);
+  clTerminadas.push(...nuevas); // las enseña finTarea() en la pantalla de resultado
   clearTimeout(clSync); clSync = setTimeout(subirClase, 800);
   pintarMenu();
 }
@@ -154,7 +154,7 @@ async function subirClase() {
     clFallo = false;
   } catch (e) { console.warn("Clase:", e); if (BD.clase) BD.clase.pendiente = true; clFallo = true; reintentarClase(); }
   finally {
-    clEnCurso = false; Almacen.guardar(BD); pintarUsuario();
+    clEnCurso = false; Almacen.guardar(BD); pintarUsuario(); pintarGuardado();
     if (vistaActual === "clase") RUTAS.clase();
     if (clOtra) { clOtra = false; subirClase(); }
   }
@@ -205,6 +205,52 @@ function pintarMenu() {
   a.innerHTML = txt + (n ? ` <span class="nav-num"><span class="sr">, tareas pendientes: </span>${n}</span>` : "");
 }
 
+/* ---------- Pantalla final de un ejercicio: qué pasa con la tarea ----------
+   La usan finEjercicio (curso.js) y finPractica (app.js). ref = nivel o prueba que se acaba de hacer;
+   cuenta = si ha servido. Devuelve { arriba, abajo, btns }: si hay btns, sustituyen al botón principal. */
+const enTarea = (t, ref) => t.refs.includes(ref) || !PRUEBA_REF[ref] && t.refs.includes(String(ref).split("-")[0]);
+const porFecha = (a, b) => (a.limite || "9999").localeCompare(b.limite || "9999");
+const pendientesDe = p => (BD.clase.tareas || []).filter(t => !estadoTarea(t, p.tareasHechas, p.curso3).hecha).sort(porFecha);
+function siguienteDe(t, p) { // lo primero que falta de una tarea
+  const i = estadoTarea(t, p.tareasHechas, p.curso3).items.find(x => !x.ok), u = unidadRef(i.ref);
+  const l = u && u.niveles.find(x => !hechoCurso(p.curso3, x.id));
+  return { url: urlRef(i.ref, p), txt: nombreRef(l ? l.id : i.ref) };
+}
+function textoGuardado() {
+  if (!enClase()) return "";
+  return clFallo ? "Sin conexión con la clase. Se guardará cuando vuelva internet: no cierres el navegador ni salgas de la clase."
+    : BD.clase.pendiente || clEnCurso ? "Guardando en tu clase…" : "Guardado: tu profesor ya lo ve.";
+}
+function pintarGuardado() { document.querySelectorAll("[data-guardado]").forEach(x => { x.textContent = textoGuardado(); }); }
+const cajaHecha = (tit, txt) => `<div class="tarea-fin"><span class="tarea-fin-ok" aria-hidden="true">✓</span><div><h2>${tit}</h2><p>${txt}</p><p class="nota" data-guardado>${textoGuardado()}</p></div></div>`;
+const etiquetaTarea = ref => { const t = enClase() && pendientesDe(P()).find(x => enTarea(x, ref)); return t ? ` · Tarea: ${t.titulo}` : ""; };
+function finTarea(ref, cuenta) {
+  const nuevas = clTerminadas; clTerminadas = [];
+  if (!enClase() || !(BD.clase.tareas || []).length) return null;
+  const p = P(), pend = pendientesDe(p), intro = " <kbd>Intro</kbd>", mias = `<a class="btn ghost" href="/clase">Ver mis tareas</a>`;
+  if (nuevas.length) {
+    const nom = nuevas.map(t => `«${esc(t.titulo)}»`).join(" y ");
+    if (!pend.length) {
+      const act = nivelActual(p);
+      return { arriba: cajaHecha("Has terminado todas tus tareas", `Has completado ${nom} y no te queda nada pendiente. Si sigues practicando, ya es por tu cuenta: no es tarea.`), abajo: "",
+        btns: `<a class="btn" href="/clase">Volver a mi clase${intro}</a><a class="btn ghost" href="/curso-mecanografia${enlaceNivel(act, p)}">Seguir el curso por mi cuenta</a>` };
+    }
+    return { arriba: cajaHecha(nuevas.length > 1 ? "Tareas terminadas" : "Tarea terminada", `Has completado ${nom}. Te ${pend.length === 1 ? "queda 1 tarea" : `quedan ${pend.length} tareas`}.`), abajo: "",
+      btns: `<a class="btn" href="${siguienteDe(pend[0], p).url}">Empezar la siguiente: ${esc(pend[0].titulo)}${intro}</a>${mias}` };
+  }
+  const t = pend.find(x => enTarea(x, ref));
+  if (t) {
+    const e = estadoTarea(t, p.tareasHechas, p.curso3), s = siguienteDe(t, p), u = unidadRef(t.refs.find(r => r === String(ref).split("-")[0]) || "");
+    const av = u && !PRUEBA_REF[ref] ? ` Llevas ${u.niveles.filter(l => hechoCurso(p.curso3, l.id)).length} de ${u.niveles.length} niveles de la unidad ${u.id}.` : "";
+    const abajo = `<div class="tarea-va"><p><b>Tarea: ${esc(t.titulo)}</b> · ${e.n} de ${e.total} ${e.total === 1 ? "ejercicio hecho" : "ejercicios hechos"}.${av}</p><span class="barra"><i style="width:${e.n / e.total * 100}%"></i></span>
+      ${cuenta ? "" : `<p>${PRUEBA_REF[ref] ? "Esta prueba no cuenta para la tarea: hace falta un 85 % de precisión como mínimo, con tildes y sin pausas." : "Este nivel todavía no cuenta: tienes que superarlo."}</p>`}</div>`;
+    return { arriba: "", abajo, btns: cuenta ? `<a class="btn" href="${s.url}">Siguiente de la tarea: ${esc(s.txt)}${intro}</a>${mias}` : "" };
+  }
+  return { arriba: "", btns: "", abajo: pend.length
+    ? `<div class="tarea-va"><p><b>Este ejercicio no es de tus tareas pendientes.</b> Te ${pend.length === 1 ? "queda 1" : `quedan ${pend.length}`}: <a href="/clase">ver mis tareas</a>.</p></div>`
+    : `<div class="tarea-va"><p><b>No tienes tareas pendientes.</b> Esto lo haces por tu cuenta. <a href="/clase">Volver a mi clase</a></p></div>` };
+}
+
 /* ---------- Página del alumno (/clase) ---------- */
 function formCodigo(id) {
   return `<form class="form-cuenta form-codigo" data-codigo novalidate><label for="${id}">Tu código de alumno</label>
@@ -243,18 +289,18 @@ RUTAS.clase = () => {
     return;
   }
   const p = P(), T = BD.clase.tareas || [], est = t => estadoTarea(t, p.tareasHechas, p.curso3).hecha;
-  const orden = (a, b) => (a.limite || "9999").localeCompare(b.limite || "9999");
-  const pend = T.filter(t => !est(t)).sort(orden), hechas = T.filter(est), act = nivelActual(p);
+  const pend = T.filter(t => !est(t)).sort(porFecha), hechas = T.filter(est), act = nivelActual(p);
   const prac = p.tests.filter(t => t.tipo === "practica");
   el.innerHTML = `<div class="cabecera"><div><p class="miga">${esc(BD.clase.clase)}</p><h1>Hola, ${esc(BD.clase.nombre)}</h1></div>
       <button class="btn ghost" data-cl="salir">Salir de la clase</button></div>
     ${BD.clase.pendiente && clFallo ? `<p class="aviso-libre">Sin conexión con la clase. Puedes seguir: se guardará cuando vuelva internet.</p>` : ""}
-    <h2>${pend.length ? `Tareas pendientes (${pend.length})` : "No tienes tareas pendientes"}</h2>
-    ${pend.map(tareaAlumno).join("") || `<p class="vacio-txt">Mientras tanto, puedes seguir el curso o hacer una prueba.</p>`}
-    <h2 class="cl-sep">Sigue por tu cuenta</h2>
-    <div class="res-btns cl-atajos"><a class="btn" href="/curso-mecanografia${enlaceNivel(act, p)}">Continuar el curso: unidad ${act.m}, ${act.jefe ? "examen" : "nivel " + act.s}</a><a class="btn ghost" href="/test-de-mecanografia">Hacer una prueba</a><a class="btn ghost" href="/juegos-de-mecanografia">Juegos</a></div>
+    ${pend.length ? `<h2>Tareas pendientes (${pend.length})</h2>${hechas.length ? `<p class="nota">Ya has terminado ${hechas.length} de ${T.length}.</p>` : ""}${pend.map(tareaAlumno).join("")}`
+      : T.length ? cajaHecha("Has terminado todas tus tareas", `${T.length === 1 ? "La única tarea de tu clase está hecha" : `Las ${T.length} tareas de tu clase están hechas`}. No tienes que hacer nada más hasta que tu profesor ponga otra.`)
+      : `<h2>Todavía no hay tareas</h2><p class="vacio-txt">Cuando tu profesor ponga una, aparecerá aquí.</p>`}
+    <h2 class="cl-sep">Por tu cuenta</h2><p class="nota">Esto no es tarea: puedes hacerlo si quieres seguir practicando.</p>
+    <div class="res-btns cl-atajos"><a class="btn ghost" href="/curso-mecanografia${enlaceNivel(act, p)}">Continuar el curso: unidad ${act.m}, ${act.jefe ? "examen" : "nivel " + act.s}</a><a class="btn ghost" href="/test-de-mecanografia">Hacer una prueba</a><a class="btn ghost" href="/juegos-de-mecanografia">Juegos</a></div>
     <div class="tiles cl-tiles">${[[`${nivelesHechos(p)}/${NIVELES.length}`, "niveles del curso"], [Math.max(0, ...prac.map(t => t.ppm)) || "–", "mejor velocidad (ppm)"], [fmtTiempo(p.tiempo), "de práctica"]].map(([b, s]) => `<div class="tile"><b>${esc(b)}</b><span>${s}</span></div>`).join("")}</div>
-    ${hechas.length ? `<details class="cl-hechas"><summary>Tareas terminadas (${hechas.length})</summary>${hechas.map(tareaAlumno).join("")}</details>` : ""}
+    ${hechas.length ? `<details class="cl-hechas"${pend.length ? "" : " open"}><summary>Tareas terminadas (${hechas.length})</summary>${hechas.map(tareaAlumno).join("")}</details>` : ""}
     <p class="nota">Tu profesor ve tus tareas, tus resultados y las letras en las que más te equivocas. Si usas un ordenador compartido, pulsa «Salir de la clase» al terminar.</p>`;
 };
 document.addEventListener("click", e => { if (e.target.closest("[data-cl=salir]") && enClase()) salirClase(); });

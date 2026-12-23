@@ -407,7 +407,7 @@ function finPractica(d) {
   registrar(Object.assign({ tipo: propio ? "propio" : "practica", modo, ppm: d.ppm, acc: d.precision, seg: d.segundos, pal: d.palabras },
     d.pausa ? { pausa: true } : {}, pSinTildes ? { sinTildes: true } : {}, d.precision < minAcc && d.precision >= 85 ? { bajaPrec: true } : {}));
   medir("test-terminado", { modo, ppm: d.ppm, precision: d.precision });
-  const r = $("pRes");
+  const r = $("pRes"), tf = typeof finTarea === "function" ? finTarea(modo, !propio && !d.pausa && !pSinTildes && d.precision >= 85) : null;
   const media = p.tests.filter(t => t.tipo === "practica").slice(-10);
   const prom = Math.round(media.reduce((s, t) => s + t.ppm, 0) / media.length);
   const cert = modo === "t60" && valido && d.precision >= 90;
@@ -419,7 +419,7 @@ function finPractica(d) {
     : d.pausa ? "Has utilizado la pausa, así que el resultado se guarda en tus estadísticas, pero no cuenta para los récords ni para el certificado."
     : d.precision < minAcc ? `Con una precisión inferior al ${minAcc} % el resultado no cuenta como récord${minAcc > 85 ? " (es el mínimo que has elegido en Ajustes)" : ""}. Te recomendamos reducir un poco la velocidad.`
     : (media.length === 1 ? "Es tu primera prueba. A partir de la siguiente verás aquí tu media." : `Tu media en las últimas ${media.length} pruebas es de ${prom} ppm.`);
-  r.innerHTML = `<h2>${valido && d.ppm > ant && ant ? "🏅 Nuevo récord personal" : "Resultado"}</h2>
+  r.innerHTML = `${tf ? tf.arriba : ""}<h2>${valido && d.ppm > ant && ant ? "🏅 Nuevo récord personal" : "Resultado"}</h2>
     <div class="res-nums">
       <div class="stat"><b>${d.ppm}</b><span>palabras por minuto</span></div>
       <div class="stat"><b>${d.precision}%</b><span>precisión</span></div>
@@ -429,10 +429,10 @@ function finPractica(d) {
     ${propio || practicaEspecial ? "" : rkFin(d)}
     <p>${antesDeTiempo ? "Has completado el texto antes de que terminara el tiempo; la velocidad se ha calculado con el tiempo real. " : ""}${aviso} Equivale a <b>${d.cpm}</b> pulsaciones correctas por minuto.</p>
     ${valido && !practicaEspecial ? comparativa(d.ppm) : ""}
-    <div class="res-btns"><button class="btn" data-a="rep">${propio || pTextoId ? "Repetir este texto" : "Nueva prueba con otro texto"}</button>${propio ? `<button class="btn ghost" data-a="cambiar">Cambiar de texto</button>` : ""}${puedeCompartir ? `<button class="btn ghost" data-a="compartir">Compartir resultado</button>` : ""}${cert ? `<button class="btn ghost" data-a="cert">Ver mi certificado</button>` : ""}${botonErrores()}</div>
+    ${tf ? tf.abajo : ""}<div class="res-btns">${tf && tf.btns ? tf.btns.replace(" <kbd>Intro</kbd>", "") : ""}<button class="btn${tf && tf.btns ? " ghost" : ""}" data-a="rep">${propio || pTextoId ? "Repetir este texto" : "Nueva prueba con otro texto"}</button>${propio ? `<button class="btn ghost" data-a="cambiar">Cambiar de texto</button>` : ""}${puedeCompartir ? `<button class="btn ghost" data-a="compartir">Compartir resultado</button>` : ""}${cert ? `<button class="btn ghost" data-a="cert">Ver mi certificado</button>` : ""}${botonErrores()}</div>
     ${typeof franjaGuardar === "function" ? franjaGuardar("Este resultado") : ""}`;
   ultimoResultado = { ppm: d.ppm, cpm: d.cpm, acc: d.precision, modo };
-  anunciar(`Prueba terminada: ${d.ppm} palabras por minuto, ${d.cpm} pulsaciones por minuto y ${d.precision} % de precisión.`);
+  anunciar(`${tf && tf.arriba ? r.querySelector("h2").textContent + ". " : ""}Prueba terminada: ${d.ppm} palabras por minuto, ${d.cpm} pulsaciones por minuto y ${d.precision} % de precisión.`);
   r.hidden = false; r.scrollIntoView({ block: "nearest", behavior: "smooth" });
 }
 $("pRes").addEventListener("click", e => {
