@@ -1019,3 +1019,14 @@ body.en-clase #nav [data-v=reto],body.en-clase .reto-mini,body.en-clase .nl-caja
   .lb-entrada.primero{flex-wrap:wrap}.lb-entrada.primero>span:nth-child(2){flex:1 1 200px}.lb-entrada .btn{margin-left:0;width:100%;text-align:center;justify-content:center}
 }
 .top-der .btn{gap:.3em}
+
+/* ---------- Conversor de pulsaciones y textos completos (SEO, 23-dic) ---------- */
+.conv{display:flex;flex-wrap:wrap;gap:12px 16px;align-items:flex-end;margin:20px 0;padding:18px;border:1px solid var(--line);border-radius:10px}
+.conv label{flex:1 1 150px;font-size:14px;color:var(--mute)}
+.conv input{display:block;width:100%;box-sizing:border-box;margin-top:6px;padding:8px 12px;min-height:44px;font:22px var(--mono);color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px}
+.conv>span{font:22px/44px var(--mono);color:var(--mute)}
+.conv-netas input{font-size:18px}
+.conv-res{flex:1 1 100%;margin:4px 0 0!important}
+.texto-muestra{margin:22px 0;padding-left:18px;border-left:2px solid var(--line)}
+.texto-muestra h3{margin-top:0}.texto-muestra .nota{margin-left:8px}
+@media(max-width:600px){.conv>span{display:none}.conv:not(.conv-netas) label{flex-basis:100%}.conv-netas label{flex-basis:120px}}
