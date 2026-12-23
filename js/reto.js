@@ -15,7 +15,7 @@
    - Los alumnos de una clase (BD.clase) no pueden crear retos.
    ========================================================= */
 const MAX_MARCAS = 6, RETO_PREC_MIN = 85, RETO_PPM_MAX = 300;
-const EN_RETO = document.body.dataset.reto === "1";
+const EN_RETO = document.body.dataset.reto === "1", EN_SEMANAL = document.body.dataset.reto === "semanal"; // semanal: reto-semanal.js
 let RETO = null, retoHash = null; // { texto, modo, marcas, mejor } del enlace abierto
 
 const limpiarNombre = n => String(n || "").trim().replace(/\s+/g, " ");
@@ -70,6 +70,7 @@ const retoActivo = () => EN_RETO && !!RETO && !practicaEspecial;
 
 /* Se llama al pintar la práctica: si la dirección trae un reto, fija el texto y la duración */
 function prepararReto() {
+  if (EN_SEMANAL) { prepararSemanal(); return; }
   if (!EN_RETO) return;
   const h = location.hash.slice(1);
   if (h !== retoHash) {
@@ -99,6 +100,7 @@ function tablaReto(marcas) {
 }
 /* Al terminar la prueba de un reto: compara con la marca de quien lo envía. Se queda con el mejor intento. */
 function finReto(d) {
+  if (EN_SEMANAL) return finSemanal(d);
   if (!retoActivo()) return "";
   const rival = RETO.marcas[0], n = esc(rival.n || "tu rival");
   if (d.pausa || d.precision < RETO_PREC_MIN)
@@ -116,6 +118,19 @@ function finReto(d) {
 function resultadoReto(r) {
   if (!retoActivo()) return r;
   return Object.assign({}, r, RETO.mejor && { ppm: RETO.mejor.ppm, acc: RETO.mejor.acc, cpm: RETO.mejor.cpm }, { reto: RETO });
+}
+/* Invitación a un grupo pendiente de crear la cuenta (grupos.js): el correo de confirmación puede abrirse en otra pestaña
+   y allí no está la dirección de vuelta. Se borra al entrar en el grupo o a los 7 días. */
+const CLAVE_INV = "typewrighting-invitacion";
+function recordarInvitacion(codigo) { try { localStorage.setItem(CLAVE_INV, JSON.stringify({ codigo, d: Date.now() })); } catch (e) {} }
+function olvidarInvitacion() { try { localStorage.removeItem(CLAVE_INV); } catch (e) {} }
+function vueltaInvitacion() {
+  try {
+    const i = JSON.parse(localStorage.getItem(CLAVE_INV));
+    if (i && /^[A-Za-z0-9]{10}$/.test(i.codigo) && Date.now() - i.d < 7 * 864e5) return "/grupos#unirse-" + i.codigo;
+    if (i) olvidarInvitacion();
+  } catch (e) {}
+  return "";
 }
 /* Texto que acompaña al enlace */
 function textoReto(r) {

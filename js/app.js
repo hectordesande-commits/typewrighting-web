@@ -79,6 +79,7 @@ const TITULOS = {
   estadisticas: ["Tus estadísticas · Typewrighting", "Tu progreso, récords, logros y mapa de errores."],
   clases: ["Mis clases · Typewrighting", "Panel del profesor: clases, alumnos, tareas y resultados."],
   clase: ["Mi clase · Typewrighting", "Entra en tu clase de mecanografía con el código que te ha dado tu profesor."],
+  grupos: ["Grupos privados de mecanografía: reto semanal · Typewrighting", "Crea un grupo privado, invita a tus amigos con un enlace y competid cada semana con el mismo texto. Clasificación semanal y general. Gratis, con cuenta."],
   "aviso-legal": ["Aviso legal · Typewrighting", "Datos del titular y condiciones de uso de Typewrighting."],
   privacidad: ["Política de privacidad · Typewrighting", "Cómo trata Typewrighting tus datos: sin cuenta, tu progreso se queda en tu navegador; con cuenta, se guarda en la nube."],
   cookies: ["Política de cookies · Typewrighting", "Qué cookies y almacenamiento usa Typewrighting y cómo gestionarlos."]
@@ -87,7 +88,7 @@ const TITULOS = {
    con # (#practica, #nivel-2-3...) siguen funcionando y se convierten en la dirección nueva. */
 const PAGINAS = { inicio: "/", curso: "/curso-mecanografia", practica: "/test-de-mecanografia", reto: "/ranking-de-mecanografia",
   juegos: "/juegos-de-mecanografia", estadisticas: "/estadisticas", "aviso-legal": "/aviso-legal", privacidad: "/privacidad",
-  cookies: "/cookies", clases: "/mis-clases", clase: "/clase", leccion: "/curso-mecanografia" };
+  cookies: "/cookies", clases: "/mis-clases", clase: "/clase", grupos: "/grupos", leccion: "/curso-mecanografia" };
 const rutaLimpia = () => location.pathname.replace(/\/index\.html$/, "/").replace(/\.html$/, "").replace(/(.)\/+$/, "$1");
 // null si la página no está en su dirección habitual (por ejemplo, en una vista previa)
 const vistaDeRuta = () => Object.keys(PAGINAS).find(k => k !== "leccion" && PAGINAS[k] === rutaLimpia()) || null;
@@ -115,7 +116,7 @@ function ir() {
   }
   // Dirección limpia: /#practica pasa a /test-de-mecanografia (sin recargar)
   if (enSitio) {
-    const destino = PAGINAS[v] + location.search + (v === "leccion" || v === "clases" ? location.hash : "");
+    const destino = PAGINAS[v] + location.search + (v === "leccion" || v === "clases" || v === "grupos" ? location.hash : "");
     if (location.pathname + location.search + location.hash !== destino) history.replaceState(null, "", destino);
   }
   rutaPintada = location.pathname + location.hash;
@@ -123,7 +124,7 @@ function ir() {
   if (typeof pararJuego === "function") pararJuego();
   vistaActual = v;
   document.querySelectorAll(".vista").forEach(s => s.classList.toggle("on", s.id === "v-" + v));
-  document.querySelectorAll("#nav a").forEach(a => { const on = a.dataset.v === v || (v === "leccion" && a.dataset.v === "curso") || (a.dataset.v === "blog" && v === "articulo" && !!document.body.dataset.blog); a.classList.toggle("on", on); if (on) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
+  document.querySelectorAll("#nav a").forEach(a => { const on = a.dataset.v === v || (v === "leccion" && a.dataset.v === "curso") || (v === "grupos" && a.dataset.v === "reto") || (a.dataset.v === "blog" && v === "articulo" && !!document.body.dataset.blog); a.classList.toggle("on", on); if (on) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
   const nv = v === "leccion" && arg ? nivelPorId(arg) : null, nu = v === "leccion" && /^u\d+$/.test(arg) ? MUNDOS[+arg.slice(1) - 1] : null;
   const [tit, desc] = nv ? [`${nv.t} · Unidad ${nv.m}: ${mundoDe(nv).t} · Curso de mecanografía · Typewrighting`, nv.intro]
     : nu ? [`Unidad ${nu.id}: ${nu.t} · Curso de mecanografía · Typewrighting`, nu.ex.que] : TITULOS[v] || TITULOS[v === "leccion" ? "curso" : "inicio"];
@@ -354,7 +355,7 @@ RUTAS.practica = () => {
   if (MARCADOR_PULS) { $("pPpmL").textContent = "pulsaciones por minuto"; $("pPpm").textContent = 0; }
   motor = new Escritura({
     cont: $("pMotor"), teclado: $("pKb"), modo: porTiempo ? "tiempo" : "texto", dur,
-    texto: texto ? (pSinTildes ? quitarTildes(texto.x) : texto.x) : null, generar: practicaEspecial ? (pSinTildes ? () => quitarTildes(generarDebiles()) : generarDebiles) : null, onTecla: (esp, ok) => { anotarTecla(esp, ok); rkTecla(motor); },
+    texto: texto ? (pSinTildes ? quitarTildes(texto.x) : texto.x) : null, generar: practicaEspecial ? (pSinTildes ? () => quitarTildes(generarDebiles()) : generarDebiles) : null, onTecla: (esp, ok) => { anotarTecla(esp, ok); rkTecla(motor); if (EN_SEMANAL) teclaSemanal(motor); },
     onCambio: d => {
       $("pPpm").textContent = MARCADOR_PULS ? d.cpm : d.ppm; $("pAcc").textContent = d.precision + "%";
       $("pTiempo").textContent = porTiempo ? d.restante : Math.floor(d.segundos);
@@ -414,7 +415,7 @@ function finPractica(d) {
   const media = p.tests.filter(t => t.tipo === "practica").slice(-10);
   const prom = Math.round(media.reduce((s, t) => s + t.ppm, 0) / media.length);
   const cert = modo === "t60" && valido && d.precision >= 90;
-  const puedeCompartir = valido && !practicaEspecial && d.ppm <= RETO_PPM_MAX; // solo pruebas que cuentan (ni pausa, ni texto propio, ni precisión baja, ni ejercicio de errores)
+  const puedeCompartir = valido && !practicaEspecial && d.ppm <= RETO_PPM_MAX && !EN_SEMANAL; // solo pruebas que cuentan (ni pausa, ni texto propio, ni precisión baja, ni ejercicio de errores)
   /* En un reto se puede devolver en cuanto haya un intento válido (se envía el mejor) */
   const botonReto = retoActivo() && RETO.mejor && !BD.clase ? `<button class="btn" data-a="compartir">Devolver el reto</button>` : "";
   const mins = Math.floor(d.segundos / 60), segs = Math.round(d.segundos % 60);
@@ -442,7 +443,7 @@ function finPractica(d) {
 }
 $("pRes").addEventListener("click", e => {
   if (e.target.closest("[data-curso-desde-test]")) { medir("test-a-curso"); return; }
-  const b = e.target.closest("button"); if (!b || b.closest("#pRank")) return; // los botones del ranking los gestiona ranking.js
+  const b = e.target.closest("button"); if (!b || b.closest("#pRank, .reto-fin")) return; // los botones del ranking los gestiona ranking.js
   if (b.dataset.a === "cert") { abrirCertificado(); return; }
   if (b.dataset.a === "compartir") { abrirCompartir(resultadoReto(ultimoResultado)); return; }
   if (b.dataset.a === "errores") { practicarErrores(); return; }

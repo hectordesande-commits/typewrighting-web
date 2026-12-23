@@ -16,8 +16,8 @@
   s.src = CONFIG.umamiSrc;
   s.dataset.websiteId = CONFIG.umamiId;
   s.dataset.domains = "www.typewrighting.es";
-  /* Retos (reto.js): lo que va tras la # lleva nombres y marcas. No debe llegar a Umami. */
-  if (document.body.dataset.reto) { s.dataset.excludeHash = "true"; s.dataset.beforeSend = "sinAlmohadilla"; }
+  /* Retos (reto.js) y grupos (grupos.js): lo que va tras la # lleva nombres, marcas o códigos de invitación. No debe llegar a Umami. */
+  if (document.body.dataset.reto || document.body.dataset.vista === "grupos") { s.dataset.excludeHash = "true"; s.dataset.beforeSend = "sinAlmohadilla"; }
   document.head.appendChild(s);
 })();
 

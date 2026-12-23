@@ -121,7 +121,7 @@ function cargarLib() {
 const vieneDeEnlace = () => /[?&](code|error_description|error)=/.test(location.search);
 function limpiarUrl() {
   if (!location.search) return;
-  const antes = location.pathname + location.hash, vuelta = sessionStorage.getItem("tw-volver") || antes;
+  const antes = location.pathname + location.hash, vuelta = sessionStorage.getItem("tw-volver") || vueltaInvitacion() || antes;
   sessionStorage.removeItem("tw-volver");
   history.replaceState(null, "", vuelta.startsWith("/") ? vuelta : location.pathname + vuelta);
   if (vuelta !== antes) ir();
@@ -138,6 +138,8 @@ async function alCambiarSesion(ev, s) {
     }
     if (vieneDeEnlace()) limpiarUrl();
     pintarUsuario();
+    if (typeof sesionGrupos === "function" && ev === "SIGNED_IN") sesionGrupos();
+    if (EN_SEMANAL) pintarSemanal();
     if (typeof sincronizarAliasRk === "function" && (ev === "SIGNED_IN" || ev === "INITIAL_SESSION")) sincronizarAliasRk(); // alias del ranking elegido al crear la cuenta
     if (typeof sincronizarNl === "function" && (ev === "SIGNED_IN" || ev === "INITIAL_SESSION")) sincronizarNl(); // newsletter (newsletter.js)
     return;

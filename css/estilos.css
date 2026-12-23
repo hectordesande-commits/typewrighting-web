@@ -943,3 +943,12 @@ body.en-clase #nav [data-v=reto],body.en-clase .reto-mini,body.en-clase .nl-caja
 .comp-apps{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 18px;padding:0 0 18px;border-bottom:1px solid var(--line)}
 .comp-img{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}.comp-img .nota{margin:0;flex:1 1 220px}
 @media(min-width:601px){#mCompartir canvas{max-width:480px;display:block}}
+/* Grupos privados y reto semanal (grupos.js, reto-semanal.js) */
+.reto-caja .res-btns{margin-top:12px}.reto-caja p+p{margin-top:6px}
+.gr-semana{margin-top:16px;display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between;max-width:none}.gr-semana p{flex:1 1 280px}
+.gr-tabla{margin-bottom:12px}.gr-tabla td:nth-child(2){overflow-wrap:anywhere}.gr-sube{font-weight:600}
+.gr-pie{margin:0 0 28px}.gr-form{max-width:520px}#gruposBody .cl-lista{margin-bottom:20px}
+.gr-invitar .comp-enlace{font:13px/1.5 var(--mono);color:var(--mute);overflow-wrap:anywhere;margin:6px 0 14px}.gr-invitar .comp-texto{margin:0;color:var(--ink)}
+.gr-invitar .comp-apps{border:0;padding:0;margin:0 0 12px}.gr-invitar .nota{margin:0}
+.gr-exp{list-style:none;margin:0 0 16px;padding:0}.gr-exp li{padding:6px 0;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:12px}
+#v-grupos details h3{margin-top:22px}
