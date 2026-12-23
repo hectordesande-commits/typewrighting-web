@@ -16,8 +16,15 @@
   s.src = CONFIG.umamiSrc;
   s.dataset.websiteId = CONFIG.umamiId;
   s.dataset.domains = "www.typewrighting.es";
+  /* Retos (reto.js): lo que va tras la # lleva nombres y marcas. No debe llegar a Umami. */
+  if (document.body.dataset.reto) { s.dataset.excludeHash = "true"; s.dataset.beforeSend = "sinAlmohadilla"; }
   document.head.appendChild(s);
 })();
+
+function sinAlmohadilla(tipo, datos) {
+  const q = u => typeof u === "string" ? u.split("#")[0] : u;
+  return datos && Object.assign({}, datos, { url: q(datos.url), referrer: q(datos.referrer) });
+}
 
 /* Inicio de una prueba, un nivel o un juego: una sola vez por página y clave, para que
    Reiniciar no infle la cuenta. Comparado con los eventos de final, da el abandono. */

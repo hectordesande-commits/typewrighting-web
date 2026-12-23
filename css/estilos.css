@@ -924,3 +924,22 @@ body.en-clase #nav [data-v=reto],body.en-clase .reto-mini,body.en-clase .nl-caja
 /* El profesor ve su clase como alumno */
 .cl-prueba{background:var(--ink);color:var(--bg);font-size:14px;padding:0 max(5vw,16px)}.cl-prueba .wrap{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;justify-content:space-between;padding-top:8px;padding-bottom:8px}
 .cl-prueba-acc{display:flex;gap:16px;align-items:center}.cl-prueba .enlace{color:inherit}.cl-acc{align-items:center}
+
+/* ---------- Retos entre amigos (reto.js) ---------- */
+.con-reto #v-practica .bar,.con-reto #pTextos,.con-reto .p-opciones label:has(#pSinTildes){display:none!important}
+.reto-caja{border:1px solid var(--line);border-radius:10px;padding:16px 20px;margin:0 0 20px;max-width:640px}
+.reto-caja p{margin:0}.reto-caja .nota{margin-top:10px}
+.reto-fin{border-bottom:1px solid var(--line);margin-bottom:18px;padding-bottom:18px}
+.resultado .reto-fin h2{font-size:26px}.resultado .reto-fin .nota{margin-top:10px}
+.reto-fin .rk-tabla{max-width:560px}
+.comp-nombre{display:grid;gap:6px;margin:0 0 14px}.comp-nombre label{font-size:14px;font-weight:500}
+.comp-nombre input{font:16px var(--ui);min-height:44px;padding:8px 12px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);max-width:320px;width:100%}
+.comp-nombre p{margin:0}
+.comp-nombre[hidden],#compSistema[hidden]{display:none}
+.comp-mensaje{background:var(--soft);border-radius:8px;padding:12px 14px;margin:0 0 16px}
+.comp-mensaje p{margin:0;color:var(--ink)}.comp-mensaje .comp-enlace{font:13px/1.5 var(--mono);color:var(--mute);overflow-wrap:anywhere;margin-top:6px}
+.comp-enlace:empty{display:none}
+[data-app][aria-disabled=true]{opacity:.4;cursor:not-allowed}
+.comp-apps{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 18px;padding:0 0 18px;border-bottom:1px solid var(--line)}
+.comp-img{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}.comp-img .nota{margin:0;flex:1 1 220px}
+@media(min-width:601px){#mCompartir canvas{max-width:480px;display:block}}

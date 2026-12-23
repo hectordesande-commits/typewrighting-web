@@ -16,21 +16,59 @@ const RUTA_COMPARTIR = { t60: "/test-de-mecanografia-1-minuto", t180: "/test-de-
 let compartido = null; // { ppm, cpm, acc, modo, nombre, fecha }
 
 const nombrePrueba = modo => modo === "reto" ? "Ranking" : /^t/.test(modo) ? `Prueba de ${NOMBRE_MODO[modo]}` : `Prueba de ${NOMBRE_MODO[modo] || "velocidad"}`;
-const enlaceCompartir = modo => DOM_WEB + (RUTA_COMPARTIR[modo] || "/test-de-mecanografia");
-const textoCompartir = r => `He escrito a ${r.ppm} palabras por minuto (${r.cpm} pulsaciones por minuto) con un ${r.acc} % de precisión en Typewrighting. ¿Cuánto escribes tú?`;
+/* Todo resultado compartido es un reto (reto.js): el enlace lleva el mismo texto y la marca que hay que superar.
+   Los alumnos de una clase no crean retos: comparten el resultado con el enlace normal, como antes. */
+const esReto = r => !BD.clase && !!r.texto;
+const nombreReto = () => limpiarNombre($("compNombre").value);
+const enlaceCompartir = r => esReto(r) ? enlaceReto(r.texto, r.modo, marcasEnlace(r, nombreReto())) : DOM_WEB + (RUTA_COMPARTIR[r.modo] || "/test-de-mecanografia");
+const textoCompartir = r => esReto(r) ? textoReto(r) : `He escrito a ${r.ppm} palabras por minuto (${r.cpm} pulsaciones por minuto) con un ${r.acc} % de precisión en Typewrighting. ¿Cuánto escribes tú?`;
 
 function abrirCompartir(r) {
   compartido = Object.assign({ fecha: Date.now() }, r);
-  const m = $("mCompartir");
-  $("compTexto").textContent = textoCompartir(compartido);
+  const m = $("mCompartir"), reto = esReto(compartido);
+  $("compTit").textContent = !reto ? "Compartir tu resultado" : r.reto ? "Devuelve el reto" : "Reta a un amigo";
+  $("compReto").hidden = !reto;
+  $("compNombre").value = prefs().retoNombre || (typeof rk !== "undefined" && rk.alias && !motivoNombreReto(rk.alias) ? rk.alias : "");
   /* Compartir del sistema: solo se enseña si el navegador lo tiene (móviles, Safari, Edge, Chrome en Windows/Mac) */
   $("compSistema").hidden = !navigator.share;
+  pintarCompartir();
   m.hidden = false;
   medir("compartir-abierto", { modo: r.modo });
   (document.fonts?.ready || Promise.resolve()).then(() => Promise.all([
     document.fonts?.load("600 40px Inter"), document.fonts?.load("500 40px 'IBM Plex Mono'")
   ].filter(Boolean))).catch(() => {}).then(dibujarCompartir);
 }
+/* Aplicaciones a las que se puede enviar (texto y enlace ya codificados). En el móvil, «Otras aplicaciones» abre el menú del sistema */
+const APPS = {
+  whatsapp: (t, u) => `https://wa.me/?text=${t}%20${u}`,
+  telegram: (t, u) => `https://t.me/share/url?url=${u}&text=${t}`,
+  x: (t, u) => `https://x.com/intent/post?text=${t}&url=${u}`,
+  correo: (t, u) => `mailto:?subject=${encodeURIComponent("Reto de mecanografía")}&body=${t}%0A%0A${u}`
+};
+/* Texto, enlace y botones según el nombre escrito */
+function pintarCompartir() {
+  const r = compartido, mal = esReto(r) ? motivoNombreReto(nombreReto()) : "";
+  $("compNombreMsg").textContent = mal; $("compNombreMsg").hidden = !mal;
+  $("compNombre").setAttribute("aria-invalid", mal ? "true" : "false");
+  $("compTexto").textContent = textoCompartir(r);
+  $("compEnlace").textContent = mal ? "" : decodeURIComponent(enlaceCompartir(r));
+  const t = encodeURIComponent(textoCompartir(r)), u = encodeURIComponent(enlaceCompartir(r));
+  document.querySelectorAll("#mCompartir [data-app]").forEach(a => {
+    if (mal) a.removeAttribute("href"); else a.href = APPS[a.dataset.app](t, u);
+    a.setAttribute("aria-disabled", mal ? "true" : "false");
+  });
+  ["compSistema", "compCopiar"].forEach(id => { $(id).disabled = !!mal; });
+}
+/* Al enviar: se recuerda el nombre en este navegador y se cuenta el envío (nunca el nombre) */
+function alEnviar(via) {
+  const r = compartido;
+  if (esReto(r)) {
+    if (nombreReto() !== (prefs().retoNombre || "")) cambiarPref("retoNombre", nombreReto());
+    medir("reto-enviado", { via, modo: r.modo, tipo: r.reto ? "devuelto" : "nuevo" });
+  } else medir("resultado-compartido", { via, modo: r.modo });
+}
+$("compNombre").addEventListener("input", pintarCompartir);
+$("mCompartir").addEventListener("click", e => { const a = e.target.closest("[data-app]"); if (a && a.href) alEnviar(a.dataset.app); });
 function dibujarCompartir() {
   const r = compartido, c = $("compCanvas"), x = c.getContext("2d"), W = c.width, H = c.height;
   const F = "Inter, system-ui, sans-serif", M = "'IBM Plex Mono', ui-monospace, monospace";
@@ -60,6 +98,7 @@ function dibujarCompartir() {
   col(String(r.cpm), "pulsaciones por minuto", 96);
   col(`${r.acc} %`, "precisión", 470);
   col(new Date(r.fecha).toLocaleDateString("es-ES", { day: "numeric", month: "short", year: "numeric" }), "fecha", 760);
+  if (esReto(r)) { x.fillStyle = ACENTO; x.font = `600 44px ${F}`; x.textAlign = "right"; x.fillText("¿Me superas?", W - 96, 352); }
   x.fillStyle = GRIS; x.font = `400 22px ${M}`; x.textAlign = "right";
   x.fillText("www.typewrighting.es", W - 96, H - 62);
   c.setAttribute("aria-label", textoCompartir(r));
@@ -68,12 +107,13 @@ const blobCompartir = () => new Promise(res => $("compCanvas").toBlob(res, "imag
 const NOMBRE_IMG = () => `typewrighting-${compartido.ppm}-ppm.png`;
 
 $("compSistema").addEventListener("click", async () => {
-  const r = compartido, url = enlaceCompartir(r.modo), text = textoCompartir(r);
+  const r = compartido, url = enlaceCompartir(r), text = textoCompartir(r);
   try {
-    const b = await blobCompartir(), f = b && new File([b], NOMBRE_IMG(), { type: "image/png" });
+    /* En un reto no se adjunta la imagen: varias aplicaciones, al recibir un archivo, descartan el texto y el enlace */
+    const b = !esReto(r) && await blobCompartir(), f = b && new File([b], NOMBRE_IMG(), { type: "image/png" });
     if (f && navigator.canShare?.({ files: [f] })) await navigator.share({ files: [f], title: "Mi resultado en Typewrighting", text: `${text} ${url}` });
     else await navigator.share({ title: "Mi resultado en Typewrighting", text, url });
-    medir("resultado-compartido", { via: "sistema", modo: r.modo });
+    alEnviar("sistema");
   } catch (e) {
     if (e && e.name === "AbortError") return; // el usuario ha cerrado el menú de compartir
     aviso("No se ha podido abrir el menú de compartir. Puedes descargar la imagen o copiar el enlace.");
@@ -86,12 +126,12 @@ $("compDescargar").addEventListener("click", async () => {
   medir("resultado-compartido", { via: "descarga", modo: compartido.modo });
 });
 $("compCopiar").addEventListener("click", async () => {
-  const t = `${textoCompartir(compartido)} ${enlaceCompartir(compartido.modo)}`;
+  const t = `${textoCompartir(compartido)} ${enlaceCompartir(compartido)}`;
   try { await navigator.clipboard.writeText(t); }
   catch (e) { // navegadores sin permiso de portapapeles: se selecciona el texto para copiarlo a mano
-    const s = window.getSelection(), rg = document.createRange(); rg.selectNodeContents($("compTexto")); s.removeAllRanges(); s.addRange(rg);
-    aviso("Selecciona y copia el texto que aparece bajo la imagen."); return;
+    const s = window.getSelection(), rg = document.createRange(); rg.setStartBefore($("compTexto")); rg.setEndAfter($("compEnlace")); s.removeAllRanges(); s.addRange(rg);
+    aviso("El navegador no permite copiar solo: copia el texto y el enlace que han quedado seleccionados."); return;
   }
   aviso("Texto y enlace copiados. Pégalos donde quieras compartirlos."); anunciar("Texto y enlace copiados.");
-  medir("resultado-compartido", { via: "enlace", modo: compartido.modo });
+  alEnviar("enlace");
 });

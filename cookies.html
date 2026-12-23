@@ -22,7 +22,7 @@
 <link rel="preload" href="fonts/plexmono-400.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/plexmono-500.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="css/estilos.css?v=76e8d985">
+<link rel="stylesheet" href="css/estilos.css?v=07b242a5">
 <script>/* Aplica el tema elegido antes de pintar, para que no parpadee */try{var d=JSON.parse(localStorage.getItem("tecleo-datos-v2")),t=d&&d.perfiles[d.activo]&&d.perfiles[d.activo].prefs&&d.perfiles[d.activo].prefs.tema;if(t==="claro"||t==="oscuro")document.documentElement.dataset.theme=t==="claro"?"light":"dark"}catch(e){}</script>
 </head>
 <body data-vista="cookies">
@@ -124,7 +124,7 @@
 <div class="modal" id="mCuenta" hidden><div class="modal-box ancho" role="dialog" aria-modal="true" aria-label="Cuenta"><button class="cerrar" data-cerrar aria-label="Cerrar">×</button><div id="cuentaBody"></div></div></div>
 <div class="modal" id="modal" hidden><div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="modalTxt"><p id="modalTxt"></p><div class="modal-btns"><button class="btn ghost" id="modalNo">Cancelar</button><button class="btn danger" id="modalSi">Sí, continuar</button></div></div></div>
 <div class="modal" id="mCert" hidden><div class="modal-box cert" role="dialog" aria-modal="true" aria-labelledby="certTit"><button class="cerrar" data-cerrar aria-label="Cerrar">×</button><h2 id="certTit">Tu certificado</h2><label class="cert-nombre">Nombre que aparece en el certificado<input id="certNombre" maxlength="40" autocomplete="name" placeholder="Escribe tu nombre"></label><canvas id="certCanvas" width="1600" height="1130"></canvas><div class="modal-btns"><button class="btn" id="certDescargar">Descargar imagen</button></div></div></div>
-<div class="modal" id="mCompartir" hidden><div class="modal-box cert" role="dialog" aria-modal="true" aria-labelledby="compTit"><button class="cerrar" data-cerrar aria-label="Cerrar">×</button><h2 id="compTit">Compartir tu resultado</h2><canvas id="compCanvas" width="1200" height="630" role="img"></canvas><p class="comp-texto" id="compTexto"></p><div class="modal-btns"><button class="btn ghost" id="compCopiar">Copiar texto y enlace</button><button class="btn ghost" id="compDescargar">Descargar imagen</button><button class="btn" id="compSistema" hidden>Compartir</button></div><p class="nota-pie">La imagen se crea en tu navegador; no se envía a ningún servidor.</p></div></div>
+<div class="modal" id="mCompartir" hidden><div class="modal-box cert" role="dialog" aria-modal="true" aria-labelledby="compTit"><button class="cerrar" data-cerrar aria-label="Cerrar">×</button><h2 id="compTit">Compartir tu resultado</h2><div class="comp-nombre" id="compReto" hidden><label for="compNombre">Tu nombre o apodo (opcional)</label><input id="compNombre" maxlength="20" autocomplete="off" spellcheck="false" aria-describedby="compNombreAyuda compNombreMsg"><p class="cuenta-msg error" id="compNombreMsg" role="alert" hidden></p><p class="nota" id="compNombreAyuda">Se verá en el enlace, junto a tu marca. No pongas apellidos.</p></div><div class="comp-mensaje"><p class="comp-texto" id="compTexto"></p><p class="comp-enlace" id="compEnlace"></p></div><div class="comp-apps"><a class="btn" data-app="whatsapp" target="_blank" rel="noopener">WhatsApp</a><a class="btn ghost" data-app="telegram" target="_blank" rel="noopener">Telegram</a><a class="btn ghost" data-app="x" target="_blank" rel="noopener">X</a><a class="btn ghost" data-app="correo">Correo</a><button class="btn ghost" id="compSistema" hidden>Otras aplicaciones</button><button class="btn ghost" id="compCopiar">Copiar texto y enlace</button></div><canvas id="compCanvas" width="1200" height="630" role="img"></canvas><div class="comp-img"><button class="btn ghost" id="compDescargar">Descargar imagen</button><p class="nota">Para historias o estados. Se crea en tu navegador; no guardamos nada en ningún servidor.</p></div></div></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <div class="sr" id="anuncio" aria-live="polite" aria-atomic="true"></div>
 <div class="sug-cuenta" id="sugCuenta" hidden role="dialog" aria-labelledby="sugCuentaTit">
@@ -151,20 +151,21 @@
 </div>
 
 <script src="js/config.js?v=507e26d9"></script>
-<script src="js/analitica.js?v=2808439f"></script>
+<script src="js/analitica.js?v=027f8c19"></script>
 <script src="js/almacen.js?v=2e8cb2dc"></script>
 <script src="js/datos.js?v=bcb47e84"></script>
 <script src="js/textos.js?v=34c74f85"></script>
 <script src="js/textos-largos.js?v=5bfcdff1"></script>
 <script src="js/motor.js?v=8a787257"></script>
-<script src="js/app.js?v=108ab39a"></script>
+<script src="js/app.js?v=aec40e0e"></script>
 <script src="js/accesibilidad.js?v=340f17ed"></script>
 <script src="js/curso-datos.js?v=eba087cd"></script>
 <script src="js/curso.js?v=2e398a89"></script>
 <script src="js/leccion-base.js?v=ba6e9787"></script>
 <script src="js/extras.js?v=c1768931"></script>
 <script src="js/ranking.js?v=f5cbfb09"></script>
-<script src="js/compartir.js?v=68fa02a8"></script>
+<script src="js/reto.js?v=9169bc74"></script>
+<script src="js/compartir.js?v=1e47c384"></script>
 <script src="js/insertar.js?v=9781441d"></script>
 <script src="js/juegos.js?v=25d1c8f5"></script>
 <script src="js/juego-cantina.js?v=532ad651"></script>
