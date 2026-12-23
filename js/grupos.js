@@ -10,6 +10,7 @@ const ERR_GR = {
   limite: "Puedes estar en un máximo de 10 grupos.", lleno: "Este grupo está completo: el máximo es de 30 personas.", acepto: "Tienes que marcar la casilla para continuar."
 };
 let GR = null; // grupo abierto (respuesta de gr_ver)
+let confGr = false, grAnterior = ""; // panel de configuración desplegado; se cierra al cambiar de grupo
 async function rpcGr(fn, args) {
   const r = await rpcRk(fn, args || {});
   if (r && r.error) throw new Error(r.error);
@@ -31,6 +32,7 @@ RUTAS.grupos = async () => {
   await esperarSesion();
   if (location.hash.slice(1) !== h) return;
   el.dataset.pintado = "1";
+  if (h !== grAnterior) { confGr = false; grAnterior = h; }
   if (inv) return pintarInvitacion(el, inv[1]);
   if (!conSesion()) return pintarSinCuenta(el);
   if (/^[0-9a-f-]{36}$/.test(h)) return pintarGrupo(el, h);
@@ -66,13 +68,13 @@ async function pintarGrupos(el) {
 }
 async function pintarGrupo(el, id) {
   try { GR = await rpcGr("gr_ver", { p_grupo: id }); }
-  catch (e) { el.innerHTML = `<h1>Grupo</h1><p>${txtErrGr(e)}</p><a class="btn" href="#">Ver mis grupos</a>`; return; }
+  catch (e) { confGr = false; el.innerHTML = `<h1>Grupo</h1><p>${txtErrGr(e)}</p><a class="btn" href="#">Ver mis grupos</a>`; return; }
   const M = GR.miembros, yo = M.find(m => m.yo), ganador = M.filter(m => m.antesPos === 1), r = x => Math.round(x);
   const nom = m => `${esc(m.alias)}${m.yo ? ` <span class="rk-tu">(tú)</span>` : ""}`;
   const cambio = m => { if (m.ppm == null || m.antesPpm == null) return "–"; const d = r(m.ppm) - r(m.antesPpm); return d > 0 ? `<b class="gr-sube">+${d}</b>` : d < 0 ? `−${-d}` : "igual"; };
   const general = M.filter(m => m.jugadas).sort((a, b) => b.puntos - a.puntos || b.ganadas - a.ganadas || b.mejor - a.mejor);
   const delante = yo.pos > 1 ? M.filter(m => m.pos && m.pos < yo.pos).pop() : null;
-  el.innerHTML = `<a class="volver" href="#">← Mis grupos</a><h1>${esc(GR.nombre)}</h1>
+  el.innerHTML = `<a class="volver" href="#">← Mis grupos</a><div class="gr-cab"><h1>${esc(GR.nombre)}</h1><button class="btn ghost" data-g="conf" aria-expanded="${confGr}" aria-controls="grConf">${GR.admin ? "Configurar grupo" : "Ajustes"}</button></div>${panelGrupo(yo, M)}
     <div class="reto-caja gr-semana"><p>${yo.pos ? `Vas en el puesto <b>${yo.pos}</b> con <b>${r(yo.ppm)} ppm</b>.${delante ? ` ${esc(delante.alias)} va delante con ${r(delante.ppm)} ppm.` : ""}` : "Todavía no has hecho el reto de esta semana."} Quedan ${pl(diasQuedan(GR.semana), "día")}.</p><a class="btn" href="/reto-semanal">${yo.pos ? "Mejorar mi marca" : "Hacer el reto semanal"}</a></div>
     <h2>Esta semana</h2>
     <table class="rk-tabla gr-tabla"><thead><tr><th scope="col">Puesto</th><th scope="col">Apodo</th><th scope="col">ppm</th><th scope="col">Frente a la anterior</th></tr></thead><tbody>${M.map(m => `<tr${m.yo ? ` class="yo"` : ""}><td>${m.pos || "–"}</td><td>${nom(m)}</td><td>${m.pos ? `<b>${r(m.ppm)}</b>` : `<span class="rk-tu">sin jugar</span>`}</td><td>${cambio(m)}</td></tr>`).join("")}</tbody></table>
@@ -82,11 +84,17 @@ async function pintarGrupo(el, id) {
     <p class="nota gr-pie">Cada semana cerrada reparte 10 puntos a la primera marca, 7 a la segunda, 5 a la tercera, 3 a la cuarta y 1 al resto de quienes jueguen.</p>
     <section class="card gr-invitar"><h2>${M.length === 1 ? "Invita a tus amigos" : "Invitar o avisar al grupo"}</h2><p class="comp-texto" id="grTexto">${esc(textoGrupo())}</p><p class="comp-enlace">${esc(enlaceGrupo())}</p>
       <div class="comp-apps">${["whatsapp", "telegram", "correo"].map((a, i) => `<a class="btn${i ? " ghost" : ""}" data-gapp="${a}" href="${esc(APPS[a](encodeURIComponent(textoGrupo()), encodeURIComponent(enlaceGrupo())))}"${a === "correo" ? "" : ` target="_blank" rel="noopener"`}>${{ whatsapp: "WhatsApp", telegram: "Telegram", correo: "Correo" }[a]}</a>`).join("")}${navigator.share ? `<button class="btn ghost" data-g="compartir">Otras aplicaciones</button>` : ""}<button class="btn ghost" data-g="copiar">Copiar</button></div>
-      <p class="nota">Cualquiera con este enlace y una cuenta puede entrar. Máximo, 30 personas.</p></section>
-    <details class="card cl-nueva"><summary>Ajustes del grupo</summary>
-      <form class="form-cuenta gr-form" data-gr="alias" novalidate>${campoApodo(yo.alias)}<p class="cuenta-msg error" role="alert" hidden></p><div><button class="btn ghost peq" type="submit">Cambiar apodo</button></div></form>
-      ${GR.admin && M.length > 1 ? `<h3>Expulsar a alguien</h3><p class="nota">También cambia el enlace de invitación, para que no pueda volver a entrar.</p><ul class="gr-exp">${M.filter(m => !m.yo).map(m => `<li>${esc(m.alias)} <button class="enlace" data-g="expulsar" data-id="${esc(m.id)}">Expulsar</button></li>`).join("")}</ul>` : ""}
-      <div class="res-btns"><button class="btn ghost peq" data-g="salir">Salir del grupo</button>${GR.admin ? `<button class="btn ghost peq" data-g="borrar">Eliminar el grupo</button>` : ""}</div></details>`;
+      <p class="nota">Cualquiera con este enlace y una cuenta puede entrar. Máximo, 30 personas.</p></section>`;
+}
+/* Panel del botón «Configurar grupo»: nombre, personas, enlace y borrado solo para quien administra; apodo y salir, para todos */
+function panelGrupo(yo, M) {
+  const otros = M.filter(m => !m.yo), error = `<p class="cuenta-msg error" role="alert" hidden></p>`;
+  return `<section class="card gr-conf" id="grConf" aria-label="Configuración del grupo"${confGr ? "" : " hidden"}>
+    ${GR.admin ? `<form class="form-cuenta gr-form" data-gr="nombre" novalidate><label>Nombre del grupo<input name="nombre" maxlength="30" autocomplete="off" value="${esc(GR.nombre)}"></label>${error}<div><button class="btn ghost peq" type="submit">Cambiar nombre</button></div></form>
+    <h2>Personas (${M.length} de 30)</h2>${otros.length ? `<ul class="gr-exp">${otros.map(m => `<li><span>${esc(m.alias)}</span><button class="btn ghost peq" data-g="expulsar" data-id="${esc(m.id)}" aria-label="Quitar a ${esc(m.alias)}">Quitar</button></li>`).join("")}</ul><p class="nota">Al quitar a alguien también cambia el enlace de invitación, para que no pueda volver con el antiguo.</p>` : `<p class="nota">Todavía no ha entrado nadie más.</p>`}
+    <h2>Enlace de invitación</h2><p class="nota">Si se ha difundido demasiado, crea uno nuevo: el actual dejará de funcionar y nadie saldrá del grupo.</p><button class="btn ghost peq" data-g="renovar">Crear un enlace nuevo</button>
+    <h2>Tu participación</h2>` : ""}<form class="form-cuenta gr-form" data-gr="alias" novalidate>${campoApodo(yo.alias)}${error}<div><button class="btn ghost peq" type="submit">Cambiar apodo</button></div></form>
+    <div class="res-btns"><button class="btn ghost peq" data-g="salir">Salir del grupo</button>${GR.admin ? `<button class="btn ghost peq gr-peligro" data-g="borrar">Eliminar el grupo</button>` : ""}</div></section>`;
 }
 const enlaceGrupo = () => `${DOM_WEB}/grupos#unirse-${GR.codigo}`;
 function textoGrupo() {
@@ -96,10 +104,13 @@ function textoGrupo() {
 }
 async function enviarFormGr(f) {
   const v = n => f.elements[n] ? f.elements[n].value.trim().replace(/\s+/g, " ") : "", msg = f.querySelector(".cuenta-msg"), b = f.querySelector("[type=submit]"), tipo = f.dataset.gr;
-  const malo = (tipo === "crear" && (v("nombre").length < 2 || !/^[A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9 ]+$/.test(v("nombre"))) ? ERR_GR.nombre : "") || motivoAlias(v("alias")).replace("El alias", "El apodo").replace("Ese alias", "Ese apodo") || (f.elements.acepto && !f.elements.acepto.checked ? ERR_GR.acepto : "");
+  const malo = (f.elements.nombre && (v("nombre").length < 2 || !/^[A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9 ]+$/.test(v("nombre"))) ? ERR_GR.nombre : "") || (f.elements.alias ? motivoAlias(v("alias")) : "").replace("El alias", "El apodo").replace("Ese alias", "Ese apodo") || (f.elements.acepto && !f.elements.acepto.checked ? ERR_GR.acepto : "");
   msg.textContent = malo; msg.hidden = !malo; if (malo) return;
   b.disabled = true;
   try {
+    if (tipo === "nombre") { await rpcGr("gr_renombrar", { p_grupo: GR.id, p_nombre: v("nombre") }); aviso("Nombre del grupo cambiado."); ir(); return; }
+    // El enlace puede haber cambiado con la página abierta
+    if (tipo === "alias") GR.codigo = (await rpcGr("gr_ver", { p_grupo: GR.id })).codigo;
     const r = tipo === "crear" ? await rpcGr("gr_crear", { p_nombre: v("nombre"), p_alias: v("alias"), p_acepto: true })
       : await rpcGr("gr_unirse", { p_codigo: tipo === "alias" ? GR.codigo : f.dataset.inv, p_alias: v("alias"), p_acepto: true });
     if (tipo !== "alias") { medir(tipo === "crear" ? "grupo-creado" : "grupo-unido"); olvidarInvitacion(); }
@@ -110,12 +121,14 @@ $("gruposBody").addEventListener("submit", e => { if (e.target.dataset.gr) { e.p
 $("gruposBody").addEventListener("click", async e => {
   const app = e.target.closest("[data-gapp]"); if (app) { medir("grupo-compartido", { via: app.dataset.gapp }); return; }
   const b = e.target.closest("[data-g]"); if (!b) return;
-  const accion = async (fn, args, txt) => { try { await rpcGr(fn, args); aviso(txt); if (fn === "gr_expulsar") ir(); else location.hash = ""; } catch (x) { aviso(txtErrGr(x)); } };
+  const accion = async (fn, args, txt) => { try { await rpcGr(fn, args); aviso(txt); if (fn === "gr_expulsar" || fn === "gr_renovar") ir(); else location.hash = ""; } catch (x) { aviso(txtErrGr(x)); } };
   const a = b.dataset.g;
   if (a === "recargar") ir();
-  if (a === "salir") confirmar(GR.miembros.length === 1 ? "Eres la única persona del grupo: si sales, se elimina. ¿Continuar?" : "Dejarás de aparecer en la clasificación de este grupo. ¿Salir?", () => accion("gr_salir", { p_grupo: GR.id }, "Has salido del grupo."));
+  if (a === "conf") { confGr = !confGr; $("grConf").hidden = !confGr; b.setAttribute("aria-expanded", confGr); }
+  if (a === "renovar") confirmar("El enlace actual dejará de funcionar y tendrás que enviar el nuevo a quien falte por entrar. ¿Continuar?", () => accion("gr_renovar", { p_grupo: GR.id }, "Enlace de invitación renovado."));
+  if (a === "salir") confirmar(GR.miembros.length === 1 ? "Eres la única persona del grupo: si sales, se elimina. ¿Continuar?" : GR.admin ? "Dejarás de aparecer en la clasificación y administrará el grupo la persona que lleve más tiempo en él. ¿Salir?" : "Dejarás de aparecer en la clasificación de este grupo. ¿Salir?", () => accion("gr_salir", { p_grupo: GR.id }, "Has salido del grupo."));
   if (a === "borrar") confirmar(`Se eliminará «${GR.nombre}» con su clasificación para todas las personas. No se puede deshacer. ¿Continuar?`, () => accion("gr_borrar", { p_grupo: GR.id }, "Grupo eliminado."));
-  if (a === "expulsar") confirmar(`¿Expulsar a ${GR.miembros.find(m => m.id === b.dataset.id).alias} del grupo?`, () => accion("gr_expulsar", { p_grupo: GR.id, p_miembro: b.dataset.id }, "Persona expulsada. El enlace de invitación ha cambiado."));
+  if (a === "expulsar") confirmar(`¿Quitar a ${GR.miembros.find(m => m.id === b.dataset.id).alias} del grupo?`, () => accion("gr_expulsar", { p_grupo: GR.id, p_miembro: b.dataset.id }, "Persona quitada del grupo. El enlace de invitación ha cambiado."));
   if (a === "compartir") { try { await navigator.share({ text: textoGrupo(), url: enlaceGrupo() }); medir("grupo-compartido", { via: "sistema" }); } catch (x) {} }
   if (a === "copiar") {
     try { await navigator.clipboard.writeText(`${textoGrupo()} ${enlaceGrupo()}`); aviso("Texto y enlace copiados."); medir("grupo-compartido", { via: "enlace" }); }

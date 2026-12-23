@@ -974,7 +974,9 @@ body.en-clase #nav [data-v=reto],body.en-clase .reto-mini,body.en-clase .nl-caja
 .gr-pie{margin:0 0 28px}.gr-form{max-width:520px}#gruposBody .cl-lista{margin-bottom:20px}
 .gr-invitar .comp-enlace{font:13px/1.5 var(--mono);color:var(--mute);overflow-wrap:anywhere;margin:6px 0 14px}.gr-invitar .comp-texto{margin:0;color:var(--ink)}
 .gr-invitar .comp-apps{border:0;padding:0;margin:0 0 12px}.gr-invitar .nota{margin:0}
-.gr-exp{list-style:none;margin:0 0 16px;padding:0}.gr-exp li{padding:6px 0;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:12px}
+.gr-exp{list-style:none;margin:0 0 12px;padding:0}.gr-exp li{padding:8px 0;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:12px}.gr-exp span{overflow-wrap:anywhere;min-width:0}
+.gr-cab{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;justify-content:space-between}.gr-cab h1{margin:0;min-width:0;overflow-wrap:anywhere}
+.gr-conf{margin:16px 0}.gr-conf h2{font-size:17px;margin:28px 0 8px}.gr-conf .nota{margin:0 0 12px}.gr-conf>.res-btns{margin-top:24px}.btn.ghost.gr-peligro{color:var(--red)}
 #v-grupos details h3{margin-top:22px}
 
 /* Prueba de la portada (portada.js): el texto se ve nítido desde el principio, sin aviso encima */
