@@ -9,7 +9,7 @@ const lista = x => Array.isArray(x) ? x.filter(t => t && typeof t === "object") 
 const CL = { clases: null, panel: null, cuando: 0, form: null, abiertas: new Set() };
 const ERR_CL = {
   sesion: "Tu sesión ha caducado. Vuelve a iniciar sesión.", clase: "No se ha encontrado la clase.", condiciones: "Para crear la clase tienes que aceptar las condiciones.",
-  nombre: "Revisa el nombre: no puede estar vacío, ser demasiado largo ni contener una arroba.", repetido: "Ya hay un alumno con ese nombre en la clase.",
+  nombre: "Revisa el nombre: no puede estar vacío, ser demasiado largo ni contener una arroba.", repetido: "Ya hay un alumno con ese nombre en la clase.", probar: "No se ha podido entrar como alumno. Inténtalo de nuevo.",
   titulo: "Escribe un título de hasta 80 caracteres.", refs: "Elige al menos un nivel, una unidad o una prueba (máximo 80).", limite: "Has llegado al máximo permitido."
 };
 async function rpcProfe(fn, args) {
@@ -78,7 +78,7 @@ function pintarClase(vista, al) {
   const tab = (v, t) => `<a href="#${c.id}/${v}" class="${v === (a ? "alumnos" : vista) ? "on" : ""}"${v === (a ? "alumnos" : vista) ? ' aria-current="page"' : ""}>${t}</a>`;
   $("clasesBody").innerHTML = `<a class="volver" href="#">← Mis clases</a>
     <div class="cabecera"><div><h1>${esc(c.nombre)}</h1><p class="nota">${pl(c.alumnos.length, "alumno")} · datos de las ${new Date(CL.cuando).toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" })} <button class="enlace" data-cl="actualizar">Actualizar</button></p></div>
-      <div class="cl-acc"><button class="enlace" data-cl="renombrar">Cambiar nombre</button><button class="enlace peligro-txt" data-cl="borrar-clase">Eliminar clase</button></div></div>
+      <div class="cl-acc"><button class="btn ghost peq" data-cl="como-alumno">Ver como alumno</button><button class="enlace" data-cl="renombrar">Cambiar nombre</button><button class="enlace peligro-txt" data-cl="borrar-clase">Eliminar clase</button></div></div>
     <nav class="cl-tabs" aria-label="Secciones de la clase">${tab("tareas", "Tareas")}${tab("alumnos", "Alumnos")}${tab("actividad", "Actividad")}</nav>
     <div>${a ? vistaAlumno(a) : vista === "alumnos" ? vistaAlumnos() : vista === "actividad" ? vistaActividad() : vistaTareas()}</div>`;
 }
@@ -224,6 +224,14 @@ $("clasesBody").addEventListener("click", async e => {
   }
   if (q === "imprimir") imprimirCodigos();
   if (q === "csv") descargarCsv();
+  if (q === "como-alumno") {
+    b.disabled = true;
+    try {
+      const r = await rpcProfe("cl_como_alumno", { p_clase: c.id });
+      if (await entrarClase(r.codigo, c.id)) throw new Error("probar");
+      medir("clase-como-alumno"); location.href = "/clase";
+    } catch (err) { b.disabled = false; errorCl(err); }
+  }
   if (q === "copiar") {
     const t = `Entra en www.typewrighting.es/clase con tu código\n` + c.alumnos.map(a => `${a.nombre}\t${verCodigo(a.codigo)}`).join("\n");
     try { await navigator.clipboard.writeText(t); aviso("Lista copiada."); } catch (err) { aviso("El navegador no ha permitido copiar la lista."); }

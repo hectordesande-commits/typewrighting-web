@@ -101,7 +101,8 @@ function mezclarAlumno(datos) {
   for (const k in fin) act[k] = fin[k];
   Object.assign(act, { nombre: BD.clase.nombre, email: "", invitado: false });
 }
-async function entrarClase(codigo) {
+// prueba = id de la clase cuando es el profesor quien entra a verla como alumno (botón del panel)
+async function entrarClase(codigo, prueba) {
   codigo = limpiarCodigo(codigo);
   if (codigo.length !== 8) return "El código tiene 8 letras y números.";
   let r;
@@ -111,6 +112,7 @@ async function entrarClase(codigo) {
   if (BD.clase && BD.clase.id !== r.id) { if (BD.clase.pendiente) await subirClase(); quitarClase(); }
   const id = idAlumno(r.id);
   BD.clase = { codigo, id: r.id, nombre: r.nombre, clase: r.clase, version: r.version, tareas: r.tareas };
+  if (prueba) BD.clase.prueba = prueba;
   BD.perfiles[id] = BD.perfiles[id] || Almacen.perfilVacio(r.nombre);
   BD.activo = id;
   mezclarAlumno(r.datos); revisarTareas(P());
@@ -127,7 +129,8 @@ function quitarClase() {
 }
 async function salirClase() {
   if (BD.clase.pendiente) await subirClase();
-  const salir = () => { quitarClase(); $("mAjustes").hidden = true; if (vistaActual === "clase") ir(); else location.href = "/clase"; };
+  const panel = BD.clase && BD.clase.prueba;
+  const salir = () => { quitarClase(); $("mAjustes").hidden = true; if (panel) location.href = "/mis-clases#" + panel; else if (vistaActual === "clase") ir(); else location.href = "/clase"; };
   if (BD.clase && BD.clase.pendiente) confirmar("No hay conexión y lo último que has hecho no se ha guardado en tu clase. Si sales ahora, se perderá. ¿Salir de todos modos?", salir);
   else salir();
 }
@@ -197,7 +200,27 @@ function marcarProfesor() {
   p.prefs = Object.assign({}, p.prefs, { rol: "profesor", t: Date.now() });
   BD.cuenta.pendiente = true; Almacen.guardar(BD); programarSync(1000); pintarMenu();
 }
-function marcarModo() { document.body.classList.toggle("en-clase", enClase()); pintarMenu(); }
+function marcarModo() { document.body.classList.toggle("en-clase", enClase()); pintarMenu(); pintarPrueba(); }
+/* Franja fija mientras el profesor ve su clase como alumno */
+function pintarPrueba() {
+  let f = document.getElementById("clPrueba"); // $() devuelve un elemento suelto cuando no existe
+  if (!enClase() || !BD.clase.prueba) { if (f) f.remove(); return; }
+  if (!f) { f = document.createElement("div"); f.id = "clPrueba"; f.className = "cl-prueba"; document.body.prepend(f); }
+  f.innerHTML = `<div class="wrap"><span>Estás viendo <b>${esc(BD.clase.clase)}</b> como alumno. Lo que hagas no cuenta en la clase.</span><span class="cl-prueba-acc"><button class="enlace" data-cl="de-cero">Empezar de cero</button><button class="btn peq" data-cl="salir">Volver al panel</button></span></div>`;
+}
+async function probarDeCero() {
+  const id = BD.clase.prueba;
+  try {
+    await esperarSesion();
+    if (!sesion) throw new Error("sesion");
+    clearTimeout(clSync);
+    const r = await rpcCl("cl_como_alumno", { p_clase: id, p_de_cero: true }, sesion.access_token);
+    if (r.error) throw new Error(r.error);
+    quitarClase();
+    if (await entrarClase(r.codigo, id)) throw new Error("entrar");
+    location.href = "/clase";
+  } catch (e) { aviso(e.message === "sesion" ? "Tu sesión de profesor ha caducado. Vuelve al panel e inicia sesión." : "No se ha podido borrar la prueba. Inténtalo de nuevo."); }
+}
 function pintarMenu() {
   const a = $("navClase"), [txt, href, v] = enClase() ? ["Mi clase", "/clase", "clase"] : esProfesor() ? ["Mis clases", "/mis-clases", "clases"] : ["Profesores", "/profesores", "profesores"];
   const n = tareasPendientes(), on = v === vistaActual || v === "profesores" && document.body.dataset.profesores === "1";
@@ -221,7 +244,7 @@ function siguienteDe(t, p) { // lo primero que falta de una tarea
 function textoGuardado() {
   if (!enClase()) return "";
   return clFallo ? "Sin conexión con la clase. Se guardará cuando vuelva internet: no cierres el navegador ni salgas de la clase."
-    : BD.clase.pendiente || clEnCurso ? "Guardando en tu clase…" : "Guardado: tu profesor ya lo ve.";
+    : BD.clase.pendiente || clEnCurso ? "Guardando en tu clase…" : BD.clase.prueba ? "Guardado. Es tu prueba: no sale en los resultados de la clase." : "Guardado: tu profesor ya lo ve.";
 }
 function pintarGuardado() { document.querySelectorAll("[data-guardado]").forEach(x => { x.textContent = textoGuardado(); }); }
 const cajaHecha = (tit, txt) => `<div class="tarea-fin"><span class="tarea-fin-ok" aria-hidden="true">✓</span><div><h2>${tit}</h2><p>${txt}</p><p class="nota" data-guardado>${textoGuardado()}</p></div></div>`;
@@ -294,7 +317,7 @@ RUTAS.clase = () => {
   const pend = T.filter(t => !est(t)).sort(porFecha), hechas = T.filter(est), act = nivelActual(p);
   const prac = p.tests.filter(t => t.tipo === "practica");
   el.innerHTML = `<div class="cabecera"><div><p class="miga">${esc(BD.clase.clase)}</p><h1>Hola, ${esc(BD.clase.nombre)}</h1></div>
-      <button class="btn ghost" data-cl="salir">Salir de la clase</button></div>
+      ${BD.clase.prueba ? "" : `<button class="btn ghost" data-cl="salir">Salir de la clase</button>`}</div>
     ${BD.clase.pendiente && clFallo ? `<p class="aviso-libre">Sin conexión con la clase. Puedes seguir: se guardará cuando vuelva internet.</p>` : ""}
     ${pend.length ? `<h2>Tareas pendientes (${pend.length})</h2>${hechas.length ? `<p class="nota">Ya has terminado ${hechas.length} de ${T.length}.</p>` : ""}${pend.map(tareaAlumno).join("")}`
       : T.length ? cajaHecha("Has terminado todas tus tareas", `${T.length === 1 ? "La única tarea de tu clase está hecha" : `Las ${T.length} tareas de tu clase están hechas`}. No tienes que hacer nada más hasta que tu profesor ponga otra.`)
@@ -303,7 +326,11 @@ RUTAS.clase = () => {
     <div class="res-btns cl-atajos"><a class="btn ghost" href="/curso-mecanografia${enlaceNivel(act, p)}">Continuar el curso: unidad ${act.m}, ${act.jefe ? "examen" : "nivel " + act.s}</a><a class="btn ghost" href="/test-de-mecanografia">Hacer una prueba</a><a class="btn ghost" href="/juegos-de-mecanografia">Juegos</a></div>
     <div class="tiles cl-tiles">${[[`${nivelesHechos(p)}/${NIVELES.length}`, "niveles del curso"], [Math.max(0, ...prac.map(t => t.ppm)) || "–", "mejor velocidad (ppm)"], [fmtTiempo(p.tiempo), "de práctica"]].map(([b, s]) => `<div class="tile"><b>${esc(b)}</b><span>${s}</span></div>`).join("")}</div>
     ${hechas.length ? `<details class="cl-hechas"${pend.length ? "" : " open"}><summary>Tareas terminadas (${hechas.length})</summary>${hechas.map(tareaAlumno).join("")}</details>` : ""}
-    <p class="nota">Tu profesor ve tus tareas, tus resultados y las letras en las que más te equivocas. Si usas un ordenador compartido, pulsa «Salir de la clase» al terminar.</p>`;
+    <p class="nota">${BD.clase.prueba ? "Esto es lo que lee cada alumno: " : ""}Tu profesor ve tus tareas, tus resultados y las letras en las que más te equivocas. Si usas un ordenador compartido, pulsa «Salir de la clase» al terminar.</p>`;
 };
-document.addEventListener("click", e => { if (e.target.closest("[data-cl=salir]") && enClase()) salirClase(); });
+document.addEventListener("click", e => {
+  if (!enClase()) return;
+  if (e.target.closest("[data-cl=salir]")) salirClase();
+  if (e.target.closest("[data-cl=de-cero]")) confirmar("¿Empezar de cero? Se borrará solo lo que has hecho tú como alumno de prueba.", probarDeCero);
+});
 marcarModo();

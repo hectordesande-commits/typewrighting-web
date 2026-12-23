@@ -921,3 +921,6 @@ body.en-clase #nav [data-v=reto],body.en-clase .reto-mini,body.en-clase .nl-caja
 #lecUnidad .btn:disabled{opacity:.45;cursor:not-allowed}
 .dedo .muestra{width:16px;height:16px;vertical-align:-3px}#lecDedo{font-size:17px}
 .intro[hidden]{display:none}
+/* El profesor ve su clase como alumno */
+.cl-prueba{background:var(--ink);color:var(--bg);font-size:14px;padding:0 max(5vw,16px)}.cl-prueba .wrap{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;justify-content:space-between;padding-top:8px;padding-bottom:8px}
+.cl-prueba-acc{display:flex;gap:16px;align-items:center}.cl-prueba .enlace{color:inherit}.cl-acc{align-items:center}
