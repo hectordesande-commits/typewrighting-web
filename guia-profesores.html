@@ -22,7 +22,7 @@
 <link rel="preload" href="fonts/plexmono-400.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/plexmono-500.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="css/estilos.css?v=16f460be">
+<link rel="stylesheet" href="css/estilos.css?v=8d077a74">
 <script>/* Aplica el tema elegido antes de pintar, para que no parpadee */try{var d=JSON.parse(localStorage.getItem("tecleo-datos-v2")),t=d&&d.perfiles[d.activo]&&d.perfiles[d.activo].prefs&&d.perfiles[d.activo].prefs.tema;if(t==="claro"||t==="oscuro")document.documentElement.dataset.theme=t==="claro"?"light":"dark"}catch(e){}</script>
 </head>
 <body data-vista="articulo" data-profesores="1" data-propia="1">
@@ -69,7 +69,7 @@
       <ol class="cl-pasos">
         <li><b>Pregunta en tu centro</b> si puedes usar esta web con los alumnos. Muchos centros solo permiten herramientas autorizadas.</li>
         <li><b>Crea la clase</b> en <a href="/mis-clases">Mis clases</a> y pulsa «Rellenar la lista» para añadir alumnos numerados: Alumno 01, Alumno 02… Apunta en tu cuaderno quién es cada número. No escribas nombres y apellidos en la web.</li>
-        <li><b>Pon la tarea.</b> En «Tareas», pulsa «Usar la primera sesión preparada», revísala y guárdala. Incluye una prueba de 1 minuto y los tres primeros niveles de la fila guía.</li>
+        <li><b>Pon la tarea.</b> En «Tareas», pulsa «Usar la primera sesión preparada», revísala y guárdala. Incluye la primera lección, que enseña a colocar los dedos, y los tres primeros niveles de la fila guía.</li>
         <li><b>Imprime los códigos</b> y recórtalos.</li>
         <li><b>Prueba un ordenador del aula:</b> abre <b>typewrighting.es/clase</b>, entra con un código y escribe unas teclas. Comprueba que la red del centro no bloquea la web y que el teclado tiene la Ñ. Al acabar, pulsa «Salir de la clase».</li>
       </ol>
@@ -77,15 +77,23 @@
       <h2>En el aula (50 minutos)</h2>
       <h3>1. Entrar (8 minutos)</h3>
       <p>Reparte los códigos y escribe la dirección en la pizarra. Cada alumno entra con el suyo y ve la tarea pendiente. Los códigos no llevan vocales ni los números 0, 1, 5 y 8, para que no se confundan con letras.</p>
-      <h3>2. Medir el punto de partida (5 minutos)</h3>
-      <p>Hacen la prueba de 1 minuto escribiendo como siempre. Es la marca con la que se compararán más adelante, así que avísales de que no es un examen. Cuenta para la tarea con un 85 % de precisión: si alguien no llega, que la repita más despacio.</p>
-      <h3>3. Colocar las manos (5 minutos)</h3>
-      <p>Índices en F y J, que tienen un relieve, y los demás dedos al lado, uno por tecla. Los pulgares, sobre el espacio. Pide que las encuentren con los ojos cerrados. Hay un dibujo en <a href="/colocacion-de-los-dedos-en-el-teclado">colocación de los dedos</a>.</p>
-      <h3>4. Los tres primeros niveles (27 minutos)</h3>
-      <p>F y J, después D y K, y por último las cuatro juntas. A ritmo de principiante son unos 7, 9 y 7 minutos. Pasea por el aula y corrige una sola cosa: que no miren el teclado. Irán más lentos que con su método de siempre, y es normal al cambiar de técnica.</p>
+      <h3>2. La primera lección (10 minutos)</h3>
+      <p>Explica qué es la mecanografía, cómo sentarse y dónde va cada dedo. Son unos 5 minutos, más los que tardes en pasar por las mesas. En el paso 4 tienen que mantener pulsadas F y J con los índices mientras pulsan las demás: así no pueden hacerlo todo con dos dedos. Conviene que la hagas tú antes.</p>
+      <h3>3. Los tres primeros niveles (27 minutos)</h3>
+      <p>F y J, después D y K, y por último las cuatro juntas. A ritmo de principiante son unos 7, 9 y 7 minutos. Irán más lentos que con su método de siempre, y es normal al cambiar de técnica.</p>
       <p>Quien termine antes puede seguir con el nivel 4. Quien no llegue al tercero puede acabarlo otro día: su progreso se guarda.</p>
-      <h3>5. Cerrar (5 minutos)</h3>
+      <h3>4. Cerrar (5 minutos)</h3>
       <p>Cada alumno pulsa «Salir de la clase». Es importante si comparten ordenador: si no, el siguiente se encontraría con la sesión abierta.</p>
+
+      <h2>Qué mirar mientras escriben</h2>
+      <p>La web sabe qué tecla se pulsa, pero no con qué dedo. Un alumno puede superar los niveles usando solo los índices, y eso solo lo puedes ver tú. Fíjate en tres cosas:</p>
+      <ul>
+        <li><b>Las manos se desplazan por el teclado.</b> Si escribe bien, las manos casi no se mueven, solo los dedos.</li>
+        <li><b>Los índices no están en F y J</b> entre una tecla y otra, o los demás dedos están encogidos o en el aire.</li>
+        <li><b>La vista baja al teclado</b> en cada letra.</li>
+      </ul>
+      <p>Si lo ves, pídele que pare, que vuelva a F y J y que siga más despacio. También ayuda tapar las manos con una hoja o un paño. Si se repite, que haga otra vez la primera lección.</p>
+      <p>Por eso no conviene empezar con una prueba de velocidad: premia escribir como siempre. Ponla cuando terminen la unidad 3, que es cuando conocen todas las letras.</p>
 
       <h2>Después de la clase</h2>
       <ul>
@@ -176,11 +184,12 @@
 <script src="js/datos.js?v=bcb47e84"></script>
 <script src="js/textos.js?v=34c74f85"></script>
 <script src="js/textos-largos.js?v=5bfcdff1"></script>
-<script src="js/motor.js?v=63e54d1a"></script>
-<script src="js/app.js?v=377be701"></script>
+<script src="js/motor.js?v=8a787257"></script>
+<script src="js/app.js?v=108ab39a"></script>
 <script src="js/accesibilidad.js?v=340f17ed"></script>
 <script src="js/curso-datos.js?v=eba087cd"></script>
-<script src="js/curso.js?v=25930377"></script>
+<script src="js/curso.js?v=2e398a89"></script>
+<script src="js/leccion-base.js?v=ba6e9787"></script>
 <script src="js/extras.js?v=c1768931"></script>
 <script src="js/ranking.js?v=5d595b78"></script>
 <script src="js/compartir.js?v=68fa02a8"></script>
@@ -194,7 +203,7 @@
 <script src="js/preferencias.js?v=bca8d2be"></script>
 <script src="js/cuentas.js?v=02cf7b05"></script>
 <script src="js/newsletter.js?v=933bb40e"></script>
-<script src="js/clase-alumno.js?v=6d9af9b7"></script>
+<script src="js/clase-alumno.js?v=fc56d8e5"></script>
 <script>iniciar();</script>
 </body>
 </html>

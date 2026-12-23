@@ -242,7 +242,7 @@ class Escritura {
       const principal = ks.find(k => !["shl", "shr", "altgr"].includes(k)) || ks[0];
       const d = DEDOS[DEDO_DE[principal]];
       const nombre = ch === " " ? "espacio" : ch === "⌫" ? "borrar" : ch;
-      this.op.dedo.innerHTML = d ? `Siguiente: <b>${esc(nombre)}</b> · usa el <b>${esc(d.nombre)}</b>${ks.includes("shl") || ks.includes("shr") ? " + Mayús con la otra mano" : ""}${ks.includes("altgr") ? " + AltGr con el pulgar derecho" : ""}` : "";
+      this.op.dedo.innerHTML = d ? `<span class="muestra" style="background:var(--f-${DEDO_DE[principal]})"></span>Siguiente: <b>${esc(nombre)}</b> · usa el <b>${esc(d.nombre)}</b>${ks.includes("shl") || ks.includes("shr") ? " + Mayús con la otra mano" : ""}${ks.includes("altgr") ? " + AltGr con el pulgar derecho" : ""}` : "";
     }
   }
   datos() {

@@ -132,7 +132,12 @@ function datosFinCurso(p) {
 }
 const nivelesHechos = p => { migrarCurso(p); return NIVELES.filter(l => p.curso3?.[l.id]?.hecho).length; };
 const estrellasCurso = p => NIVELES.reduce((s, l) => s + (p.curso3?.[l.id]?.estrellas || 0), 0);
-function nivelActual(p) { progreso(); return NIVELES[Math.min(p.desbloq3, NIVELES.length) - 1]; }
+function nivelActual(p) {
+  progreso();
+  // En una clase, el profesor puede abrir niveles más adelantados: el actual es el primero sin hacer
+  if (enClase()) return NIVELES.find(l => l.g <= p.desbloq3 && !p.curso3[l.id]?.hecho) || NIVELES[Math.min(p.desbloq3, NIVELES.length) - 1];
+  return NIVELES[Math.min(p.desbloq3, NIVELES.length) - 1];
+}
 const examenDe = m => MUNDOS[m - 1].niveles[MUNDOS[m - 1].niveles.length - 1].id;
 /* Una unidad sin empezar se abre por su pantalla de explicación */
 const unidadEmpezada = (p, m) => MUNDOS[m - 1].niveles.some(l => p.curso3?.[l.id]?.hecho || p.curso3?.[l.id]?.ronda || p.curso3?.[l.id]?.intentos);
@@ -416,7 +421,8 @@ RUTAS.curso = () => {
     + (hechos === NIVELES.length ? `<p class="cert-curso-aviso"><b>Curso completado.</b> <button class="btn" data-a="cert-curso">Ver tu certificado</button></p>`
       : `<p class="nota cert-curso-aviso">Al superar los ${NIVELES.length} niveles obtienes un certificado de fin de curso con tu nombre. Los niveles hechos en práctica libre no cuentan.</p>`);
   $("avisoNivel").hidden = p.nivelHecho || p.desbloq3 > 1;
-  $("mundos").innerHTML = MUNDOS.map(m => {
+  const base = hechoCurso(C, "base");
+  $("mundos").innerHTML = `<a class="card lb-entrada" href="#primera-leccion"><span class="mundo-num">${base ? "✓" : "0"}</span><span><b>Primera lección: coloca los dedos</b><small>${base ? "Hecha. Puedes repasarla cuando quieras." : "Empieza por aquí: qué es la mecanografía, cómo sentarse y qué dedo va en cada tecla. Unos 5 minutos."}</small></span></a>` + MUNDOS.map(m => {
     const niv = m.niveles, hm = niv.filter(l => C[l.id]?.hecho).length;
     const bloq = niv[0].g > p.desbloq3, completo = hm === niv.length;
     return `<details class="mundo${bloq ? " bloq" : ""}${completo ? " completo" : ""}" ${m.id === actual.m ? "open" : ""}>
@@ -511,6 +517,12 @@ function modoUnidad(on) {
 }
 RUTAS.leccion = id => {
   const p = progreso();
+  if (id === "base") { // primera lección: colocación de los dedos (leccion-base.js)
+    if (motor) { motor.destruir(); motor = null; }
+    NV = null; LIBRE = false; modoUnidad(true); pantallaBase();
+    return;
+  }
+  LB = null;
   if (typeof id === "string" && /^u\d+$/.test(id)) { // pantalla de explicación de una unidad
     if (motor) { motor.destruir(); motor = null; }
     NV = null; LIBRE = false; modoUnidad(true); pantallaUnidad(+id.slice(1));
@@ -563,6 +575,7 @@ function arrancarRonda() {
     (sigue ? `<p><b>Continúas desde el ${progresoEjercicio(0)} %.</b> Lo anterior ya está guardado.</p>` : `<p>${esc((distribucion() === "la" && l.introLA) || l.intro)} <span class="consejo-in">${esc(l.consejo)}</span></p>`) +
     (foco.length ? `<p class="consejo">Este texto insiste en las teclas en las que te equivocaste: <b>${esc(foco.join(", ").toUpperCase())}</b></p>`
       : debiles.length && l.tipo !== "texto" && !sigue ? `<p class="consejo">Incluye más tus teclas débiles: <b>${esc(debiles.join(", ").toUpperCase())}</b></p>` : "");
+  if (!sigue) $("lecIntro").innerHTML += recordatorioDedos(l, p);
   $("lFallosW").hidden = !!l.nivel;
   $("lProgL").textContent = l.nivel ? "segundos" : "completado";
   $("lecBarra").hidden = !!l.nivel;

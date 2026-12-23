@@ -28,11 +28,12 @@ const fechaLimite = l => fechaCorta(l + "T12:00:00");
 const finDelDia = l => new Date(l + "T23:59:59").getTime();
 
 /* ---------- Tareas: cada una es una lista de "refs" ----------
-   "3" = la unidad 3 entera · "3-2" = un nivel · "t60" = una prueba de práctica de 60 s hecha después de asignarla */
+   "3" = la unidad 3 entera · "3-2" = un nivel · "base" = la primera lección (leccion-base.js) · "t60" = una prueba de práctica de 60 s hecha después de asignarla */
 const PRUEBA_REF = { t60: ["Prueba de 1 minuto", "/test-de-mecanografia-1-minuto"], t180: ["Prueba de 3 minutos", "/test-de-mecanografia-3-minutos"], t300: ["Prueba de 5 minutos", "/test-de-mecanografia-5-minutos"] };
 const unidadRef = ref => /^\d+$/.test(ref) ? MUNDOS[+ref - 1] : null;
 function nombreRef(ref) {
   if (PRUEBA_REF[ref]) return PRUEBA_REF[ref][0];
+  if (ref === "base") return "Primera lección: coloca los dedos";
   const u = unidadRef(ref), l = u ? null : nivelPorId(ref);
   return u ? `Unidad ${u.id} completa: ${u.t}` : l ? `Unidad ${l.m}, ${l.jefe ? "examen" : `nivel ${l.s}`}: ${l.t}` : "Ejercicio retirado";
 }
@@ -44,6 +45,7 @@ function refHecha(ref, curso3) {
 function urlRef(ref, p) {
   if (PRUEBA_REF[ref]) return PRUEBA_REF[ref][1];
   const u = unidadRef(ref);
+  if (ref === "base") return "/curso-mecanografia#primera-leccion";
   if (!u) return "/curso-mecanografia#nivel-" + ref;
   const sig = u.niveles.find(l => !hechoCurso(p.curso3, l.id));
   return "/curso-mecanografia" + (sig && sig.s > 1 ? "#nivel-" + sig.id : "#unidad-" + ref);

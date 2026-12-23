@@ -84,7 +84,7 @@ function pintarClase(vista, al) {
 }
 
 /* La tarea de la guía /guia-profesores, lista para revisar y poner. Si se cambia aquí, cambiar la guía. */
-const PRIMERA_SESION = { titulo: "Primera sesión: índices y corazón", nota: "Empieza por la prueba de 1 minuto, escribiendo como lo haces siempre. Después haz los niveles en orden, sin mirar el teclado y sin prisa.", refs: ["t60", "1-1", "1-2", "1-3"] };
+const PRIMERA_SESION = { titulo: "Primera sesión: coloca los dedos", nota: "Haz primero la lección y después los niveles, en orden. Usa el dedo que se indica en cada tecla, sin mirar el teclado y sin prisa.", refs: ["base", "1-1", "1-2", "1-3"] };
 /* Tareas: lista con el recuento y, al abrir una, quién la ha hecho */
 function vistaTareas() {
   const c = CL.panel;
@@ -112,6 +112,7 @@ function formTarea(t) {
     <div class="form-cuenta"><label>Título<input name="titulo" maxlength="80" autocomplete="off" value="${esc(t.titulo || "")}" placeholder="Por ejemplo, Semana 1: la fila guía"></label>
       <label>Instrucciones (opcional)<textarea name="nota" maxlength="500" rows="2">${esc(t.nota || "")}</textarea></label>
       <label class="cl-fecha">Fecha de entrega (opcional)<input type="date" name="limite" value="${esc(t.limite || "")}"></label></div>
+    <fieldset><legend>Antes de empezar</legend><p class="nota">Qué es la mecanografía, cómo sentarse y qué dedo va en cada tecla, con ejercicios. Sin ella, muchos alumnos hacen el curso con los dos índices.</p>${casilla("base", "<b>Primera lección: coloca los dedos</b> <small>· unos 5 min</small>")}</fieldset>
     <fieldset><legend>Niveles del curso</legend><p class="nota">Lo que marques se desbloquea para la clase, aunque no haya llegado todavía.</p>
       ${MUNDOS.map(m => { const n = m.niveles.filter(l => R.has(l.id)).length; return `<details class="cl-unidad"${n || R.has(String(m.id)) ? " open" : ""}><summary>Unidad ${m.id}: ${esc(m.t)}</summary>
         ${casilla(m.id, `<b>Toda la unidad</b> (${m.niveles.length} niveles)`, "cl-toda")}${m.niveles.map(l => casilla(l.id, `${l.jefe ? "Examen" : `Nivel ${l.s}`}: ${esc(l.t)} <small>· unos ${minutosNivel(l)} min</small>`)).join("")}</details>`; }).join("")}</fieldset>
@@ -210,7 +211,8 @@ $("clasesBody").addEventListener("click", async e => {
   if (q === "acceder") abrirCuenta("entrar", "profesores", "profesor");
   if (q === "reintentar") ir();
   if (q === "actualizar") recargar();
-  if (q === "nueva-tarea") { CL.form = {}; ir(); $("clasesBody").querySelector("input[name=titulo]").focus(); }
+  if (q === "nueva-tarea") { CL.form = c.tareas.length ? {} : { refs: ["base"] }; ir(); // en la primera tarea, la lección ya sale marcada
+    $("clasesBody").querySelector("input[name=titulo]").focus(); }
   if (q === "editar-tarea") { CL.form = c.tareas.find(t => t.id === id); ir(); marcarUnidades($("clasesBody").querySelector(".cl-form")); }
   if (q === "cancelar-tarea") { CL.form = null; ir(); }
   if (q === "borrar-tarea") confirmar("¿Eliminar esta tarea? Dejará de aparecer a los alumnos. Los niveles que ya han superado se conservan.", () => hacer("cl_borrar_tarea", { p_tarea: id }));

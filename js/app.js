@@ -98,12 +98,13 @@ function ir() {
   const m = h.match(/^nivel-(\d+-\d+)$/);
   if (m) { v = "leccion"; arg = m[1]; }
   if (h === "prueba-nivel") { v = "leccion"; arg = 0; }
+  if (h === "primera-leccion") { v = "leccion"; arg = "base"; } // leccion-base.js
   const mu = h.match(/^unidad-(\d+)$/);
   if (mu && MUNDOS[+mu[1] - 1]) { v = "leccion"; arg = "u" + mu[1]; }
   if (/^leccion-\d+$/.test(h)) { v = "curso"; history.replaceState(null, "", "#curso"); } // enlaces del curso antiguo
   if (!RUTAS[v] || v === "leccion" && arg === null) v = vistaDeRuta() || document.body.dataset.vista || "inicio";
   if (v === "leccion" && arg) {
-    const l = /^u\d+$/.test(arg) || nivelPorId(arg);
+    const l = arg === "base" || /^u\d+$/.test(arg) || nivelPorId(arg);
     if (!l) { v = "curso"; history.replaceState(null, "", "#curso"); }
     // Un nivel bloqueado ya no devuelve al mapa: se abre en práctica libre (ver LIBRE en curso.js)
   }

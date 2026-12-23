@@ -912,3 +912,12 @@ body.en-clase #nav [data-v=reto],body.en-clase .reto-mini,body.en-clase .nl-caja
 .tarea-fin-ok{flex:none;display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:var(--ink);color:var(--bg);font-size:22px}
 .tarea-va{border-top:1px solid var(--line);margin-top:16px;padding-top:14px}.resultado .tarea-va p{color:var(--ink)}.tarea-va .barra{display:block;margin:8px 0}
 #claseBody>.tarea-fin{margin-top:20px}
+/* Primera lección */
+.lb-tit{margin:4px 0 10px;outline:none}.lb-dos{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:14px;margin:16px 0}.lb-dos .card{margin:0}.lb-dos h3{margin:0 0 6px}.lb-dos p{margin:0}
+.lb-lista{display:grid;margin:10px 0 0;max-width:560px}.lb-lista label{display:flex;gap:12px;align-items:flex-start;padding:11px 0;border-top:1px solid var(--line);cursor:pointer}.lb-lista input{flex:none;width:20px;height:20px;margin:3px 0 0;accent-color:var(--red)}
+.lb-orden{font-size:20px;line-height:1.4;min-height:2.8em;display:flow-root;background:var(--soft);border-radius:10px;padding:14px 18px;margin:14px 0}.lb-orden.ok{background:var(--f-ci)}.lb-orden.mal{background:var(--red-soft)}
+.lb-preg{border:0;border-top:1px solid var(--line);margin:0 0 18px;padding:16px 0 0}.lb-preg legend{float:left;width:100%;font-weight:600;padding:0}.lb-preg .res-btns{clear:both;padding-top:10px;margin:0}.lb-preg p{margin:10px 0 0;min-height:1.5em}.lb-preg .elegida{border-color:var(--ink);background:var(--soft)}
+.lb-entrada{display:flex;gap:16px;align-items:center;text-decoration:none;margin:0 0 14px}.lb-entrada:hover{border-color:var(--red)}.lb-entrada small{display:block;color:var(--mute);font-size:14px}
+#lecUnidad .btn:disabled{opacity:.45;cursor:not-allowed}
+.dedo .muestra{width:16px;height:16px;vertical-align:-3px}#lecDedo{font-size:17px}
+.intro[hidden]{display:none}
