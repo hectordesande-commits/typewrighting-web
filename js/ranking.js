@@ -20,22 +20,44 @@ const textoRanking = seg => TEXTOS.find(t => t.id === TEXTOS_RANKING[seg]);
 const esTextoRanking = (seg, id) => !BD.clase && TEXTOS_RANKING[seg] === id;
 const nombreDur = seg => seg === 60 ? "1 minuto" : `${seg / 60} minutos`;
 
-/* ---------- Alias (misma comprobación que rk_alias_motivo() en el servidor, que es la que manda) ---------- */
-const ALIAS_PROHIBIDAS = ["puta", "puto", "putas", "putos", "mierda", "polla", "pollas", "cono", "culo", "pene", "pito", "zorra", "joder", "jodete", "hostia", "cabron", "cabrona", "marica", "maricon", "idiota", "imbecil", "subnormal", "retrasado", "retrasada", "mongolo", "gilipollas", "nazi", "hitler", "fuck", "shit", "bitch", "porno", "sexo", "verga", "pendejo", "chinga", "mamon", "facha", "negrata", "sudaca", "follar", "cojones", "huevon", "pajero", "paja", "tonto", "tonta", "estupido", "estupida", "violador", "terrorista", "furcia", "guarra", "capullo", "malparido", "hdp", "ctm"];
-const ALIAS_TROZOS = /gilipoll|hijoputa|hijodeputa|putamadre|mierd|cabron|maricon|follad|cojon|polla|fuck|porno|nazi|hitler|violad|subnormal/;
+/* ---------- Alias (misma comprobación que rk_alias_motivo() en el servidor, que es la que manda) ----------
+   Tras cambiar estas listas: node _fuente/ranking_sql.js y ejecutar supabase-ranking.sql en Supabase, que además
+   retira del ranking los alias ya publicados que no pasen el filtro nuevo.
+   - ALIAS_PROHIBIDAS: palabra completa (también en plural y con letras repetidas: «puuuta»).
+   - ALIAS_TROZOS: dentro de una palabra («hectorgay»). Los de 6 letras o más, también con el alias sin espacios.
+   - ALIAS_INOCENTES: nombres y palabras normales que contienen un trozo (Caputo, Gayarre, Ignazio, Mari Contreras). */
+const ALIAS_PROHIBIDAS = ["puta", "puto", "mierda", "polla", "cono", "culo", "pene", "pito", "zorra", "joder", "jodete", "hostia", "cabron", "cabrona", "marica", "maricon", "idiota", "imbecil", "subnormal", "retrasado", "retrasada", "mongolo", "gilipollas", "nazi", "hitler", "fuck", "shit", "bitch", "porno", "sexo", "verga", "pendejo", "chinga", "mamon", "facha", "negrata", "sudaca", "follar", "cojones", "huevon", "pajero", "paja", "tonto", "tonta", "estupido", "estupida", "violador", "terrorista", "furcia", "guarra", "capullo", "malparido", "hdp", "ctm", "reputa", "reputo", "putita", "putito", "puton", "putero", "cabrones", "maricona", "bollera", "travelo", "trolo", "culero", "lameculos", "comeculos", "caraculo", "ojete", "chocho", "tetas", "pezon", "semen", "mamada", "chupamela", "chupala", "follame", "ramera", "prostituta", "cornudo", "bastardo", "bastarda", "tarado", "tarada", "anormal", "mongol", "mongola", "perra", "pelotudo", "pelotuda", "boludo", "culiao", "gili", "moromierda", "matate", "suicidate", "muerete", "pedo", "pedofilo", "escoria", "sida", "fuk", "fucker", "dildo", "penis", "cock", "cunt", "slut", "porn", "sex", "rape", "cum", "boobs", "tits", "ass", "asshole", "fag", "jihad", "yihad"];
+const ALIAS_TROZOS = ["gilipoll", "gilipuert", "hijoputa", "hijodeputa", "putamadre", "puta", "puto", "mierd", "mierda", "cabron", "maricon", "gay", "lesbian", "follad", "follar", "cojon", "pacojones", "polla", "fuck", "porno", "nazi", "hitler", "violador", "subnormal", "retrasad", "mongolic", "imbecil", "idiota", "estupid", "pendej", "masturb", "pederast", "pedofil", "nigger", "nigga", "faggot", "bitch", "pussy", "whore", "kkk"];
+const ALIAS_INOCENTES = /(com|dis|di|im|am|ca)put[ao]|gay(ar|[oe]|ta|le)|(am|em)poll|ignazi|nazi(r|on)|maricon(tr|ch|su)/g;
 const ALIAS_RESERVADOS = /typewright|admin|moderador|soporte|oficial/;
 const ALIAS_SUGERIDOS = ["Lince veloz", "Halcón preciso", "Tecla ágil", "Cursor rápido", "Pluma ligera", "Búho atento", "Gacela tranquila", "Ardilla constante", "Cometa azul", "Rayo sereno", "Tortuga tenaz", "Delfín curioso", "Zorro paciente", "Mirlo puntual", "Nube veloz", "Faro despierto"];
 const aliasSugerido = () => `${ALIAS_SUGERIDOS[Math.floor(Math.random() * ALIAS_SUGERIDOS.length)]} ${10 + Math.floor(Math.random() * 90)}`;
+/* Cada palabra se busca con sus letras repetidas o no; la k cuenta como c («kabron») */
+const patronAlias = p => p.replace(/k/g, "c").replace(/./g, "$&+");
+const RE_PROHIBIDAS = new RegExp(`^(${ALIAS_PROHIBIDAS.map(patronAlias).join("|")})(s|es)?$`);
+const RE_TROZOS = new RegExp(ALIAS_TROZOS.map(patronAlias).join("|"));
+const RE_TROZOS_LARGOS = new RegExp(ALIAS_TROZOS.filter(p => p.length >= 6).map(patronAlias).join("|"));
+/* El alias sin tildes, leído de tres formas: números como letras (con 1 = i y con 1 = l) y sin números («puta91») */
+function variantesAlias(a) {
+  const tr = { á: "a", é: "e", í: "i", ó: "o", ú: "u", ü: "u", ñ: "n", k: "c", _: " ", ".": " ", "-": " " };
+  const cifras = { 0: "o", 1: "i", 3: "e", 4: "a", 5: "s", 7: "t" };
+  const n = a.toLowerCase().replace(/./g, c => tr[c] ?? c);
+  return [n.replace(/[013457]/g, c => cifras[c]), n.replace(/[013457]/g, c => c === "1" ? "l" : cifras[c]), n.replace(/[0-9]/g, " ")];
+}
+function aliasOfensivo(a) {
+  const limpia = s => s.replace(ALIAS_INOCENTES, " ");
+  return variantesAlias(a).some(n => {
+    const junto = n.replace(/ /g, "");
+    return RE_PROHIBIDAS.test(junto) || RE_TROZOS_LARGOS.test(limpia(junto)) || n.split(" ").some(t => RE_PROHIBIDAS.test(t) || RE_TROZOS.test(limpia(t)));
+  });
+}
 function motivoAlias(a) {
   a = (a || "").trim().replace(/\s+/g, " ");
   if (a.length < 3 || a.length > 20) return "El alias debe tener entre 3 y 20 caracteres.";
   if (!/^[A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9 _.-]+$/.test(a)) return "Usa solo letras, números, espacios, puntos, guiones y guiones bajos.";
   if (/[0-9]{6,}/.test(a)) return "El alias no puede contener números largos.";
-  const tr = { á: "a", é: "e", í: "i", ó: "o", ú: "u", ü: "u", ñ: "n", 0: "o", 1: "i", 3: "e", 4: "a", 5: "s", 7: "t", _: " ", ".": " ", "-": " " };
-  const n = a.toLowerCase().replace(/./g, c => tr[c] ?? c), junto = n.replace(/ /g, "");
-  const sinRep = s => s.replace(/(.)\1+/g, "$1"), lista = ALIAS_PROHIBIDAS.map(sinRep);
-  const malo = s => ALIAS_PROHIBIDAS.includes(s) || lista.includes(sinRep(s));
-  if (n.split(" ").some(malo) || malo(junto) || ALIAS_TROZOS.test(junto) || ALIAS_TROZOS.test(sinRep(junto))) return "Ese alias no está permitido. Elige otro.";
+  if (aliasOfensivo(a)) return "Ese alias no está permitido. Elige otro.";
+  const junto = variantesAlias(a)[0].replace(/ /g, "");
   if (ALIAS_RESERVADOS.test(junto)) return "Ese alias está reservado. Elige otro.";
   return "";
 }
@@ -195,7 +217,7 @@ function formAlias(alias) {
     <h3>${nuevo ? "Elige cómo apareces en el ranking" : "Cambiar alias"}</h3>
     <label for="rkAlias">Alias público</label>
     <div class="comp-pub-fila"><input id="rkAlias" maxlength="20" autocomplete="off" spellcheck="false" value="${esc(alias || aliasSugerido())}" aria-describedby="rkAliasAyuda"><button class="btn">Publicar</button></div>
-    <p class="nota" id="rkAliasAyuda">No uses tu nombre real ni tu correo. Puedes cambiarlo o borrarlo cuando quieras.</p>
+    <p class="nota" id="rkAliasAyuda">No uses tu nombre real ni tu correo. Puedes cambiarlo o borrarlo cuando quieras. Los alias ofensivos se retiran del ranking junto con sus resultados.</p>
     ${nuevo ? `<label class="comp-acepto"><input type="checkbox" id="rkAcepto"> Tengo 14 años o más (o el permiso de mi madre, padre o tutor) y acepto que este alias y mis resultados válidos se publiquen automáticamente en el ranking. <a href="/privacidad#ranking">Más información</a></label>` : ""}
     <p class="cuenta-msg error" id="rkPubMsg" hidden></p>
   </form>`;
