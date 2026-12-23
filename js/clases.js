@@ -83,10 +83,12 @@ function pintarClase(vista, al) {
     <div>${a ? vistaAlumno(a) : vista === "alumnos" ? vistaAlumnos() : vista === "actividad" ? vistaActividad() : vistaTareas()}</div>`;
 }
 
+/* La tarea de la guía /guia-profesores, lista para revisar y poner. Si se cambia aquí, cambiar la guía. */
+const PRIMERA_SESION = { titulo: "Primera sesión: índices y corazón", nota: "Empieza por la prueba de 1 minuto, escribiendo como lo haces siempre. Después haz los niveles en orden, sin mirar el teclado y sin prisa.", refs: ["t60", "1-1", "1-2", "1-3"] };
 /* Tareas: lista con el recuento y, al abrir una, quién la ha hecho */
 function vistaTareas() {
   const c = CL.panel;
-  if (!c.alumnos.length && !CL.form) return `<div class="card"><h2>Primero, añade a tus alumnos</h2><p>Escribe sus nombres y la web crea un código para cada uno. Con ese código entran, ven las tareas y su progreso queda guardado.</p><a class="btn" href="#${c.id}/alumnos">Añadir alumnos</a></div>`;
+  if (!c.alumnos.length && !CL.form) return `<div class="card"><h2>Primero, añade a tus alumnos</h2><p>Con un alias o un número de lista basta: la web crea un código para cada uno. Con ese código entran, ven las tareas y su progreso queda guardado.</p><a class="btn" href="#${c.id}/alumnos">Añadir alumnos</a></div>`;
   if (CL.form) return formTarea(CL.form);
   return `<button class="btn" data-cl="nueva-tarea">Nueva tarea</button>
     ${c.tareas.length ? c.tareas.map(t => {
@@ -102,7 +104,7 @@ function vistaTareas() {
           <td><span class="estado ${e.hecha ? "ok" : e.n ? "medio" : ""}">${e.hecha ? "Hecha" : e.n ? "Empezada" : "Sin hacer"}</span>${e.tarde ? ` <b class="tarde">fuera de plazo</b>` : ""}</td>
           <td>${e.hecha && e.fin ? haceDia(e.fin) : "–"}</td><td class="n" data-l="Hecho">${e.n} de ${e.total}</td></tr>`).join("")}</tbody></table>
         <div class="res-btns"><button class="btn ghost peq" data-cl="editar-tarea" data-id="${t.id}">Editar</button><button class="btn ghost peq" data-cl="borrar-tarea" data-id="${t.id}">Eliminar</button></div></details>`;
-    }).join("") : `<p class="vacio-txt">Todavía no hay tareas. Puedes marcar unidades enteras, niveles sueltos y pruebas de velocidad, y a los alumnos les aparecerán al entrar.</p>`}`;
+    }).join("") : `<p class="vacio-txt">Todavía no hay tareas. Puedes marcar unidades enteras, niveles sueltos y pruebas de velocidad, y a los alumnos les aparecerán al entrar.</p><p><button class="btn ghost" data-cl="tarea-ejemplo">Usar la primera sesión preparada</button> <a href="/guia-profesores">Ver la guía de la sesión</a></p>`}`;
 }
 function formTarea(t) {
   const R = new Set(t.refs || []), casilla = (ref, txt, cl = "") => `<label class="${cl}"><input type="checkbox" name="ref" value="${ref}"${R.has(ref) ? " checked" : ""}> <span>${txt}</span></label>`;
@@ -138,8 +140,9 @@ function vistaAlumnos() {
     }).join("")}</tbody></table>
     ${peores.length ? `<p>Letras en las que más se equivoca la clase: ${peores.map(([k, [n, e]]) => `<b>${esc(k.toUpperCase())}</b> (${Math.round(e / n * 100)} %)`).join(" · ")}</p>` : ""}` : ""}
     <details class="card cl-nueva"${A.length ? "" : " open"}><summary>Añadir alumnos</summary>
-      <form class="form-cuenta" data-clf="alumnos" novalidate><label>Un alumno por línea (máximo 60 por clase)<textarea name="nombres" rows="6" placeholder="Lucía M.&#10;Hugo R.&#10;Alumno 3"></textarea></label>
-      <p class="nota">Usa el nombre y la inicial, un apodo o un número de lista. No escribas apellidos completos ni correos: no hacen falta.</p>
+      <form class="form-cuenta" data-clf="alumnos" novalidate><label>Un alumno por línea (máximo 60 por clase)<textarea name="nombres" rows="6" placeholder="Alumno 01&#10;Alumno 02&#10;Alumno 03"></textarea></label>
+      <div class="cl-numerar"><label>O crea una lista numerada de <input type="number" name="cuantos" min="1" max="60" value="25" inputmode="numeric"> alumnos</label><button class="btn ghost peq" type="button" data-cl="numerar">Rellenar la lista</button></div>
+      <p class="nota"><b>Usa números o alias, no nombres y apellidos.</b> Apunta quién es cada uno en tu cuaderno, fuera de la web: así aquí no queda ningún nombre de un menor.</p>
       <div><button class="btn" type="submit">Añadir y crear sus códigos</button></div></form></details>`;
 }
 /* Actividad: qué se ha hecho y quién lo ha hecho */
@@ -211,6 +214,12 @@ $("clasesBody").addEventListener("click", async e => {
   if (q === "editar-tarea") { CL.form = c.tareas.find(t => t.id === id); ir(); marcarUnidades($("clasesBody").querySelector(".cl-form")); }
   if (q === "cancelar-tarea") { CL.form = null; ir(); }
   if (q === "borrar-tarea") confirmar("¿Eliminar esta tarea? Dejará de aparecer a los alumnos. Los niveles que ya han superado se conservan.", () => hacer("cl_borrar_tarea", { p_tarea: id }));
+  if (q === "tarea-ejemplo") { CL.form = { ...PRIMERA_SESION }; ir(); $("clasesBody").querySelector("input[name=titulo]").focus(); }
+  if (q === "numerar") {
+    const f = b.closest("form"), n = Math.min(60 - c.alumnos.length, Math.max(1, Math.round(num(f.cuantos.value)) || 1)), usados = new Set(c.alumnos.map(a => a.nombre.toLowerCase())), L = [];
+    for (let i = 1; L.length < n; i++) { const x = `Alumno ${String(i).padStart(2, "0")}`; if (!usados.has(x.toLowerCase())) L.push(x); }
+    f.nombres.value = L.join("\n"); f.nombres.focus();
+  }
   if (q === "imprimir") imprimirCodigos();
   if (q === "csv") descargarCsv();
   if (q === "copiar") {

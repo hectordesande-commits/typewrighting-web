@@ -905,3 +905,4 @@ body.en-clase #nav [data-v=reto],body.en-clase .reto-mini,body.en-clase .nl-caja
   .papel{display:grid;gap:3px;border:1px dashed #999;padding:14px 18px;break-inside:avoid;color:#000}
   .papel b{font-size:16px}.papel small{color:#555}.papel code{font:600 22px var(--mono);letter-spacing:.06em}
 }
+.cl-numerar{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}.form-cuenta .cl-numerar label{display:flex;flex-direction:row;align-items:center;gap:8px;font-weight:400}.form-cuenta .cl-numerar input{width:76px}

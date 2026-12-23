@@ -9,7 +9,7 @@
    ========================================================= */
 const idAlumno = id => "c_" + id;
 const enClase = () => !!BD.clase;
-let clSync = null, clEnCurso = false, clOtra = false, clFallo = false;
+let clReintento = null, clSync = null, clEnCurso = false, clOtra = false, clFallo = false;
 
 async function rpcCl(fn, args, tok) {
   const h = { "Content-Type": "application/json", apikey: CONFIG.supabaseKey };
@@ -152,12 +152,17 @@ async function subirClase() {
       aplicarRespuesta(r); break;
     }
     clFallo = false;
-  } catch (e) { console.warn("Clase:", e); if (BD.clase) BD.clase.pendiente = true; clFallo = true; }
+  } catch (e) { console.warn("Clase:", e); if (BD.clase) BD.clase.pendiente = true; clFallo = true; reintentarClase(); }
   finally {
     clEnCurso = false; Almacen.guardar(BD); pintarUsuario();
     if (vistaActual === "clase") RUTAS.clase();
     if (clOtra) { clOtra = false; subirClase(); }
   }
+}
+/* Si un guardado falla, se repite solo entre 20 y 40 s después; al azar, para que no vuelva toda la clase a la vez */
+function reintentarClase() {
+  clearTimeout(clReintento);
+  clReintento = setTimeout(() => { if (BD.clase && BD.clase.pendiente) subirClase(); }, 20000 + Math.random() * 20000);
 }
 /* Al abrir cada página: trae lo guardado en el servidor (otro ordenador, tareas nuevas) */
 async function refrescarClase() {

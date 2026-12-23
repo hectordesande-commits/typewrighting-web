@@ -22,7 +22,7 @@
 <link rel="preload" href="fonts/plexmono-400.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/plexmono-500.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="css/estilos.css?v=9c7d6d7e">
+<link rel="stylesheet" href="css/estilos.css?v=f170bbb3">
 <script>/* Aplica el tema elegido antes de pintar, para que no parpadee */try{var d=JSON.parse(localStorage.getItem("tecleo-datos-v2")),t=d&&d.perfiles[d.activo]&&d.perfiles[d.activo].prefs&&d.perfiles[d.activo].prefs.tema;if(t==="claro"||t==="oscuro")document.documentElement.dataset.theme=t==="claro"?"light":"dark"}catch(e){}</script>
 </head>
 <body data-vista="articulo" data-profesores="1" data-propia="1">
@@ -68,10 +68,11 @@
       <h2>Cómo se empieza</h2>
       <ol class="cl-pasos">
         <li><b>Crea una cuenta de profesor</b>, con tu correo o con Google, y tu primera clase. Puedes tener hasta 20.</li>
-        <li><b>Añade a los alumnos</b> pegando una lista, uno por línea (hasta 60 por clase). Basta el nombre y la inicial, un apodo o el número de lista.</li>
+        <li><b>Añade a los alumnos</b> pegando una lista, uno por línea (hasta 60 por clase). Usa números de lista o alias, no nombres y apellidos: la web te crea la lista numerada.</li>
         <li><b>Reparte los códigos.</b> La web crea uno para cada alumno y los prepara para imprimir y recortar.</li>
         <li><b>Pon una tarea.</b> Al entrar en <a href="/clase">typewrighting.es/clase</a>, cada alumno ve lo que tiene pendiente y su fecha de entrega.</li>
       </ol>
+      <p>¿Es tu primera vez? La <a href="/guia-profesores">guía para la primera sesión</a> trae una clase de 50 minutos preparada, con su tarea.</p>
 
       <h2>Qué ves tú</h2>
       <ul>
@@ -90,7 +91,7 @@
       <p>Para primaria, los <a href="/juegos-de-mecanografia">juegos</a> sirven de calentamiento, aunque no se pueden poner como tarea. En <a href="/mecanografia-para-ninos">mecanografía para niños</a> se explica qué usar en cada edad.</p>
 
       <h2>Datos de los alumnos</h2>
-      <p>De cada alumno se guarda el nombre corto que escribes tú y su progreso. No se pide correo, apellidos ni edad, no hay anuncios y los alumnos no aparecen en el ranking ni se ven entre ellos. Puedes borrar a un alumno o la clase entera cuando quieras, y las clases sin uso se borran a los 12 meses. Antes de usarla en un centro, comprueba si necesitas el visto bueno de la dirección: las <a href="/condiciones-centros">condiciones para centros</a> incluyen el encargo del tratamiento que suelen pedir.</p>
+      <p>De cada alumno se guarda el alias o número que escribes tú y su progreso. No se pide correo, apellidos ni edad, no hay anuncios y los alumnos no aparecen en el ranking ni se ven entre ellos. Puedes borrar a un alumno o la clase entera cuando quieras, y las clases sin uso se borran a los 12 meses. Antes de usarla en un centro, comprueba si necesitas el visto bueno de la dirección: las <a href="/condiciones-centros">condiciones para centros</a> incluyen el encargo del tratamiento que suelen pedir.</p>
 
       <section class="faq"><h2>Preguntas frecuentes</h2>
         <details><summary>¿Cuánto cuesta?</summary><p>Nada durante el curso 2026-2027. Si más adelante hubiera un plan de pago para centros, te avisaríamos antes por correo.</p></details>
@@ -193,7 +194,7 @@
 <script src="js/preferencias.js?v=bca8d2be"></script>
 <script src="js/cuentas.js?v=02cf7b05"></script>
 <script src="js/newsletter.js?v=933bb40e"></script>
-<script src="js/clase-alumno.js?v=383f2409"></script>
+<script src="js/clase-alumno.js?v=5a39bb15"></script>
 <script>iniciar();</script>
 </body>
 </html>
