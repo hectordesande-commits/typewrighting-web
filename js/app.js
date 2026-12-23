@@ -225,6 +225,7 @@ function estrellasHTML(n) { return [1, 2, 3].map(i => `<span class="${i <= n ? "
 /* ================= PRÁCTICA ================= */
 /* Dos tipos de prueba: por tiempo (escribes hasta que se acaba el reloj)
    y por palabras (escribes un número fijo de palabras y medimos el tiempo). */
+/* practicaEspecial: null, { letras: [...] } («Practica tus errores») o { palabras: [...] } (las falladas en la última prueba) */
 let pTipo = "tiempo", pValor = 60, practicaEspecial = null, ultimoResultado = null;
 /* Páginas propias de cada prueba (/test-de-mecanografia-1-minuto...): la prueba ya viene elegida
    (data-preset="t60" = 60 segundos) y el marcador puede mostrar pulsaciones (data-unidad). */
@@ -297,7 +298,8 @@ const largoPrueba = () => pTipo === "tiempo" ? OPC_TIEMPO.find(o => o.v === pVal
 /* "Practica tus errores": palabras que contienen tus teclas débiles. Las que tienen más
    de esas letras salen más a menudo; nunca se repite la misma palabra dos veces seguidas. */
 function generarDebiles() {
-  const peso = w => practicaEspecial.reduce((s, c) => s + w.split(c).length - 1, 0);
+  if (practicaEspecial.palabras) return generarPalabras(practicaEspecial.palabras);
+  const peso = w => practicaEspecial.letras.reduce((s, c) => s + w.split(c).length - 1, 0);
   const pal = PALABRAS.map(w => [w, peso(w)]).filter(([, n]) => n > 0);
   if (!pal.length) return Array.from({ length: 40 }, () => azar(PALABRAS)).join(" ");
   const total = pal.reduce((s, [, n]) => s + n, 0), out = [];
@@ -307,6 +309,52 @@ function generarDebiles() {
     if (pal[i][0] !== out[out.length - 1] || pal.length === 1) out.push(pal[i][0]);
   }
   return out.join(" ");
+}
+/* Palabras falladas y lentas de la última prueba: cada una sale varias veces, con palabras corrientes
+   entre medias (una de cada tres) para que no se escriban de memoria. */
+function generarPalabras(lista) {
+  const out = []; let cola = [];
+  while (out.length < 40) {
+    if (out.length % 3 === 2) { out.push(azar(PALABRAS)); continue; }
+    if (!cola.length) { cola = mezclar(lista); if (cola.length > 1 && cola[0] === out[out.length - 1]) cola.push(cola.shift()); }
+    out.push(cola.shift());
+  }
+  return out.join(" ");
+}
+function practicarPalabras() {
+  if (!palabrasPracticar.length) return;
+  practicaEspecial = { palabras: palabrasPracticar };
+  medir("practica-palabras", { palabras: palabrasPracticar.length });
+  recargarPractica(true); motor?.encuadrar();
+}
+let palabrasPracticar = [];
+/* Bloque «Dónde pierdes velocidad» del resultado: evolución dentro de la prueba, coste de los errores
+   y palabras falladas o lentas, con un ejercicio para practicarlas. */
+function analisisHTML(a, d) {
+  if (a.seg < 10 || a.pulsaciones < 30) { palabrasPracticar = []; return ""; }
+  const s = a.serie, frases = [], bruta = Math.round(a.pulsaciones / 5 / (a.seg / 60)), resta = bruta - d.ppm;
+  if (s.length >= 6) {
+    const k = Math.floor(s.length / 3), m = l => l.reduce((x, y) => x + y.ppm, 0) / l.length;
+    const ini = Math.round(m(s.slice(0, k))), fin = Math.round(m(s.slice(-k)));
+    frases.push(fin < ini * 0.9 ? `Has empezado a ${ini} ppm y has terminado a ${fin}. Prueba a salir más despacio y mantener el ritmo.`
+      : fin > ini * 1.1 ? `Has ido de menos a más: de ${ini} ppm al principio a ${fin} al final.`
+      : `Has mantenido el ritmo: ${ini} ppm al principio y ${fin} al final.`);
+  }
+  frases.push(!a.errores ? "No has cometido ningún error."
+    : `${a.pulsaciones} pulsaciones, ${a.errores} ${a.errores === 1 ? "errónea" : "erróneas"}.` + (resta > 0 ? ` Sin errores, a este ritmo habrías llegado a ${bruta} ppm: te han costado ${resta}.` : ""));
+  const fall = a.falladas.slice(0, 10), resto = a.falladas.length - fall.length;
+  palabrasPracticar = [...fall, ...a.lentas];
+  const lista = (t, l, mas) => l.length ? `<div class="an-pal"><h4>${t}</h4><p>${l.map(w => `<span>${esc(w)}</span>`).join(" ")}${mas > 0 ? ` y ${mas} más` : ""}</p></div>` : "";
+  return `<section class="analisis" aria-labelledby="anTit"><h3 id="anTit">Dónde pierdes velocidad</h3>
+    ${s.length >= 3 ? graficaPrueba(s) : ""}
+    <p>${frases.join(" ")}</p>
+    ${lista("Palabras con errores", fall, resto)}${lista("Palabras más lentas", a.lentas, 0)}
+    ${palabrasPracticar.length >= 2 ? `<button class="btn ghost" data-a="palabras">Practicar estas ${palabrasPracticar.length} palabras</button>` : ""}</section>`;
+}
+function graficaPrueba(s) {
+  const max = Math.max(10, ...s.map(x => x.ppm)), t = x => x < 60 ? `${Math.round(x)} s` : `${Math.floor(x / 60)}:${String(Math.round(x % 60)).padStart(2, "0")}`;
+  return `<div class="an-graf" role="img" aria-label="Velocidad en cada tramo de la prueba: ${s.map(x => `${x.ppm} ppm hasta ${t(x.b)}`).join(", ")}.">${s.map(x =>
+    `<div title="De ${t(x.a)} a ${t(x.b)}: ${x.ppm} ppm"><b>${x.ppm}</b><i style="height:${Math.max(2, Math.round(x.ppm / max * 72))}px"></i><small>${t(x.b)}</small></div>`).join("")}</div>`;
 }
 /* Datos para "Practica tus errores": % de errores por letra con al menos 8 pulsaciones */
 function resumenErrores(p) {
@@ -320,7 +368,7 @@ function botonErrores() {
 function practicarErrores() {
   const k = teclasDebiles(P());
   if (!k.length) { aviso("Todavía no hay datos suficientes sobre tus errores. Realiza alguna prueba más."); return; }
-  practicaEspecial = k;
+  practicaEspecial = { letras: k };
   if (vistaActual === "practica") { recargarPractica(true); motor?.encuadrar(); }
   else location.href = "/test-de-mecanografia?errores=1"; // cada página solo trae su sección: la de práctica lo lee al abrirse
 }
@@ -328,7 +376,7 @@ let pErroresUrl = new URLSearchParams(location.search).get("errores") === "1";
 RUTAS.practica = () => {
   if (pErroresUrl) { // viene del botón «Practica tus errores» de Estadísticas
     pErroresUrl = false; history.replaceState(null, "", location.pathname);
-    const k = teclasDebiles(P()); if (k.length) practicaEspecial = k;
+    const k = teclasDebiles(P()); if (k.length) practicaEspecial = { letras: k };
   }
   prepararReto(); // /reto: el enlace fija el texto y la duración (reto.js)
   const propio = pTipo === "propio" && !practicaEspecial;
@@ -346,14 +394,15 @@ RUTAS.practica = () => {
   const objetivo = propio ? contarPalabras(pPropio.x) : pValor;
   const dur = practicaEspecial ? 60 : porTiempo ? pValor : 0;
   $("pEspecial").hidden = !practicaEspecial;
-  if (practicaEspecial) $("pEspecial").innerHTML = `🎯 Practica tus errores: palabras con ${esc(practicaEspecial.join(", ").toUpperCase())} <button id="pEspOff">Volver a las pruebas normales</button>`;
+  if (practicaEspecial) $("pEspecial").innerHTML = `🎯 ${practicaEspecial.palabras ? `Palabras de tu última prueba: ${esc(practicaEspecial.palabras.join(", "))}` : `Practica tus errores: palabras con ${esc(practicaEspecial.letras.join(", ").toUpperCase())}`} <button id="pEspOff">Volver a las pruebas normales</button>`;
   if (pTextoId && !((pTipo === "tiempo" || retoActivo()) && TEXTOS.some(t => t.id === pTextoId && t.n === largoPrueba()))) pTextoId = null;
   const texto = practicaEspecial ? null : propio ? { t: pPropio.t, x: pPropio.x } : elegirTexto(largoPrueba());
   const lista = pTipo === "tiempo" && !practicaEspecial && !propio ? TEXTOS.filter(t => t.n === largoPrueba()) : [];
-  $("pTextos").style.display = lista.length > 1 ? "" : "none"; // .seg tiene display:flex, que anula hidden
-  $("pTextos").innerHTML = lista.length > 1 ? `<button data-t="" class="${!pTextoId ? "on" : ""}">Al azar</button>` + lista.map(t => `<button data-t="${t.id}" class="${pTextoId === t.id ? "on" : ""}">${esc(t.t)}${esTextoRanking(pValor, t.id) && !pSinTildes ? ` <small class="rk-chip">Ranking</small>` : ""}</button>`).join("") : "";
+  $("pTextos").style.display = lista.length > 1 ? "" : "none"; // tiene display:flex, que anula hidden
+  const deRk = pSinTildes ? null : lista.find(t => esTextoRanking(pValor, t.id));
+  $("pTextos").innerHTML = lista.length > 1 ? `<label for="pTextoSel">Texto</label> <select id="pTextoSel"><option value="">Al azar</option>${lista.map(t => `<option value="${t.id}"${pTextoId === t.id ? " selected" : ""}>${esc(t.t)}${t === deRk ? " (ranking)" : ""}</option>`).join("")}</select>${deRk && pTextoId !== deRk.id ? ` <button class="enlace" data-t="${deRk.id}">Competir en el ranking</button>` : ""}` : "";
   const deRanking = rkPreparar(dur, !practicaEspecial && !propio && !pSinTildes && porTiempo ? texto : null); // siempre se llama: así no queda un texto de ranking de la prueba anterior
-  $("pTitulo").innerHTML = (deRanking ? `<span class="rk-chip">Ranking</span> ` : "") + (practicaEspecial ? "<b>Practica tus errores</b> · 1 minuto con palabras que contienen las letras en las que más te equivocas" : propio ? "Texto propio: escríbelo completo lo más rápido posible y sin errores" : `<b>${esc(texto.t)}</b> · ${porTiempo ? `prueba de ${nombreModo("tiempo", pValor)}: escribe todo lo que puedas antes de que termine el tiempo` : `${pValor} palabras: escríbelas lo más rápido posible y sin errores`}`) + (pSinTildes ? " · <b>sin tildes</b>" : "") + (deRanking ? `<br><span class="nota">Este texto tiene ranking online: si terminas la prueba con al menos un 90 % de precisión y sin pausas, tu resultado se envía al <a href="/ranking-de-mecanografia#${texto.id}">ranking de ${nombreDur(dur)}</a>.</span>` : "");
+  $("pTitulo").innerHTML = (deRanking ? `<span class="rk-chip">Ranking</span> ` : "") + (practicaEspecial?.palabras ? "<b>Tus palabras difíciles</b> · 1 minuto con las palabras falladas o lentas de tu última prueba, mezcladas con otras corrientes" : practicaEspecial ? "<b>Practica tus errores</b> · 1 minuto con palabras que contienen las letras en las que más te equivocas" : propio ? "Texto propio: escríbelo completo lo más rápido posible y sin errores" : `<b>${esc(texto.t)}</b> · ${porTiempo ? `prueba de ${nombreModo("tiempo", pValor)}: escribe todo lo que puedas antes de que termine el tiempo` : `${pValor} palabras: escríbelas lo más rápido posible y sin errores`}`) + (pSinTildes ? " · <b>sin tildes</b>" : "") + (deRanking ? `<br><span class="nota">Este texto tiene ranking online: si terminas la prueba con al menos un 90 % de precisión y sin pausas, tu resultado se envía al <a href="/ranking-de-mecanografia#${texto.id}">ranking de ${nombreDur(dur)}</a>.</span>` : "");
   $("pTiempoL").textContent = porTiempo ? "segundos restantes" : "segundos";
   $("pTiempo").textContent = porTiempo ? dur : 0;
   $("pPalL").textContent = porTiempo ? "palabras escritas" : "palabras";
@@ -393,7 +442,7 @@ function paradaPractica(d) {
   anunciar(`Prueba detenida. ${d.ppm} palabras por minuto y ${d.precision} % de precisión. Este resultado no se guarda.`);
   r.hidden = false; r.scrollIntoView({ block: "nearest", behavior: "smooth" });
 }
-const modoPractica = () => practicaEspecial ? "debiles" : pTipo === "propio" ? "propio" : (pTipo === "tiempo" ? "t" : "w") + pValor;
+const modoPractica = () => practicaEspecial ? (practicaEspecial.palabras ? "falladas" : "debiles") : pTipo === "propio" ? "propio" : (pTipo === "tiempo" ? "t" : "w") + pValor;
 /* Sitúa el resultado frente a la media (Dhakal et al., 2018: 52 ppm; ver /velocidad-media-de-escritura)
    y, a quien va por debajo y no ha empezado el curso, le ofrece empezarlo. */
 const PPM_MEDIA = 52;
@@ -408,13 +457,14 @@ function comparativa(ppm) {
 function finPractica(d) {
   const p = P();
   const propio = pTipo === "propio" && !practicaEspecial;
+  const dificiles = !!practicaEspecial?.palabras; // se guarda como «propio»: palabras repetidas, no cuenta para récords ni logros
   const modo = modoPractica();
-  const ant = propio ? 0 : p.records[modo] || 0;
+  const ant = propio || dificiles ? 0 : p.records[modo] || 0;
   /* Precisión mínima: 85 % siempre; el usuario puede exigirse más en Ajustes */
   const minAcc = Math.max(85, +prefs().precMin || 85);
-  const valido = d.precision >= minAcc && !d.pausa && !propio && !pSinTildes;
+  const valido = d.precision >= minAcc && !d.pausa && !propio && !dificiles && !pSinTildes;
   if (valido && d.ppm > ant) p.records[modo] = d.ppm;
-  registrar(Object.assign({ tipo: propio ? "propio" : "practica", modo, ppm: d.ppm, acc: d.precision, seg: d.segundos, pal: d.palabras },
+  registrar(Object.assign({ tipo: propio || dificiles ? "propio" : "practica", modo, ppm: d.ppm, acc: d.precision, seg: d.segundos, pal: d.palabras },
     d.pausa ? { pausa: true } : {}, pSinTildes ? { sinTildes: true } : {}, d.precision < minAcc && d.precision >= 85 ? { bajaPrec: true } : {}));
   medir("test-terminado", { modo, ppm: d.ppm, precision: d.precision });
   const enReto = finReto(d);
@@ -427,7 +477,8 @@ function finPractica(d) {
   const botonReto = retoActivo() && RETO.mejor && !BD.clase ? `<button class="btn" data-a="compartir">Devolver el reto</button>` : "";
   const mins = Math.floor(d.segundos / 60), segs = Math.round(d.segundos % 60);
   const antesDeTiempo = pTipo === "tiempo" && !practicaEspecial && d.restante > 0;
-  const aviso = propio ? "Las pruebas con texto propio se guardan en tus estadísticas, pero no cuentan para los récords, los logros ni el certificado."
+  const aviso = dificiles ? "Este ejercicio repite pocas palabras, así que no cuenta para los récords. Vuelve ahora a una prueba normal y comprueba si te salen mejor."
+    : propio ? "Las pruebas con texto propio se guardan en tus estadísticas, pero no cuentan para los récords, los logros ni el certificado."
     : pSinTildes ? "Sin tildes la prueba es más fácil, así que el resultado se guarda en tus estadísticas, pero no cuenta para los récords, el ranking ni el certificado."
     : d.pausa ? "Has utilizado la pausa, así que el resultado se guarda en tus estadísticas, pero no cuenta para los récords ni para el certificado."
     : d.precision < minAcc ? `Con una precisión inferior al ${minAcc} % el resultado no cuenta como récord${minAcc > 85 ? " (es el mínimo que has elegido en Ajustes)" : ""}. Te recomendamos reducir un poco la velocidad.`
@@ -437,12 +488,13 @@ function finPractica(d) {
       <div class="stat"><b>${d.ppm}</b><span>palabras por minuto</span></div>
       <div class="stat"><b>${d.precision}%</b><span>precisión</span></div>
       <div class="stat"><b>${pTipo === "tiempo" && !practicaEspecial ? d.palabras : (mins ? `${mins}:${String(segs).padStart(2, "0")}` : segs + " s")}</b><span>${pTipo === "tiempo" && !practicaEspecial ? "palabras escritas" : "tiempo"}</span></div>
-      ${propio ? `<div class="stat"><b>${d.palabras}</b><span>palabras escritas</span></div>` : `<div class="stat"><b>${Math.max(ant, valido ? d.ppm : 0) || "–"}</b><span>tu récord en esta prueba</span></div>`}
+      ${propio || dificiles ? `<div class="stat"><b>${d.palabras}</b><span>palabras escritas</span></div>` : `<div class="stat"><b>${Math.max(ant, valido ? d.ppm : 0) || "–"}</b><span>tu récord en esta prueba</span></div>`}
     </div>
     ${propio || practicaEspecial ? "" : rkFin(d)}
     <p>${antesDeTiempo ? "Has completado el texto antes de que terminara el tiempo; la velocidad se ha calculado con el tiempo real. " : ""}${aviso} Equivale a <b>${d.cpm}</b> pulsaciones correctas por minuto.</p>
     ${valido && !practicaEspecial ? comparativa(d.ppm) : ""}
-    ${tf ? tf.abajo : ""}<div class="res-btns">${tf && tf.btns ? tf.btns.replace(" <kbd>Intro</kbd>", "") : ""}${botonReto}<button class="btn${botonReto || tf && tf.btns ? " ghost" : ""}" data-a="rep">${propio || pTextoId ? "Repetir este texto" : "Nueva prueba con otro texto"}</button>${propio ? `<button class="btn ghost" data-a="cambiar">Cambiar de texto</button>` : ""}${!botonReto && puedeCompartir ? `<button class="btn ghost" data-a="compartir">${BD.clase ? "Compartir resultado" : "Retar a un amigo"}</button>` : ""}${cert ? `<button class="btn ghost" data-a="cert">Ver mi certificado</button>` : ""}${botonErrores()}</div>
+    ${analisisHTML(motor.analisis(), d)}
+    ${tf ? tf.abajo : ""}<div class="res-btns">${dificiles ? `<button class="btn" data-a="normal">Volver a la prueba</button>` : ""}${tf && tf.btns ? tf.btns.replace(" <kbd>Intro</kbd>", "") : ""}${botonReto}<button class="btn${botonReto || dificiles || tf && tf.btns ? " ghost" : ""}" data-a="rep">${practicaEspecial ? "Repetir el ejercicio" : propio || pTextoId ? "Repetir este texto" : "Nueva prueba con otro texto"}</button>${propio ? `<button class="btn ghost" data-a="cambiar">Cambiar de texto</button>` : ""}${!botonReto && puedeCompartir ? `<button class="btn ghost" data-a="compartir">${BD.clase ? "Compartir resultado" : "Retar a un amigo"}</button>` : ""}${cert ? `<button class="btn ghost" data-a="cert">Ver mi certificado</button>` : ""}${botonErrores()}</div>
     ${typeof franjaGuardar === "function" ? franjaGuardar("Este resultado") : ""}`;
   ultimoResultado = { ppm: d.ppm, cpm: d.cpm, acc: d.precision, modo, texto: pTextoActual?.id, movil: TACTIL };
   anunciar(`${enReto || tf && tf.arriba ? r.querySelector("h2").textContent + ". " : ""}Prueba terminada: ${d.ppm} palabras por minuto, ${d.cpm} pulsaciones por minuto y ${d.precision} % de precisión.`);
@@ -454,6 +506,8 @@ $("pRes").addEventListener("click", e => {
   if (b.dataset.a === "cert") { abrirCertificado(); return; }
   if (b.dataset.a === "compartir") { abrirCompartir(resultadoReto(ultimoResultado)); return; }
   if (b.dataset.a === "errores") { practicarErrores(); return; }
+  if (b.dataset.a === "palabras") { practicarPalabras(); return; }
+  if (b.dataset.a === "normal") practicaEspecial = null;
   if (b.dataset.a === "cambiar") { pPropioEditar = true; recargarPractica(); $("ppTexto")?.focus(); return; }
   recargarPractica(true); motor.encuadrar();
 });
@@ -468,15 +522,16 @@ $("pOpc").addEventListener("click", e => {
 });
 $("pTextos").addEventListener("click", e => {
   const b = e.target.closest("button[data-t]"); if (!b) return;
-  pTextoId = b.dataset.t || null; recargarPractica();
+  pTextoId = b.dataset.t || null; recargarPractica(); $("pTextoSel").focus();
 });
+$("pTextos").addEventListener("change", e => { pTextoId = e.target.value || null; recargarPractica(); $("pTextoSel").focus(); });
 $("pEspecial").addEventListener("click", e => { if (e.target.id === "pEspOff") { practicaEspecial = null; recargarPractica(); } });
 $("pVerKb").addEventListener("change", () => { $("pKb").hidden = !$("pVerKb").checked; });
 $("pSinTildes").checked = pSinTildes;
 $("pSinTildes").addEventListener("change", () => { pSinTildes = $("pSinTildes").checked; recargarPractica(); });
 
 /* ================= ESTADÍSTICAS ================= */
-const NOMBRE_MODO = { debiles: "Practica tus errores" };
+const NOMBRE_MODO = { debiles: "Practica tus errores", falladas: "Palabras difíciles" };
 OPC_TIEMPO.forEach(o => NOMBRE_MODO["t" + o.v] = o.l);
 OPC_PALABRAS.forEach(o => NOMBRE_MODO["w" + o.v] = o.l + " palabras");
 RUTAS.estadisticas = () => {
@@ -523,7 +578,7 @@ RUTAS.estadisticas = () => {
     : "Todavía no hay datos suficientes. Cuando hayas escrito unas cuantas pruebas, aquí aparecerán las letras en las que más te equivocas y un ejercicio para practicarlas.";
 
   const hist = p.tests.slice(-15).reverse();
-  const nombre = t => t.tipo === "curso" ? (t.v === 3 ? `Curso · ${nivelPorId(t.id)?.t || ""}` : "Curso (versión anterior)") : t.tipo === "leccion" ? "Lección del curso antiguo" : t.tipo === "nivel" ? "Prueba de nivel" : t.tipo === "reto" ? `Competición · ${t.titulo || ""}` : t.tipo === "propio" ? "Prueba con texto propio" : `Prueba de ${NOMBRE_MODO[t.modo] || "práctica"}`;
+  const nombre = t => t.tipo === "curso" ? (t.v === 3 ? `Curso · ${nivelPorId(t.id)?.t || ""}` : "Curso (versión anterior)") : t.tipo === "leccion" ? "Lección del curso antiguo" : t.tipo === "nivel" ? "Prueba de nivel" : t.tipo === "reto" ? `Competición · ${t.titulo || ""}` : t.modo === "falladas" ? "Palabras difíciles" : t.tipo === "propio" ? "Prueba con texto propio" : `Prueba de ${NOMBRE_MODO[t.modo] || "práctica"}`;
   $("eHist").innerHTML = hist.length ? `<table class="stack"><thead><tr><th>Fecha</th><th>Ejercicio</th><th class="n">PPM</th><th class="n">Precisión</th></tr></thead><tbody>${hist.map(t => {
     const f = new Date(t.d);
     return `<tr><td>${f.toLocaleDateString("es-ES", { day: "numeric", month: "short" })} ${f.toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" })}</td><td>${esc(nombre(t))}</td><td class="n">${Number(t.ppm) || 0}</td><td class="n">${Number(t.acc) || 0} %</td></tr>`;

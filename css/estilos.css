@@ -790,7 +790,31 @@ body.insertable{background:var(--bg)}
 @media(max-width:600px){.comp-fin{text-align:left}.f-pista{flex-basis:100px}.rk-tabla{font-size:14px}.rk-tabla td,.rk-tabla th{padding:8px 6px}}
 .rk-chip{display:inline-block;font:500 11px var(--ui);letter-spacing:.02em;text-transform:uppercase;color:var(--red);border:1px solid currentColor;border-radius:4px;padding:0 5px;vertical-align:1px}
 .seg button.on .rk-chip{color:inherit}
-.p-textos{margin:-4px 0 14px;width:fit-content;max-width:100%}
+.p-textos{display:flex;align-items:center;flex-wrap:wrap;gap:6px 12px;margin:-4px 0 14px;font-size:15px}
+.p-textos label{color:var(--mute)}
+.p-textos select{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:0 10px;min-height:40px;max-width:100%}
+.p-textos select:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+/* Resultado: dónde pierdes velocidad (v48) */
+.analisis{border-top:1px solid var(--line);margin-top:18px;padding-top:16px}
+.analisis h3{font-size:17px;margin:0 0 12px}.analisis .btn{margin-top:14px}
+.an-graf{display:flex;align-items:flex-end;gap:4px;max-width:640px;margin-bottom:12px}
+.an-graf>div{flex:1;min-width:0;text-align:center;font-size:12px;line-height:1.5}
+.an-graf b{display:block;font-weight:500}.an-graf i{display:block;background:var(--ink);border-radius:2px 2px 0 0}
+.an-graf small{color:var(--mute);font-size:11px;white-space:nowrap}
+.an-pal{margin-top:12px}.an-pal h4{font-size:14px;font-weight:500;margin:0 0 6px}
+.an-pal span{display:inline-block;font:400 15px var(--mono);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:2px 8px;margin:0 2px 6px 0}
+/* Móvil: el área de escritura debe verse sin desplazarse (antes empezaba por debajo de la pantalla) */
+@media(max-width:600px){
+#v-practica .lead{font-size:15px;line-height:1.45;margin-bottom:14px}
+#v-practica .bar{gap:8px;margin-bottom:10px}
+#pTipo button{padding-inline:10px}#pTipo{width:100%;justify-content:space-between}
+#pOpc{width:100%}
+.p-textos{margin:0 0 10px;font-size:14px}
+#v-practica .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:8px}
+#v-practica .stats .stat b{font-size:22px}#v-practica .stats .stat span{display:block;font-size:11px;line-height:1.3}
+#v-practica .cita{font-size:14px}
+.an-graf small{font-size:9px}.an-graf b{font-size:11px}
+}
 .rk-res:not(:empty){margin-top:14px}.rk-res p{margin:0}.rk-res p+p{margin-top:6px}
 #rkPracticar{min-height:38px;padding:6px 14px;font-size:14px}
 .rk-res .res-btns{margin-top:10px}.rk-res:not(:empty){margin-bottom:12px}

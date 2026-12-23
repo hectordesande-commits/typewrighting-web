@@ -96,6 +96,7 @@ class Escritura {
     this.escrito = []; this.marcas = {}; this.wi = 0; this.errPalabra = false; this.empezado = false; this.fin = false; this.parado = false;
     this.pausado = false; this.huboPausa = false; this.tPausa = 0; this.msPausa = 0;
     this.sheet.classList.remove("pausa");
+    this.registro = []; this.falladas = new Set(); this.msPalabra = []; this.tPalabra = 0; // para analisis()
     this.pulsaciones = 0; this.aciertos = 0; this.t0 = 0; this.tFin = 0; this.limite = false;
     this.wordsEl.innerHTML = ""; this.pintadas = 0; this.espejo = []; this.inp.value = "";
     this.pintarHasta(LOTE_PALABRAS);
@@ -269,6 +270,32 @@ class Escritura {
       pausa: this.huboPausa
     };
   }
+  /* Segundos de escritura (sin contar las pausas) hasta ahora */
+  segundosActivos() { return Math.max(0, (this.tFin || performance.now()) - this.t0 - this.msPausa) / 1000; }
+  anotar(ok) { this.registro.push([this.segundosActivos(), ok]); if (!ok) this.falladas.add(this.wi); }
+  /* Resumen de la prueba para la pantalla de resultado (solo en memoria, no se guarda):
+     - serie: ppm (pulsaciones correctas / 5) de cada tramo de la prueba, con un máximo de 12 tramos
+     - falladas: palabras en las que se pulsó alguna tecla errónea, aunque se corrigiera
+     - lentas: palabras de 4 letras o más, sin errores, escritas a menos del 65 % de la velocidad propia */
+  analisis() {
+    const seg = this.op.modo === "tiempo" && this.datos().restante <= 0 ? this.op.dur : this.segundosActivos();
+    const paso = [1, 2, 3, 5, 10, 15, 30, 60, 120, 300].find(p => seg / p <= 12) || Math.ceil(seg / 12);
+    const n = Math.max(1, Math.round(seg / paso)), serie = [];
+    for (let i = 0; i < n; i++) {
+      const a = i * paso, b = i === n - 1 ? seg : a + paso;
+      const c = this.registro.filter(([t, ok]) => ok && t >= a && (t < b || i === n - 1)).length;
+      serie.push({ a, b, ppm: Math.round(c / 5 / Math.max(b - a, 0.5) * 60) });
+    }
+    const limpia = i => this.palabras[i].replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, "");
+    const unicas = l => { const v = new Set(); return l.filter(w => w && !v.has(w.toLowerCase()) && v.add(w.toLowerCase())); };
+    const falladas = unicas([...this.falladas].filter(i => i < this.palabras.length).map(limpia));
+    const ritmo = this.msPalabra.map((ms, i) => ms && this.escrito[i] === this.palabras[i] ? ms / (this.palabras[i].length + 1) : 0);
+    const validos = ritmo.filter(Boolean).sort((x, y) => x - y), mediana = validos[validos.length >> 1] || 0;
+    const lentas = validos.length < 8 ? [] : unicas(ritmo.map((r, i) => [r, i])
+      .filter(([r, i]) => i > 0 && r > mediana / 0.65 && !this.falladas.has(i) && limpia(i).length >= 4)
+      .sort((x, y) => y[0] - x[0]).map(([, i]) => limpia(i))).filter(w => !falladas.some(f => f.toLowerCase() === w.toLowerCase()));
+    return { serie, falladas, lentas: lentas.slice(0, 5), pulsaciones: this.pulsaciones, errores: this.pulsaciones - this.aciertos, seg };
+  }
   cambio() {
     if (this.btnParar) this.btnParar.disabled = !this.enMarcha();
     if (this.btnPausa) {
@@ -305,7 +332,7 @@ class Escritura {
     if (bloqueo && !(ch === " " && !t.length)) { // un espacio al principio de una palabra no hace nada, igual que sin bloqueo
       const correcto = ch === " " ? t === w : w[t.length] === ch;
       if (!correcto) {
-        this.pulsaciones++; this.fallo();
+        this.pulsaciones++; this.anotar(false); this.fallo();
         const pos = ch === " " ? t.length : (w[t.length] === undefined ? w.length : t.length);
         (this.marcas[this.wi] ||= {})[pos] = ch;
         this.pintarPalabra(this.wi);
@@ -318,7 +345,8 @@ class Escritura {
     }
     if (ch === " ") {
       if (!t.length) return;
-      this.pulsaciones++; const ok = t === w; if (ok) this.aciertos++;
+      this.pulsaciones++; const ok = t === w; if (ok) this.aciertos++; this.anotar(ok);
+      const ahoraS = this.segundosActivos(); this.msPalabra[this.wi] = (this.msPalabra[this.wi] || 0) + (ahoraS - this.tPalabra) * 1000; this.tPalabra = ahoraS;
       /* El error suena UNA vez: si ya sonó al fallar una letra de esta palabra, el espacio suena como una tecla normal */
       if (typeof sonarTecla === "function") sonarTecla(ok || this.errPalabra ? "espacio" : "error");
       this.errPalabra = false;
@@ -331,7 +359,7 @@ class Escritura {
       if (this.op.modo === "tiempo" && this.op.generar && this.wi >= this.palabras.length - 40) this.anadirMas();
     } else {
       const esperado = w[t.length]; const ok = esperado === ch;
-      this.pulsaciones++; if (ok) this.aciertos++; else { this.fallo(); this.errPalabra = true; if (t.length < w.length) (this.marcas[this.wi] ||= {})[t.length] = ch; }
+      this.pulsaciones++; this.anotar(ok); if (ok) this.aciertos++; else { this.fallo(); this.errPalabra = true; if (t.length < w.length) (this.marcas[this.wi] ||= {})[t.length] = ch; }
       if (typeof sonarTecla === "function") sonarTecla(ok ? "ok" : "error");
       this.op.onTecla?.(esperado ?? "", ok);
       if (this.pasaLimite()) return;
