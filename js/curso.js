@@ -585,6 +585,7 @@ function arrancarRonda() {
       $("lFallos").textContent = `${d.fallos}/${maxF}`; $("lFallosW").classList.toggle("alerta", d.fallos >= maxF - 2);
     },
     onReinicio: () => { $("lecRes").hidden = true; fallosTeclas = {}; },
+    onEmpezar: () => { if (!l.nivel) medirInicio("nivel-empezado", l.id, { nivel: l.id, libre: LIBRE }); },
     onFin: d => l.nivel ? finPrueba(d) : finEjercicio(l, d, maxF)
   });
   marcarNuevas(l);

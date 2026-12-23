@@ -356,6 +356,7 @@ RUTAS.practica = () => {
       $("pPal").textContent = porTiempo ? d.palabras : `${d.palabras}/${objetivo}`;
     },
     onReinicio: () => { $("pRes").hidden = true; },
+    onEmpezar: () => { const modo = modoPractica(); medirInicio("test-empezado", modo, { modo }); },
     onFin: d => finPractica(d),
     /* Parar y Reiniciar (botones y atajos Esc / Ctrl + Enter).
        Reiniciar pone OTRO texto: repetir el mismo inflaría la velocidad porque ya te sabes el principio. */
@@ -379,12 +380,22 @@ function paradaPractica(d) {
   anunciar(`Prueba detenida. ${d.ppm} palabras por minuto y ${d.precision} % de precisión. Este resultado no se guarda.`);
   r.hidden = false; r.scrollIntoView({ block: "nearest", behavior: "smooth" });
 }
+const modoPractica = () => practicaEspecial ? "debiles" : pTipo === "propio" ? "propio" : (pTipo === "tiempo" ? "t" : "w") + pValor;
+/* Sitúa el resultado frente a la media (Dhakal et al., 2018: 52 ppm; ver /velocidad-media-de-escritura)
+   y, a quien va por debajo y no ha empezado el curso, le ofrece empezarlo. */
+const PPM_MEDIA = 52;
+function comparativa(ppm) {
+  const media = `<a href="/velocidad-media-de-escritura">media de un estudio con 168.000 personas</a>`;
+  if (ppm >= PPM_MEDIA) return `<p>La ${media} es de ${PPM_MEDIA} palabras por minuto.</p>`;
+  const conCurso = Object.values(P().curso3 || {}).some(n => n && n.hecho);
+  return `<p>La ${media} es de ${PPM_MEDIA} palabras por minuto.${conCurso ? "" : ` Si todavía miras el teclado, el margen de mejora está en usar todos los dedos: <a href="/curso-mecanografia" data-curso-desde-test>empieza el curso gratuito</a>.`}</p>`;
+}
 /* Prueba completa. Si se ha usado la pausa, se guarda en estadísticas pero NO cuenta para récords,
    logros de velocidad ni certificado: con pausas se puede descansar y escribir solo a ráfagas. */
 function finPractica(d) {
   const p = P();
   const propio = pTipo === "propio" && !practicaEspecial;
-  const modo = practicaEspecial ? "debiles" : propio ? "propio" : (pTipo === "tiempo" ? "t" : "w") + pValor;
+  const modo = modoPractica();
   const ant = propio ? 0 : p.records[modo] || 0;
   /* Precisión mínima: 85 % siempre; el usuario puede exigirse más en Ajustes */
   const minAcc = Math.max(85, +prefs().precMin || 85);
@@ -414,6 +425,7 @@ function finPractica(d) {
     </div>
     ${propio || practicaEspecial ? "" : rkFin(d)}
     <p>${antesDeTiempo ? "Has completado el texto antes de que terminara el tiempo; la velocidad se ha calculado con el tiempo real. " : ""}${aviso} Equivale a <b>${d.cpm}</b> pulsaciones correctas por minuto.</p>
+    ${valido && !practicaEspecial ? comparativa(d.ppm) : ""}
     <div class="res-btns"><button class="btn" data-a="rep">${propio || pTextoId ? "Repetir este texto" : "Nueva prueba con otro texto"}</button>${propio ? `<button class="btn ghost" data-a="cambiar">Cambiar de texto</button>` : ""}${puedeCompartir ? `<button class="btn ghost" data-a="compartir">Compartir resultado</button>` : ""}${cert ? `<button class="btn ghost" data-a="cert">Ver mi certificado</button>` : ""}${botonErrores()}</div>
     ${typeof franjaGuardar === "function" ? franjaGuardar("Este resultado") : ""}`;
   ultimoResultado = { ppm: d.ppm, cpm: d.cpm, acc: d.precision, modo };
@@ -421,6 +433,7 @@ function finPractica(d) {
   r.hidden = false; r.scrollIntoView({ block: "nearest", behavior: "smooth" });
 }
 $("pRes").addEventListener("click", e => {
+  if (e.target.closest("[data-curso-desde-test]")) { medir("test-a-curso"); return; }
   const b = e.target.closest("button"); if (!b || b.closest("#pRank")) return; // los botones del ranking los gestiona ranking.js
   if (b.dataset.a === "cert") { abrirCertificado(); return; }
   if (b.dataset.a === "compartir") { abrirCompartir(ultimoResultado); return; }

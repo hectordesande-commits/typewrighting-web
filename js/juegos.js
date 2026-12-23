@@ -82,6 +82,7 @@ function empezarJuego() {
   Object.assign(juego, { activo: true, pausa: false, t0: 0, puntos: 0, buffer: "", aciertos: 0, errores: 0 });
   $("jHud").innerHTML = JUEGOS[juego.tipo].hud();
   $("jCampo").innerHTML = ""; $("jEscrito").innerHTML = "&nbsp;";
+  medirInicio("juego-empezado", juego.tipo, { juego: juego.tipo });
   JUEGOS[juego.tipo].empezar();
   if (juego.activo) juego.raf = requestAnimationFrame(bucleJuego);
 }

@@ -280,6 +280,7 @@ class Escritura {
   empezar() {
     this.empezado = true; this.t0 = performance.now(); this.sheet.classList.add("typing");
     this.arrancarReloj();
+    this.op.onEmpezar?.();
   }
   terminar() {
     if (this.fin) return;

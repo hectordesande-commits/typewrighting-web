@@ -18,6 +18,15 @@
   document.head.appendChild(s);
 })();
 
+/* Inicio de una prueba, un nivel o un juego: una sola vez por página y clave, para que
+   Reiniciar no infle la cuenta. Comparado con los eventos de final, da el abandono. */
+const iniciosMedidos = new Set();
+function medirInicio(evento, clave, datos) {
+  if (iniciosMedidos.has(evento + clave)) return;
+  iniciosMedidos.add(evento + clave);
+  medir(evento, datos);
+}
+
 /* Evento con nombre y datos opcionales. Nunca rompe la web si Umami no carga
    (bloqueadores de anuncios, sin conexión…). Si el script aún no ha cargado,
    lo reintenta unos segundos. */
