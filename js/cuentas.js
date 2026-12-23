@@ -370,7 +370,7 @@ function pintarCuenta(vista, email) {
       <label>Contraseña<input name="pass" type="password" required minlength="8" autocomplete="new-password" placeholder="Mínimo 8 caracteres"></label>
       ${!prof && typeof aliasSugerido === "function" ? `<div class="rk-alta"><label class="comp-acepto"><input type="checkbox" name="rkAcepto"> Quiero aparecer en el ranking online (tengo 14 años o más)</label>
       <div class="rk-alias-fila" hidden><input name="rkAlias" maxlength="20" autocomplete="off" spellcheck="false" aria-label="Alias para el ranking" value="${esc(aliasSugerido())}">
-      <span class="letra-pequena">Este es tu alias. Tus resultados válidos en las pruebas de ranking se publicarán con él. Puedes cambiarlo o salir en Ajustes.</span></div></div>` : ""}
+      <span class="letra-pequena">Este es tu alias. Tu mejor resultado en las pruebas de 1, 3 y 5 minutos se publicará con él. Puedes cambiarlo o salir en Ajustes.</span></div></div>` : ""}
       <label class="comp-acepto nl-alta"><input type="checkbox" name="nlAcepto"> Quiero recibir la newsletter (un correo al mes como máximo; puedo darme de baja cuando quiera)</label>${msg}
       <button class="btn" type="submit">Crear cuenta</button></form>
       <p class="letra-pequena">Al crear la cuenta aceptas el <a href="#aviso-legal" data-cerrar>aviso legal</a> y confirmas que has leído la <a href="#privacidad" data-cerrar>política de privacidad</a>. Si tienes menos de 14 años, necesitas permiso de tu madre, padre o tutor.</p>

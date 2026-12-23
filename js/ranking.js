@@ -1,10 +1,10 @@
 /* =========================================================
    RANKING ONLINE DE LAS PRÁCTICAS
-   - Hay pocos rankings a propósito (con poco tráfico, muchos rankings
-     saldrían vacíos): uno por duración, 1, 3 y 5 minutos, cada uno con
-     un TEXTO FIJO de la práctica (TEXTOS_RANKING). Se añadirán más cuando
-     haya gente.
-   - Se juega en la práctica normal: al elegir el texto del ranking, el
+   - Un ranking por duración (1, 3 y 5 minutos), común a TODOS los textos de esa
+     duración: cuenta la mejor marca de cada persona y se dice en qué texto la
+     consiguió. Pocos a propósito: con poco tráfico, un ranking por texto saldría vacío.
+   - TEXTOS_RANKING: un texto de cada duración, con el que se pide su ranking al servidor.
+   - Se juega en la práctica normal: al terminar cualquier prueba de esas duraciones, el
      resultado se envía al servidor (funciones rk_* de Supabase, ver
      supabase-ranking.sql), que lo valida con su propio reloj, el ritmo de
      pulsaciones, la precisión mínima (90 %) y el máximo de 200 ppm.
@@ -16,8 +16,9 @@
 const TEXTOS_RANKING = { 60: "ceramica", 180: "voluntario", 300: "panaderia" };
 const RK_PREC_MIN = 90, RK_PPM_MAX = 200;
 const RK_ACTIVO = !!(typeof CONFIG !== "undefined" && CONFIG.supabaseUrl && CONFIG.supabaseKey);
-const textoRanking = seg => TEXTOS.find(t => t.id === TEXTOS_RANKING[seg]);
-const esTextoRanking = (seg, id) => !BD.clase && TEXTOS_RANKING[seg] === id;
+const hashRk = seg => seg === 60 ? "1-minuto" : `${seg / 60}-minutos`;
+const paginaRk = seg => "/test-de-mecanografia-" + hashRk(seg);
+const esTextoRanking = (seg, id) => !BD.clase && !!TEXTOS_RANKING[seg] && !EN_SEMANAL; // el reto semanal va aparte (reto-semanal.js)
 const nombreDur = seg => seg === 60 ? "1 minuto" : `${seg / 60} minutos`;
 
 /* ---------- Alias (misma comprobación que rk_alias_motivo() en el servidor, que es la que manda) ----------
@@ -114,7 +115,7 @@ async function sincronizarAliasRk(vuelve) { // vuelve = acaba de pulsar «Volver
 if (RK_ACTIVO) esperarSesion().then(() => sincronizarAliasRk());
 
 /* ---------- En la práctica: se llama desde app.js ---------- */
-/* Preparar una prueba: solo cuenta si es por tiempo con el texto del ranking de esa duración */
+/* Preparar una prueba: cuentan las de 1, 3 y 5 minutos con cualquier texto de la web */
 const fueraRk = () => !!BD.clase || typeof prefs === "function" && !!prefs().rkFuera; // «Salir del ranking» en Ajustes: no se envía nada
 function rkPreparar(seg, texto) {
   rk.token = null; rk.tiempos = [];
@@ -170,7 +171,7 @@ async function puestoSinCuenta(d, texto, seg) {
   const ppm = Math.round(d.correctos / 5 / (seg / 60) * 10) / 10;
   let linea = "";
   try {
-    const r = await rpcRk("rk_ranking", { p_clave: null, p_texto: texto.id });
+    const r = await rpcRk("rk_ranking", { p_clave: null, p_texto: TEXTOS_RANKING[seg] });
     const delante = (r.filas || []).filter(f => f.ppm > ppm).length, total = (r.total || 0) + 1;
     linea = delante >= 50 && r.total > 50 ? `Con ${Math.round(ppm)} ppm quedarías fuera de los 50 primeros del ranking de ${nombreDur(seg)}.` : `Con ${Math.round(ppm)} ppm estarías en el puesto ${delante + 1} de ${total} del ranking de ${nombreDur(seg)}.`;
   } catch (e) {}
@@ -180,9 +181,10 @@ async function puestoSinCuenta(d, texto, seg) {
 }
 function pintarRkRes(res, texto) {
   const e = $("pRank"); if (!e) return;
-  const enlace = `<a href="/ranking-de-mecanografia#${esc(texto.id)}">ranking de ${nombreDur(rk.seg)}</a>`;
+  const enlace = `<a href="/ranking-de-mecanografia#${hashRk(rk.seg)}">ranking de ${nombreDur(rk.seg)}</a>`;
   if (res.estado !== "ok") { e.innerHTML = `<p class="nota">${esc(textoMotivoRk(res.motivo))}</p>`; return; }
   rk.alias = res.alias;
+  delete rkCache[rk.seg]; pintarPaneles();
   if (!res.alias && !conSesion()) {
     e.innerHTML = `<p><b>Con este resultado estarías en el puesto ${res.puesto} de ${res.total} del ${enlace}.</b></p>
       <p class="nota">Para aparecer en el ranking necesitas una cuenta gratuita. Tu resultado queda guardado: cuando la crees o inicies sesión en este navegador, pasará a tu cuenta.</p>
@@ -198,7 +200,7 @@ function bloqueUnirse() {
   rk.propuesto = rk.propuesto || aliasSugerido();
   return `<div class="rk-unirse" id="rkUnirse">
     <div class="res-btns"><button class="btn" data-a="rk-unirme">Aparecer en el ranking como «${esc(rk.propuesto)}»</button><button class="btn ghost" data-a="rk-otro">Elegir otro alias</button></div>
-    <p class="nota">Solo se pide una vez: a partir de ahora, cada resultado válido en las pruebas de ranking se publicará automáticamente con tu alias. Al pulsar confirmas que tienes 14 años o más (o el permiso de tu madre, padre o tutor). Puedes cambiar el alias o salir del ranking cuando quieras en Ajustes. <a href="/privacidad#ranking">Más información</a></p>
+    <p class="nota">Solo se pide una vez: a partir de ahora, tu mejor resultado en las pruebas de 1, 3 y 5 minutos se publicará automáticamente con tu alias, junto al texto en el que lo hiciste. Al pulsar confirmas que tienes 14 años o más (o el permiso de tu madre, padre o tutor). Puedes cambiar el alias o salir del ranking cuando quieras en Ajustes. <a href="/privacidad#ranking">Más información</a></p>
     <p class="cuenta-msg error" id="rkUnirseMsg" hidden></p>
   </div>`;
 }
@@ -263,47 +265,72 @@ document.addEventListener("click", e => {
 const DURS_RANKING = Object.keys(TEXTOS_RANKING).map(Number);
 let rkVista = DURS_RANKING[0];
 RUTAS.reto = arg => {
-  const h = location.hash.slice(1), porId = DURS_RANKING.find(s => TEXTOS_RANKING[s] === h);
+  const h = location.hash.slice(1), porId = DURS_RANKING.find(s => hashRk(s) === h || TEXTOS.some(t => t.id === h && t.n === OPC_TIEMPO.find(o => o.v === s).n)); // también los enlaces antiguos, con el id del texto
   if (porId) rkVista = porId;
   $("rkTipo").innerHTML = DURS_RANKING.map(s => `<button type="button" data-t="${s}" class="${s === rkVista ? "on" : ""}">${nombreDur(s)}</button>`).join("");
   cargarRanking();
 };
 async function cargarRanking(seg = rkVista) {
   rkVista = seg;
-  const t = textoRanking(seg);
   document.querySelectorAll("#rkTipo button").forEach(b => b.classList.toggle("on", +b.dataset.t === seg));
-  $("rkTexto").innerHTML = `Texto: <b>${esc(t.t)}</b> · prueba de ${nombreDur(seg)}`;
-  $("rkPracticar").href = `${seg === 60 ? "/test-de-mecanografia-1-minuto" : seg === 180 ? "/test-de-mecanografia-3-minutos" : "/test-de-mecanografia-5-minutos"}?texto=${t.id}`;
-  $("rkPracticar").textContent = `Practicar este texto (${nombreDur(seg)})`;
+  $("rkPracticar").href = paginaRk(seg);
+  $("rkPracticar").textContent = `Hacer la prueba de ${nombreDur(seg)}`;
   if (!RK_ACTIVO) { $("rkInfo").textContent = "El ranking no está disponible en esta versión de la web."; return; }
   $("rkInfo").textContent = "Cargando el ranking…";
   try {
     await esperarSesion();
-    const r = await rpcRk("rk_ranking", { p_clave: claveJugador(false), p_texto: t.id });
+    const r = await rpcRk("rk_ranking", { p_clave: claveJugador(false), p_texto: TEXTOS_RANKING[seg] });
     if (rkVista === seg) pintarRanking(r, seg);
   } catch (e) {
     $("rkInfo").textContent = "El ranking no está disponible en este momento. Inténtalo de nuevo más tarde.";
     $("rkTabla").innerHTML = ""; $("rkYo").innerHTML = "";
   }
 }
+/* Tabla de clasificación, con el texto de cada marca. La usan esta página y el panel de la práctica. */
+function tablaRk(filas, seg) {
+  if (!filas.length) return "";
+  const texto = f => { const t = TEXTOS.find(x => x.id === (f.texto || TEXTOS_RANKING[seg])); return t ? `<a href="/test-de-mecanografia?texto=${t.id}">${esc(t.t)}</a>` : ""; };
+  return `<table class="rk-tabla rk-textos"><caption class="sr">Ranking de la prueba de ${nombreDur(seg)}</caption>
+    <thead><tr><th scope="col">Puesto</th><th scope="col">Alias</th><th scope="col">ppm</th><th scope="col">Precisión</th></tr></thead>
+    <tbody>${filas.map(f => `<tr${f.yo ? ` class="yo"` : ""}><td>${f.pos}</td><td>${f.alias ? esc(f.alias) : "<i>Tú (sin publicar)</i>"}${f.yo && f.alias ? ` <span class="rk-tu">(tú)</span>` : ""}<small>${texto(f)}</small></td><td><b>${Math.round(f.ppm)}</b></td><td>${f.prec}%</td></tr>`).join("")}</tbody></table>`;
+}
+/* Panel de la práctica: los 5 primeros de esa duración y tu puesto. Se guarda un minuto para no repetir la consulta. */
+const rkCache = {};
+async function rkPanel(el, seg) {
+  el.hidden = !RK_ACTIVO || !TEXTOS_RANKING[seg] || !!BD.clase;
+  el.dataset.seg = seg;
+  if (el.hidden) return;
+  const cab = `<h2>Ranking de ${nombreDur(seg)}</h2>`, pie = `<p class="nota"><a href="/ranking-de-mecanografia#${hashRk(seg)}">Ver el ranking completo</a></p>`;
+  const pinta = r => {
+    if (el.dataset.seg !== String(seg)) return;
+    const f = (r.filas || []).slice(0, 5), yo = r.yo && !f.some(x => x.yo) ? `<p>Tu puesto: <b>${r.yo.pos}.º</b> de ${r.total}, con ${Math.round(r.yo.ppm)} ppm.</p>` : "";
+    el.innerHTML = cab + `<p class="nota">Vale cualquier texto de ${nombreDur(seg)}, con un ${RK_PREC_MIN} % de precisión o más y sin pausas.</p>` + (f.length ? tablaRk(f, seg) : `<p>Todavía no hay nadie. El primer resultado lo encabezará.</p>`) + yo + pie;
+  };
+  const c = rkCache[seg];
+  if (c && Date.now() - c.d < 6e4) { pinta(c.r); return; }
+  if (!el.innerHTML.startsWith(cab)) el.innerHTML = cab + `<p class="nota">Cargando el ranking…</p>`;
+  try {
+    await esperarSesion();
+    const r = await rpcRk("rk_ranking", { p_clave: null, p_texto: TEXTOS_RANKING[seg] });
+    rkCache[seg] = { d: Date.now(), r }; pinta(r);
+  } catch (e) { if (el.dataset.seg === String(seg)) el.innerHTML = cab + `<p class="nota">El ranking no está disponible en este momento.</p>`; }
+}
 function pintarRanking(r, seg) {
   const filas = r.filas || [], n = r.total || 0, quien = n === 1 ? "1 participante" : `${n} participantes`;
   rk.alias = r.alias;
   $("rkInfo").textContent = n === 0 ? "Todavía no hay nadie en este ranking. Quien publique el primer resultado lo encabezará."
     : n < 5 ? `${quien}. El ranking acaba de empezar: los primeros puestos están al alcance de cualquiera.` : `${quien}.`;
-  $("rkTabla").innerHTML = filas.length ? `<table class="rk-tabla"><caption class="sr">Ranking de la prueba de ${nombreDur(seg)}</caption>
-    <thead><tr><th scope="col">Puesto</th><th scope="col">Alias</th><th scope="col">ppm</th><th scope="col">Precisión</th></tr></thead>
-    <tbody>${filas.map(f => `<tr${f.yo ? ` class="yo"` : ""}><td>${f.pos}</td><td>${f.alias ? esc(f.alias) : "<i>Tú (sin publicar)</i>"}${f.yo && f.alias ? ` <span class="rk-tu">(tú)</span>` : ""}</td><td><b>${Math.round(f.ppm)}</b></td><td>${f.prec}%</td></tr>`).join("")}</tbody></table>` : "";
+  $("rkTabla").innerHTML = tablaRk(filas, seg);
   const yo = r.yo, fuera = yo && !filas.some(f => f.yo);
   let pie = fuera ? `<p>Tu posición: <b>${yo.pos}.º</b> con ${Math.round(yo.ppm)} ppm.</p>` : "";
   if (r.cuenta && r.alias) pie += `<p class="nota">Apareces como <b>${esc(r.alias)}</b>. <button class="enlace" data-a="alias">Cambiar alias</button> · <button class="enlace" data-a="borrar">Borrar mis datos del ranking</button></p>`;
   else if (r.cuenta && fueraRk()) pie += `<p class="nota">Has salido del ranking: tus resultados no se envían. Puedes volver en Ajustes.</p>`;
   else if (r.cuenta) pie += bloqueUnirse();
-  else if (BD.clase) pie += `<p class="nota">Con el código de clase puedes practicar este texto, pero tu marca no se publica en el ranking.</p>`;
+  else if (BD.clase) pie += `<p class="nota">Con el código de clase puedes hacer estas pruebas, pero tu marca no se publica en el ranking.</p>`;
   else pie += `<p class="nota">Regístrate para salir en el ranking y guardar tus resultados. <button class="enlace" data-a="rk-cuenta">Crear cuenta gratuita</button> · <button class="enlace" data-a="rk-entrar">Iniciar sesión</button></p>`;
   $("rkYo").innerHTML = pie;
 }
-$("rkTipo").addEventListener("click", e => { const b = e.target.closest("button[data-t]"); if (b) { history.replaceState(null, "", "#" + TEXTOS_RANKING[b.dataset.t]); cargarRanking(+b.dataset.t); } });
+$("rkTipo").addEventListener("click", e => { const b = e.target.closest("button[data-t]"); if (b) { history.replaceState(null, "", "#" + hashRk(+b.dataset.t)); cargarRanking(+b.dataset.t); } });
 $("rkYo").addEventListener("click", async e => {
   const b = e.target.closest("button"); if (!b) return;
   if (b.dataset.a === "alias") {
@@ -322,8 +349,8 @@ function pintarRankingAjustes() {
   if (!RK_ACTIVO) { el.innerHTML = ""; return; }
   let txt, btns;
   if (fueraRk()) { txt = "Has salido del ranking: tus resultados no se envían ni se publican."; btns = `<button class="btn ghost" data-rk="volver">Volver al ranking</button>`; }
-  else if (conCuenta() && rk.alias) { txt = `Apareces como <b>${esc(rk.alias)}</b>. Tus resultados válidos en las pruebas de ranking se publican automáticamente.`; btns = `<button class="btn ghost" data-rk="alias">Cambiar alias</button><button class="btn ghost" data-rk="salir">Salir del ranking</button>`; }
-  else if (conCuenta()) { txt = "Con tu primer resultado en una prueba de ranking podrás aparecer con un alias."; btns = `<button class="btn ghost" data-rk="salir">No participar</button>`; }
+  else if (conCuenta() && rk.alias) { txt = `Apareces como <b>${esc(rk.alias)}</b>. Tu mejor resultado en las pruebas de 1, 3 y 5 minutos se publica automáticamente.`; btns = `<button class="btn ghost" data-rk="alias">Cambiar alias</button><button class="btn ghost" data-rk="salir">Salir del ranking</button>`; }
+  else if (conCuenta()) { txt = "Con tu primer resultado en una prueba de 1, 3 o 5 minutos podrás aparecer con un alias."; btns = `<button class="btn ghost" data-rk="salir">No participar</button>`; }
   else { txt = "Para aparecer en el ranking necesitas una cuenta. Sin cuenta, tus resultados no se envían."; btns = ""; }
   el.innerHTML = `<div><b>Participación</b><span>${txt}</span></div><div class="aj-rk-btns">${btns}</div>`;
 }

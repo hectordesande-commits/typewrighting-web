@@ -950,7 +950,7 @@ body.en-clase #nav [data-v=reto],body.en-clase .reto-mini,body.en-clase .nl-caja
 .cl-prueba-acc{display:flex;gap:16px;align-items:center}.cl-prueba .enlace{color:inherit}.cl-acc{align-items:center}
 
 /* ---------- Retos entre amigos (reto.js) ---------- */
-.con-reto #v-practica .bar,.con-reto #pTextos,.con-reto .p-opciones label:has(#pSinTildes){display:none!important}
+.con-reto #v-practica .bar,.con-reto #pVolver,.con-reto .p-opciones label:has(#pSinTildes){display:none!important}
 .reto-caja{border:1px solid var(--line);border-radius:10px;padding:16px 20px;margin:0 0 20px;max-width:640px}
 .reto-caja p{margin:0}.reto-caja .nota{margin-top:10px}
 .reto-fin{border-bottom:1px solid var(--line);margin-bottom:18px;padding-bottom:18px}
@@ -1032,3 +1032,33 @@ body.en-clase #nav [data-v=reto],body.en-clase .reto-mini,body.en-clase .nl-caja
 .texto-muestra{margin:22px 0;padding-left:18px;border-left:2px solid var(--line)}
 .texto-muestra h3{margin-top:0}.texto-muestra .nota{margin-left:8px}
 @media(max-width:600px){.conv>span{display:none}.conv:not(.conv-netas) label{flex-basis:100%}.conv-netas label{flex-basis:120px}}
+
+/* ---------- Práctica: lista de textos y texto abierto (v52) ---------- */
+#v-practica:not(.en-lista) .p-lista{display:none}
+#v-practica.en-lista :is(.stats,#pTitulo,#pMotor,.p-opciones,#pKb,#pRes),#v-practica.en-texto .bar{display:none}
+body:not([data-preset]) #v-practica:not(.en-texto,.sin-motor) :is(.stats,.p-opciones){display:none}
+body:not([data-preset],[data-reto]) #v-practica.en-texto .lead{display:none}
+.p-lista:empty{min-height:520px}
+.lt-cab{display:flex;align-items:center;flex-wrap:wrap;gap:10px 20px;margin:6px 0 26px;color:var(--mute);font-size:15px}.lt-cab b{color:var(--ink)}
+.lt-tit{font-size:18px;margin:0 0 4px}
+.lt{list-style:none;margin:0 0 28px;padding:0}
+.lt li{display:grid;grid-template-columns:minmax(0,1fr) 130px 90px 96px;align-items:center;gap:8px 20px;border-bottom:1px solid var(--line);padding:10px 0}
+.lt.lt-nueva li{grid-template-columns:minmax(0,1fr) 96px}
+.lt-t{all:unset;cursor:pointer;display:block;min-width:0}.lt-t b{display:block;font-weight:600}.lt-t span{display:block;color:var(--mute);font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lt-t:hover b{text-decoration:underline;text-underline-offset:3px}
+.lt-n{font-size:14px;color:var(--mute);font-variant-numeric:tabular-nums}.lt-n b{color:var(--ink);font-size:16px}.lt-n small{display:block;font-size:12px}
+.lt .btn{justify-content:center;width:100%}
+.p-volver{margin:0 0 12px}.p-volver[hidden]{display:none}
+#v-practica.en-texto .cita b{display:block;font-size:20px;font-weight:600}
+.p-paneles{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:18px;margin-top:28px;align-items:start}.p-paneles[hidden]{display:none}
+.p-paneles .card{margin:0}.p-paneles .card[hidden]{display:none}.p-paneles h2{font-size:18px;margin:0 0 4px}.p-paneles .nota{margin:0 0 10px}.p-paneles .nota:last-child{margin:12px 0 0}
+.rk-tabla.hist-t td:first-child,.rk-tabla.hist-t th:first-child{width:auto;font-family:inherit}.rk-tabla.hist-t :is(td,th):nth-child(n+2){text-align:right;font-variant-numeric:tabular-nums}
+.rk-textos small{display:block;font-size:13px}.rk-textos small a{color:var(--mute)}
+#eFiltros{margin:0}#eFiltros[hidden]{display:none}#eGraf{margin:14px 0 18px}#eMas{margin-top:14px}
+@media(max-width:600px){
+.lt-cab .btn{width:100%;justify-content:center}.lt-cab{margin:4px 0 18px}
+.lt li{grid-template-columns:auto auto minmax(0,1fr);gap:6px 18px}.lt .lt-t{grid-column:1/-1}.lt li .btn{width:auto;justify-self:end}
+.lt.lt-nueva li{grid-template-columns:minmax(0,1fr) auto}.lt.lt-nueva .lt-t{grid-column:auto}
+.lt li:has(.lt-no+.lt-no){grid-template-columns:minmax(0,1fr) auto}.lt li:has(.lt-no+.lt-no) .lt-t{grid-column:auto}.lt li:has(.lt-no+.lt-no) .lt-no{display:none}
+.p-paneles .card{padding:18px 16px}
+}
