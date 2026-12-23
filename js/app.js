@@ -320,9 +320,14 @@ function practicarErrores() {
   if (!k.length) { aviso("Todavía no hay datos suficientes sobre tus errores. Realiza alguna prueba más."); return; }
   practicaEspecial = k;
   if (vistaActual === "practica") { recargarPractica(true); motor?.encuadrar(); }
-  else location.hash = "practica"; // todas las páginas tienen la sección de práctica: se abre sin recargar
+  else location.href = "/test-de-mecanografia?errores=1"; // cada página solo trae su sección: la de práctica lo lee al abrirse
 }
+let pErroresUrl = new URLSearchParams(location.search).get("errores") === "1";
 RUTAS.practica = () => {
+  if (pErroresUrl) { // viene del botón «Practica tus errores» de Estadísticas
+    pErroresUrl = false; history.replaceState(null, "", location.pathname);
+    const k = teclasDebiles(P()); if (k.length) practicaEspecial = k;
+  }
   prepararReto(); // /reto: el enlace fija el texto y la duración (reto.js)
   const propio = pTipo === "propio" && !practicaEspecial;
   const opciones = pTipo === "tiempo" ? OPC_TIEMPO : OPC_PALABRAS;

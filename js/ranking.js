@@ -91,13 +91,18 @@ function esperarSesion() {
 /* Al crear la cuenta se marca (o no) «Tengo 14 años o más y acepto aparecer en el ranking» con un alias
    (user_metadata rk_acepto / rk_alias). Con sesión: si aceptó y aún no tiene alias en el servidor, se le pone;
    si no aceptó, no participa (prefs.rkFuera) hasta que lo active en Ajustes. */
-async function sincronizarAliasRk() {
+async function sincronizarAliasRk(vuelve) { // vuelve = acaba de pulsar «Volver al ranking»
   if (!RK_ACTIVO || !conSesion()) return;
   try {
     const r = await rpcRk("rk_vincular", { p_clave: null });
     rk.alias = r && r.alias;
     const meta = (sesion.user && sesion.user.user_metadata) || {};
     if (!rk.alias && meta.rk_acepto === true && !fueraRk()) {
+      // Pudo salir del ranking en otro dispositivo y este no saberlo todavía: manda lo guardado en su cuenta
+      if (vuelve !== true) {
+        const { data, error } = await sb.from("progreso").select("datos").maybeSingle();
+        if (error || data?.datos?.prefs?.rkFuera || fueraRk()) return;
+      }
       const a = motivoAlias(meta.rk_alias) ? aliasSugerido() : meta.rk_alias;
       let x = await rpcRk("rk_publicar", { p_clave: null, p_alias: a, p_acepto: true });
       if (x.error === "ocupado") x = await rpcRk("rk_publicar", { p_clave: null, p_alias: aliasSugerido(), p_acepto: true });
@@ -106,7 +111,7 @@ async function sincronizarAliasRk() {
     if (!rk.alias && meta.rk_acepto === false && prefs().rkFuera === undefined) cambiarPref("rkFuera", true);
   } catch (e) {}
 }
-if (RK_ACTIVO) esperarSesion().then(sincronizarAliasRk);
+if (RK_ACTIVO) esperarSesion().then(() => sincronizarAliasRk());
 
 /* ---------- En la práctica: se llama desde app.js ---------- */
 /* Preparar una prueba: solo cuenta si es por tiempo con el texto del ranking de esa duración */
@@ -304,8 +309,8 @@ $("rkYo").addEventListener("click", async e => {
     $("rkYo").insertAdjacentHTML("beforeend", formAlias(rk.alias));
     b.closest("p").remove(); $("rkAlias").focus(); $("rkAlias").select();
   } else if (b.dataset.a === "borrar") {
-    if (!confirm("Se borrarán tu alias y todos tus resultados del ranking. Tus estadísticas no cambian. ¿Continuar?")) return;
-    try { await rpcRk("rk_borrar", { p_clave: null }); aviso("Tus datos del ranking se han borrado."); cargarRanking(); }
+    if (!confirm("Se borrarán tu alias y todos tus resultados del ranking y no se enviarán los próximos. Tus estadísticas no cambian. ¿Continuar?")) return;
+    try { await rpcRk("rk_borrar", { p_clave: null }); rk.alias = null; cambiarPref("rkFuera", true); aviso("Tus datos del ranking se han borrado."); cargarRanking(); }
     catch (x) { aviso(textoMotivoRk("red")); }
   }
 });
@@ -324,7 +329,7 @@ function pintarRankingAjustes() {
 $("ajRanking")?.addEventListener("click", async e => {
   const b = e.target.closest("button[data-rk]"); if (!b) return;
   const a = b.dataset.rk;
-  if (a === "volver") { cambiarPref("rkFuera", false); pintarRankingAjustes(); sincronizarAliasRk(); return; }
+  if (a === "volver") { cambiarPref("rkFuera", false); pintarRankingAjustes(); sincronizarAliasRk(true); return; }
   if (a === "alias") { $("ajRanking").insertAdjacentHTML("afterend", formAlias(rk.alias)); b.disabled = true; $("rkAlias").focus(); $("rkAlias").select(); return; }
   if (a === "salir") {
     if (!confirm("Se borrarán tu alias y tus resultados del ranking y no se enviarán los próximos. Tus estadísticas no cambian. ¿Continuar?")) return;

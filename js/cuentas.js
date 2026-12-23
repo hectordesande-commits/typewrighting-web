@@ -95,7 +95,10 @@ function fusionar(a, b, sumar) {
   r.certNombre = a.certNombre || b.certNombre || "";
   const fins = [a.cursoFin, b.cursoFin].filter(Boolean); // fecha de fin de curso: la primera
   if (fins.length) r.cursoFin = Math.min(...fins); else delete r.cursoFin;
-  r.prefs = ((b.prefs && b.prefs.t) || 0) > ((a.prefs && a.prefs.t) || 0) ? b.prefs : a.prefs || {};
+  // Preferencias: las más recientes. Al pasar lo de invitado a la cuenta mandan las de la cuenta: si no, se perdería
+  // el rol de profesor o la decisión de salir del ranking por haber cambiado el tema antes de iniciar sesión
+  const conPrefs = p => !!p.prefs && Object.keys(p.prefs).length > 0;
+  r.prefs = sumar ? (conPrefs(a) ? a.prefs : b.prefs || {}) : ((b.prefs && b.prefs.t) || 0) > ((a.prefs && a.prefs.t) || 0) ? b.prefs : a.prefs || {};
   return r;
 }
 
@@ -163,7 +166,7 @@ async function entrar(user) {
   const nombre = (user.user_metadata && (user.user_metadata.full_name || user.user_metadata.name)) || (user.email || "").split("@")[0];
   const perfil = BD.perfiles[id] || Almacen.perfilVacio(nombre, user.email);
   Object.assign(perfil, { nombre, email: user.email || "", invitado: false });
-  if (!perfil.prefs || !perfil.prefs.t) perfil.prefs = Object.assign({}, BD.perfiles[inv].prefs); // conserva tema, teclado…
+  if (!perfil.prefs || !perfil.prefs.t) perfil.prefs = Object.assign({}, BD.perfiles[inv].prefs, { t: 0 }); // conserva tema, teclado… en cuentas nuevas; si la cuenta ya tiene las suyas, ganan (t: 0)
   BD.perfiles[id] = perfil;
   BD.cuenta = { uid: user.id, email: user.email || "" };
   const migrar = tieneProgreso(BD.perfiles[inv]);
