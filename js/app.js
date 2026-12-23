@@ -148,6 +148,8 @@ document.addEventListener("keydown", e => {
   const a = document.activeElement;
   if (a === motor.inp) return;
   if (a && (a.tagName === "INPUT" || a.tagName === "SELECT" || a.tagName === "TEXTAREA")) return;
+  /* En la portada, las teclas solo van a la frase si está a la vista y sin terminar: quien lee más abajo no salta arriba */
+  if (motor.op.portada && (motor.fin || !motor.aLaVista())) return;
   if (e.key === "Escape") { motor.teclaEsc(); return; }
   if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); motor.pedirReinicio(); return; }
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "p" && motor.op.controles && motor.enMarcha()) { e.preventDefault(); motor.alternarPausa(); return; }
@@ -199,14 +201,14 @@ function animarJuegoPalabras() {
 RUTAS.inicio = () => {
   const p = P();
   animarJuegoPalabras();
-  pintarTeclado($("kbHero"));
-  $("leyenda").innerHTML = ["mi", "ai", "ci", "ii", "id", "cd", "ad", "md"].map(d => `<span><i style="background:var(--f-${d})"></i>${DEDOS[d].nombre}</span>`).join("");
+  iniciarPortada(); // frase para escribir en la portada (portada.js)
   const hechas = nivelesHechos(progreso()), act = nivelActual(p);
   $("ctaCurso").textContent = hechas ? `Continuar · unidad ${act.m}, ${act.jefe ? "examen" : "nivel " + act.s}` : "Comenzar el curso gratuito";
   $("ctaCurso").href = hechas ? `/curso-mecanografia${enlaceNivel(act)}` : "/curso-mecanografia";
   $("retoMini").innerHTML = `<b>Ranking online:</b> compite en las pruebas de 1, 3 y 5 minutos →`;
   const prac = p.tests.filter(t => t.tipo === "practica" || t.tipo === "reto");
   const mejor = Math.max(0, ...prac.map(t => t.ppm));
+  $("tilesInicio").hidden = !hechas && !p.tests.length; // a quien llega por primera vez no se le enseñan cuatro ceros
   $("tilesInicio").innerHTML = [
     [`${hechas}/${NIVELES.length}`, "niveles del curso"],
     [mejor || "–", "tu récord (ppm)"],

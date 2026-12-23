@@ -11,7 +11,7 @@ function cambiarPref(clave, valor) {
   p.prefs = Object.assign(prefs(), { [clave]: valor, t: Date.now() });
   guardar(); aplicarPrefs();
   if (clave === "teclado" && antes !== valor && vistaActual !== "inicio") ir(); // repinta teclados e indicaciones
-  if (clave === "teclado" && vistaActual === "inicio") pintarTeclado($("kbHero"));
+  if (clave === "teclado" && vistaActual === "inicio") { pintarTeclado($("kbHero")); motor?.iluminar(); }
   if (clave === "objetivo" && vistaActual === "inicio") pintarObjetivo();
   if (clave === "sonido" && valor) sonidoTecla(false); // muestra de cómo suena
   if (clave === "sonidoError" && valor) sonidoError();

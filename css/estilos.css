@@ -522,9 +522,9 @@ main:focus{outline:none}
 #pMotor:empty,#rMotor:empty,#lecMotor:empty{min-height:245px}
 #pOpc:empty{min-height:46px}#pTitulo:empty,#rTitulo:empty{min-height:24px}
 #mundos:empty{min-height:1290px}#rSemana:empty{min-height:58px}
-#tilesInicio:empty{min-height:96px}#kbHero:empty{min-height:220px}#leyenda:empty{min-height:74px}
+#hpMotor:empty{min-height:134px}#kbHero:empty{min-height:220px}#hpDedo{min-height:1.6em}
 @media(min-width:601px){#pKb:empty,#rKb:empty{min-height:260px}}
-@media(max-width:600px){#pMotor:empty,#rMotor:empty,#lecMotor:empty{min-height:208px}#pOpc:empty{min-height:86px}#pTitulo:empty{min-height:48px}#mundos:empty{min-height:1910px}#tilesInicio:empty{min-height:217px}#kbHero:empty{min-height:200px}#leyenda:empty{min-height:101px}}
+@media(max-width:600px){#pMotor:empty,#rMotor:empty,#lecMotor:empty{min-height:208px}#pOpc:empty{min-height:86px}#pTitulo:empty{min-height:48px}#mundos:empty{min-height:1910px}#hpMotor:empty{min-height:158px}}
 .comp-texto{font-size:14px;color:var(--mute)}
 #mCompartir canvas{width:100%;height:auto;border:1px solid var(--line);border-radius:6px;margin:6px 0 10px}
 .e-errores{margin:0 0 14px;font-size:15px;color:var(--mute)}.e-errores b{color:var(--ink)}
@@ -952,3 +952,15 @@ body.en-clase #nav [data-v=reto],body.en-clase .reto-mini,body.en-clase .nl-caja
 .gr-invitar .comp-apps{border:0;padding:0;margin:0 0 12px}.gr-invitar .nota{margin:0}
 .gr-exp{list-style:none;margin:0 0 16px;padding:0}.gr-exp li{padding:6px 0;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:12px}
 #v-grupos details h3{margin-top:22px}
+
+/* Prueba de la portada (portada.js): el texto se ve nítido desde el principio, sin aviso encima */
+.hero-grid{grid-template-areas:"txt prueba" "mas prueba";grid-template-rows:auto 1fr;row-gap:0}
+.hero-txt{grid-area:txt}.hero-mas{grid-area:mas}.hero-kb{grid-area:prueba}
+.hp-ayuda{margin:0 0 10px;font-weight:500}
+#hpMotor .view{height:calc(2 * 2.1em)}
+#hpMotor .sheet:not(.pausa) .hint{display:none}
+#hpRes{margin:0}#hpRes h2:focus{outline:none}
+.hp-enviar{margin-top:14px;text-align:left}
+@media(max-width:860px){.hero-grid{grid-template-areas:"txt" "prueba" "mas";grid-template-rows:none}.hero-mas{margin-top:28px}}
+@media(max-width:600px){#kbHero,#hpDedo{display:none}#hpMotor .view{height:calc(3 * 2.1em)}}
+@media(hover:none) and (pointer:coarse){#kbHero,#hpDedo{display:none}}

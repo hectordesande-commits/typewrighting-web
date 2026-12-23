@@ -60,6 +60,7 @@ const ATAJO_PAUSA = ES_MAC ? "⌘ + P" : "Ctrl + P";
 const LOTE_PALABRAS = 300;
 /* En móviles y tabletas no hay Esc ni atajos: los avisos hablan de tocar y de los botones */
 const TACTIL = window.matchMedia?.("(hover: none) and (pointer: coarse)").matches || false;
+const ANDROID = /Android/i.test(navigator.userAgent);
 const AVISO_INICIO = op => op.controles ? "El tiempo empieza a contar con la primera letra que escribas." : TACTIL ? "Toca aquí para comenzar" : "Haz clic aquí o pulsa una tecla para comenzar";
 const AVISO_OTRA = TACTIL ? "Pulsa Reiniciar para comenzar otra" : `Pulsa Esc o ${ATAJO_REINICIO} para comenzar otra`;
 
@@ -96,7 +97,7 @@ class Escritura {
     this.pausado = false; this.huboPausa = false; this.tPausa = 0; this.msPausa = 0;
     this.sheet.classList.remove("pausa");
     this.pulsaciones = 0; this.aciertos = 0; this.t0 = 0; this.tFin = 0; this.limite = false;
-    this.wordsEl.innerHTML = ""; this.pintadas = 0;
+    this.wordsEl.innerHTML = ""; this.pintadas = 0; this.espejo = []; this.inp.value = "";
     this.pintarHasta(LOTE_PALABRAS);
     this.sheet.classList.remove("typing");
     this.aviso(AVISO_INICIO(this.op));
@@ -104,6 +105,7 @@ class Escritura {
     this.op.onReinicio?.();
     requestAnimationFrame(() => this.colocar());
   }
+  aLaVista() { const r = this.sheet.getBoundingClientRect(); return r.height > 0 && r.top >= 0 && r.bottom <= innerHeight; }
   enfocar() { this.inp.focus({ preventScroll: true }); }
   /* Mueve la página para que se vean enteros los marcadores, el texto y el teclado en pantalla.
      Se hace ANTES de escribir: al elegir o abrir el ejercicio, al enfocar el área de escritura, al pasar de ronda
@@ -338,6 +340,8 @@ class Escritura {
       if (this.wi === this.palabras.length - 1 && this.escrito[this.wi] === w && !(this.op.modo === "tiempo" && this.op.generar)) {
         this.wi++; this.terminar(); return;
       }
+      /* Portada: al llegar a la última letra se acaba aunque haya errores (no hay que adivinar que falta un espacio) */
+      if (this.op.portada && this.wi === this.palabras.length - 1 && this.escrito[this.wi]?.length >= w.length) { this.wi++; this.terminar(); return; }
     }
     this.colocar(); this.cambio();
   }
@@ -361,8 +365,24 @@ class Escritura {
     const n = this.op.teclado?.querySelector(".k.next");
     if (n) { n.classList.add("miss"); setTimeout(() => n.classList.remove("miss"), 180); }
   }
+  /* Android: el teclado agrupa las letras de cada palabra (composición) y solo las entrega al pulsar espacio,
+     así que no se veía nada mientras se escribía. Aquí se compara el contenido del campo con lo último visto y se
+     aplica la diferencia letra a letra. El campo no se vacía hasta reiniciar: vaciarlo confunde al teclado.
+     espejo = [letra, si el motor la aceptó]; al borrar una letra que no se aceptó no se borra nada en el motor. */
+  sincronizarAndroid() {
+    const nuevo = [...this.inp.value], viejo = this.espejo;
+    let i = 0; while (i < nuevo.length && i < viejo.length && nuevo[i] === viejo[i][0]) i++;
+    while (viejo.length > i) { if (viejo.pop()[1]) this.borrar(); }
+    for (const ch of nuevo.slice(i)) {
+      const antes = this.wi + "|" + (this.escrito[this.wi] || "").length;
+      this.escribir(ch);
+      if (this.espejo !== viejo) return; // se ha reiniciado
+      viejo.push([ch, antes !== this.wi + "|" + (this.escrito[this.wi] || "").length]);
+    }
+  }
   enlazar() {
     const inp = this.inp;
+    if (ANDROID) inp.style.width = "100%"; // con 1 px de ancho, el cursor vuelve al principio al aceptar una palabra
     this.sheet.addEventListener("click", () => { if (this.fin) { this.pedirReinicio(); return; } if (this.pausado) { this.reanudar(); return; } this.enfocar(); });
     // Botones: no quitan el foco del área de escritura al pulsarlos con el ratón
     [this.btnParar, this.btnReini, this.btnPausa].forEach(b => b?.addEventListener("mousedown", e => e.preventDefault()));
@@ -400,10 +420,11 @@ class Escritura {
       if (el) { el.classList.add("press"); setTimeout(() => el.classList.remove("press"), 110); }
     });
     inp.addEventListener("input", e => {
+      if (ANDROID) { this.sincronizarAndroid(); return; }
       if (e.isComposing || e.inputType === "insertCompositionText") return;
       for (const ch of (e.data || inp.value)) this.escribir(ch);
       inp.value = "";
     });
-    inp.addEventListener("compositionend", e => { for (const ch of (e.data || "")) this.escribir(ch); inp.value = ""; });
+    inp.addEventListener("compositionend", e => { if (ANDROID) return; for (const ch of (e.data || "")) this.escribir(ch); inp.value = ""; });
   }
 }
