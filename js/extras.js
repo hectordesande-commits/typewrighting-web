@@ -6,37 +6,110 @@
    ========================================================= */
 
 /* El ranking online (antes «reto diario» y «competición semanal») está en js/ranking.js */
-/* ================= LOGROS ================= */
-const mejorPpm = (p, tipos = ["practica", "reto"]) => Math.max(0, ...p.tests.filter(t => tipos.includes(t.tipo) && t.acc >= 85 && !t.pausa && !t.sinTildes && !t.bajaPrec).map(t => t.ppm));
-const superadas = p => nivelesHechos(p);
+/* ================= LOGROS =================
+   Cada logro: g grupo · ic texto de la medalla · t nombre · d cómo se consigue · v(p) lo que llevas · m la meta.
+   Se consigue cuando v llega a m; ok(p) lo sustituye si lo que cuenta es lo mejor de siempre y v es lo de ahora (rachas).
+   u: unidad de lo que falta. sinClase: en una clase no se puede conseguir (el ranking está cerrado a los alumnos).
+   Los conseguidos se guardan en p.logros[id] con su fecha y no se pierden. NO cambiar los id. */
+const pruebaValida = t => t.acc >= 85 && !t.pausa && !t.sinTildes && !t.bajaPrec;
+const mejorPpm = (p, tipos = ["practica", "reto"]) => Math.max(0, ...p.tests.filter(t => tipos.includes(t.tipo) && pruebaValida(t)).map(t => t.ppm));
 const hechoNivel = (p, id) => { migrarCurso(p); return !!p.curso3?.[id]?.hecho; };
+/* Diferencia entre la mejor prueba válida y la primera */
+function mejoraPpm(p) {
+  const l = p.tests.filter(t => ["practica", "reto"].includes(t.tipo) && pruebaValida(t));
+  return l.length ? Math.max(...l.map(t => t.ppm)) - l[0].ppm : 0;
+}
+/* Pruebas seguidas con un 95 % o más: [la serie de ahora, la más larga] */
+function seriePrecisa(p) {
+  let n = 0, max = 0;
+  p.tests.filter(t => t.tipo === "practica" && !t.sinTildes).forEach(t => { n = t.acc >= 95 ? n + 1 : 0; max = Math.max(max, n); });
+  return [n, max];
+}
+/* La racha más larga de siempre (p.dias son fechas AAAA-MM-DD) */
+function mejorRacha(p) {
+  let n = 0, max = 0, ant = null;
+  [...new Set(p.dias)].sort().forEach(d => { const x = Date.parse(d + "T00:00:00Z"); n = ant !== null && x - ant === 864e5 ? n + 1 : 1; ant = x; max = Math.max(max, n); });
+  return max;
+}
+const JUEGOS_TODOS = ["tren", "cantina", "dibujo", "carrera", "lluvia", "teclas"];
+const GRUPOS_LOGROS = { curso: "Curso", velocidad: "Velocidad", precision: "Precisión", constancia: "Constancia", pruebas: "Pruebas", juegos: "Juegos" };
+const logroPpm = (n, t) => ({ id: "p" + n, g: "velocidad", ic: "" + n, t, d: `Alcanza ${n} palabras por minuto en una prueba`, v: p => mejorPpm(p), m: n, u: "palabras por minuto" });
+const logroExamen = (id, ic, t, d, unidad) => ({ id, g: "curso", ic, t, d, v: p => +hechoNivel(p, examenDe(unidad)), m: 1 });
+const logroRacha = (n, t) => ({ id: "racha" + n, g: "constancia", ic: "" + n, t, d: `Practica ${n} días seguidos`, v: p => racha(p), m: n, u: "días", ok: p => mejorRacha(p) >= n });
 const LOGROS = [
-  { id: "primera", ic: "1", t: "Primeros pasos", d: "Supera tu primer nivel del curso", ok: p => superadas(p) >= 1 },
-  { id: "fila", ic: "F", t: "Fila central", d: "Aprueba el examen de la unidad 1", ok: p => hechoNivel(p, examenDe(1)) },
-  { id: "abc", ic: "Ñ", t: "Abecedario completo", d: "Aprueba el examen de la unidad 3", ok: p => hechoNivel(p, examenDe(3)) },
-  { id: "graduado", ic: "🎓", t: "Graduado", d: "Aprueba el examen final del curso", ok: p => hechoNivel(p, examenDe(10)) },
-  { id: "perfecto", ic: "★", t: "Perfeccionista", d: "Consigue 3 estrellas en 10 niveles", ok: p => NIVELES.filter(l => p.curso3?.[l.id]?.estrellas === 3 && !p.curso3[l.id].migrado).length >= 10 },
-  { id: "p30", ic: "30", t: "Buen ritmo", d: "Alcanza 30 ppm en una prueba", ok: p => mejorPpm(p) >= 30 },
-  { id: "p50", ic: "50", t: "Veloz", d: "Alcanza 50 ppm en una prueba", ok: p => mejorPpm(p) >= 50 },
-  { id: "p70", ic: "70", t: "Relámpago", d: "Alcanza 70 ppm en una prueba", ok: p => mejorPpm(p) >= 70 },
-  { id: "preciso", ic: "✓", t: "Precisión total", d: "Completa una prueba de 40 palabras o más sin ningún error", ok: p => p.tests.some(t => t.tipo === "practica" && /^w/.test(t.modo) && t.modo !== "w20" && t.acc === 100) },
-  { id: "racha3", ic: "3", t: "Constancia", d: "Practica 3 días seguidos", ok: p => racha(p) >= 3 },
-  { id: "racha7", ic: "7", t: "Una semana entera", d: "Practica 7 días seguidos", ok: p => racha(p) >= 7 },
-  { id: "retos", ic: "R", t: "Retador", d: "Completa 5 pruebas de ranking", ok: p => Object.keys(p.retos).length >= 5 || p.tests.filter(t => t.rk).length >= 5 },
-  { id: "maraton", ic: "M", t: "Maratón", d: "Completa una prueba de 10 minutos o de 400 palabras", ok: p => p.tests.some(t => t.tipo === "practica" && ["t600", "t1200", "w400", "w800"].includes(t.modo) && t.acc >= 85) },
-  { id: "jugon", ic: "J", t: "Gran jugador", d: "Consigue 500 puntos en Lluvia de palabras", ok: p => (p.juegos.lluvia || 0) >= 500 }
+  { id: "primera", g: "curso", ic: "1", t: "Primeros pasos", d: "Supera tu primer nivel del curso", v: p => nivelesHechos(p), m: 1 },
+  logroExamen("fila", "F", "Fila central", "Aprueba el examen de la unidad 1", 1),
+  logroExamen("abc", "Ñ", "Abecedario completo", "Aprueba el examen de la unidad 3", 3),
+  { id: "perfecto", g: "curso", ic: "★", t: "Perfeccionista", d: "Consigue 3 estrellas en 10 niveles", v: p => { migrarCurso(p); return NIVELES.filter(l => p.curso3?.[l.id]?.estrellas === 3 && !p.curso3[l.id].migrado).length; }, m: 10, u: "niveles" },
+  { id: "medio", g: "curso", ic: "½", t: "Medio curso", d: `Supera ${Math.ceil(NIVELES.length / 2)} niveles del curso`, v: p => nivelesHechos(p), m: Math.ceil(NIVELES.length / 2), u: "niveles" },
+  logroExamen("graduado", "🎓", "Graduado", "Aprueba el examen final del curso", 10),
+  { id: "completo", g: "curso", ic: "" + NIVELES.length, t: "Sin saltarse nada", d: `Supera los ${NIVELES.length} niveles del curso`, v: p => nivelesHechos(p), m: NIVELES.length, u: "niveles" },
+
+  logroPpm(20, "En marcha"), logroPpm(30, "Buen ritmo"), logroPpm(40, "Con soltura"), logroPpm(50, "Veloz"), logroPpm(70, "Relámpago"), logroPpm(90, "Fuera de serie"),
+  { id: "mejora", g: "velocidad", ic: "+10", t: "Cada vez mejor", d: "Supera tu primera prueba en 10 palabras por minuto", v: mejoraPpm, m: 10, u: "palabras por minuto de mejora" },
+
+  { id: "serie", g: "precision", ic: "95", t: "Pulso firme", d: "Haz 5 pruebas seguidas con un 95 % de precisión o más", v: p => seriePrecisa(p)[0], m: 5, u: "pruebas seguidas", ok: p => seriePrecisa(p)[1] >= 5 },
+  { id: "fino", g: "precision", ic: "98", t: "Mano segura", d: "Consigue un 98 % de precisión en una prueba de 3 minutos o más", v: p => +p.tests.some(t => t.tipo === "practica" && ["t180", "t300", "t600", "t1200"].includes(t.modo) && t.acc >= 98 && !t.sinTildes), m: 1 },
+  { id: "preciso", g: "precision", ic: "✓", t: "Precisión total", d: "Completa una prueba de 40 palabras o más sin ningún error", v: p => +p.tests.some(t => t.tipo === "practica" && /^w/.test(t.modo) && t.modo !== "w20" && t.acc === 100), m: 1 },
+
+  logroRacha(3, "Constancia"), logroRacha(7, "Una semana entera"), logroRacha(30, "Un mes entero"),
+  { id: "dias10", g: "constancia", ic: "10", t: "Costumbre", d: "Practica 10 días, aunque no sean seguidos", v: p => new Set(p.dias).size, m: 10, u: "días" },
+  { id: "hora1", g: "constancia", ic: "1 h", t: "La primera hora", d: "Suma 1 hora de práctica entre el curso y las pruebas", v: p => Math.floor((p.tiempo || 0) / 60), m: 60, u: "minutos" },
+  { id: "hora10", g: "constancia", ic: "10 h", t: "Diez horas", d: "Suma 10 horas de práctica entre el curso y las pruebas", v: p => Math.floor((p.tiempo || 0) / 3600), m: 10, u: "horas" },
+
+  { id: "prueba1", g: "pruebas", ic: "1", t: "Primera prueba", d: "Completa una prueba de velocidad", v: p => p.tests.filter(t => t.tipo === "practica").length, m: 1 },
+  { id: "textos10", g: "pruebas", ic: "10", t: "Buen lector", d: "Escribe 10 textos distintos", v: p => new Set(p.tests.filter(t => t.tipo === "practica").map(textoDe).filter(Boolean)).size, m: 10, u: "textos" },
+  { id: "retos", g: "pruebas", ic: "R", t: "Retador", d: "Completa 5 pruebas de ranking", v: p => Math.max(Object.keys(p.retos).length, p.tests.filter(t => t.rk).length), m: 5, u: "pruebas", sinClase: true },
+  { id: "maraton", g: "pruebas", ic: "M", t: "Maratón", d: "Completa una prueba de 10 minutos o de 400 palabras", v: p => +p.tests.some(t => t.tipo === "practica" && ["t600", "t1200", "w400", "w800"].includes(t.modo) && t.acc >= 85), m: 1 },
+
+  { id: "seis", g: "juegos", ic: "6", t: "Los seis juegos", d: "Consigue puntos en los seis juegos", v: p => JUEGOS_TODOS.filter(j => p.juegos[j] > 0).length, m: JUEGOS_TODOS.length, u: "juegos" },
+  { id: "tren", g: "juegos", ic: "T", t: "Fin de trayecto", d: "Completa las 8 estaciones del Tren de las letras", v: p => p.juegos.tren || 0, m: 8, u: "estaciones" },
+  { id: "laminas", g: "juegos", ic: "D", t: "Galería completa", d: "Descubre las 8 láminas del Dibujo escondido", v: p => p.juegos.dibujo || 0, m: 8, u: "láminas" },
+  { id: "jugon", g: "juegos", ic: "J", t: "Gran jugador", d: "Consigue 500 puntos en Lluvia de palabras", v: p => p.juegos.lluvia || 0, m: 500, u: "puntos" }
 ];
+const tieneLogro = (p, l) => !!p.logros[l.id];
+const logrosVisibles = p => LOGROS.filter(l => !(l.sinClase && enClase()) || tieneLogro(p, l));
+const cuentaLogros = p => { const l = logrosVisibles(p); return [l.filter(x => tieneLogro(p, x)).length, l.length]; };
+const medallaHTML = (l, on) => `<span class="medalla${on ? " on" : ""}${l.ic.length > 2 ? " larga" : ""}" aria-hidden="true">${esc(l.ic)}</span>`;
+let logrosNuevos = []; // conseguidos desde el último resultado, para enseñarlos en él
 function comprobarLogros() {
-  const p = P(), nuevos = LOGROS.filter(l => !p.logros[l.id] && l.ok(p));
+  const p = P(), nuevos = LOGROS.filter(l => !tieneLogro(p, l) && (l.ok ? l.ok(p) : l.v(p) >= l.m));
   if (!nuevos.length) return;
-  nuevos.forEach(l => p.logros[l.id] = Date.now());
+  nuevos.forEach(l => { p.logros[l.id] = Date.now(); medir("logro-conseguido", { logro: l.id }); });
+  logrosNuevos.push(...nuevos);
   guardar();
-  aviso(`<span class="medalla on">${esc(nuevos[0].ic)}</span><span><b>Logro conseguido</b><br>${esc(nuevos[0].t)}${nuevos.length > 1 ? ` y ${nuevos.length - 1} más` : ""}</span>`);
+  aviso(`${medallaHTML(nuevos[0], true)}<span><b>Logro conseguido</b><br>${esc(nuevos[0].t)}${nuevos.length > 1 ? ` y ${nuevos.length - 1} más` : ""}</span>`);
+}
+/* Los pendientes que ya están empezados, del más cercano al más lejano */
+const avanceLogro = (p, l) => Math.max(0, Math.min(l.m, l.v(p)));
+function logrosCercanos(p, grupos) {
+  return logrosVisibles(p).filter(l => l.m > 1 && !tieneLogro(p, l) && (!grupos || grupos.includes(l.g))).map(l => [l, avanceLogro(p, l)])
+    .filter(([, n]) => n > 0).sort((a, b) => b[1] / b[0].m - a[1] / a[0].m).map(([l]) => l);
+}
+/* Bajo el resultado de una prueba, un nivel o una partida: lo recién conseguido y el siguiente más cercano */
+function logrosResultado(...grupos) {
+  const p = P(), nuevos = logrosNuevos, sig = logrosCercanos(p, grupos)[0];
+  logrosNuevos = [];
+  if (!nuevos.length && !sig) return "";
+  const vistos = nuevos.slice(0, 3), resto = nuevos.length - vistos.length;
+  return `<div class="res-logros">${vistos.map(l => `<p class="res-logro">${medallaHTML(l, true)}<span><b>Logro conseguido: ${esc(l.t)}</b><br>${esc(l.d)}</span></p>`).join("")}${resto ? `<p>Y ${pl(resto, "logro")} más.</p>` : ""}
+    <p class="res-sig">${sig ? `Siguiente logro: <b>${esc(sig.t)}</b> (llevas ${avanceLogro(p, sig)} de ${sig.m} ${esc(sig.u)}). ` : ""}<a href="/estadisticas?ver=logros">Ver tus logros</a></p></div>`;
 }
 function pintarLogros() {
-  const p = P();
-  $("eLogrosN").textContent = `${Object.keys(p.logros).length} de ${LOGROS.length} conseguidos`;
-  $("eLogros").innerHTML = LOGROS.map(l => `<div class="logro ${p.logros[l.id] ? "on" : ""}" title="${esc(l.d)}"><span class="medalla ${p.logros[l.id] ? "on" : ""}">${esc(l.ic)}</span><b>${esc(l.t)}<span class="sr">${p.logros[l.id] ? " (conseguido)" : " (pendiente)"}</span></b><small>${esc(l.d)}</small></div>`).join("");
+  comprobarLogros(); // de los cercanos se enseña uno por grupo; los logros añadidos después se reconocen a quien ya los tenía hechos
+  const p = P(), [n, total] = cuentaLogros(p), cerca = logrosCercanos(p).filter((l, i, L) => L.findIndex(x => x.g === l.g) === i).slice(0, 3), ancho = innerWidth > 640;
+  const ficha = l => {
+    const on = tieneLogro(p, l), a = avanceLogro(p, l);
+    return `<li class="logro${on ? " on" : ""}">${medallaHTML(l, on)}<div><b>${esc(l.t)}</b><small>${esc(l.d)}</small>${on
+      ? `<small class="logro-pie">Conseguido el ${new Date(p.logros[l.id]).toLocaleDateString("es-ES", { day: "numeric", month: "short", year: "numeric" })}</small>`
+      : l.m > 1 ? `<span class="barra" aria-hidden="true"><i style="width:${a / l.m * 100}%"></i></span><small class="logro-pie">${a} de ${l.m} ${esc(l.u)}</small>` : `<small class="logro-pie">Pendiente</small>`}</div></li>`;
+  };
+  $("eLogrosN").textContent = `${n} de ${total} conseguidos`;
+  $("eLogros").innerHTML = (cerca.length ? `<h3>Los que tienes más cerca</h3><ul class="logros">${cerca.map(ficha).join("")}</ul>` : "") +
+    Object.entries(GRUPOS_LOGROS).map(([g, t]) => {
+      const L = logrosVisibles(p).filter(l => l.g === g);
+      return `<details class="logros-g"${ancho ? " open" : ""}><summary><b>${t}</b> <span>${L.filter(l => tieneLogro(p, l)).length} de ${L.length}</span></summary><ul class="logros">${L.map(ficha).join("")}</ul></details>`;
+    }).join("");
 }
 
 /* ================= CERTIFICADO ================= */

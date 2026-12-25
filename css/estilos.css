@@ -206,10 +206,17 @@ nav{display:flex;gap:4px}
 .rec-cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));gap:4px 24px}
 .rec-cols h3{font-size:14px;color:var(--mute);font-weight:500;margin:0 0 2px}
 .calor .k{color:var(--ink)}
-.logros{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,140px),1fr));gap:12px}
-.logro{display:grid;justify-items:center;text-align:center;gap:4px;padding:8px 4px}
-.logro:not(.on) .medalla{border-style:dashed}.logro:not(.on) b{color:var(--mute)}
-.logro b{font-size:14px;font-weight:500;line-height:1.25}.logro small{font-size:13px;color:var(--mute);line-height:1.3}
+.logros{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:18px 24px;list-style:none;margin:0;padding:0}
+.logro{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:start}
+.logro:not(.on) .medalla{border-style:dashed}
+.logro b{display:block;font-size:15px;font-weight:600;line-height:1.3}.logro small{display:block;font-size:13px;color:var(--mute);line-height:1.35}
+.logro .barra{display:block;margin:7px 0 4px}.logro .logro-pie{margin-top:2px}.logro.on .logro-pie{color:var(--ink)}
+#eLogros h3{font-size:15px;margin:16px 0 14px}#eLogrosCard{scroll-margin-top:84px}
+.logros-g{border-top:1px solid var(--line);margin-top:18px}.logros-g summary{padding:14px 0;cursor:pointer}.logros-g summary span{color:var(--mute);font-size:14px}
+.res-logros{margin:16px 0 0;padding:14px 16px;border:1px solid var(--line);border-radius:10px;text-align:left;font-size:14px}
+.res-logros p{margin:0;max-width:none}.res-logros p+p{margin-top:10px}.res-logro{display:flex;gap:12px;align-items:center}
+.j-tapa .res-logros{margin:14px 0 0;max-width:440px}.j-tapa .res-logros p{color:var(--ink)}
+.medalla.larga{font-size:12px}
 .medalla{display:grid;place-items:center;width:42px;height:42px;border-radius:50%;border:1px solid var(--line);font-weight:600;font-size:15px;color:var(--mute);flex:none}
 .medalla.on{border-color:var(--gold);color:var(--gold);box-shadow:inset 0 0 0 1px var(--gold)}
 .cert-num{margin:0 0 4px}.cert-num b{font-size:40px;font-weight:600;letter-spacing:-.02em}

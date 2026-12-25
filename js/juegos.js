@@ -70,7 +70,7 @@ function prepararJuego(resultado) {
   $("jHud").innerHTML = g.hud();
   const extra = g.opciones ? g.opciones() : "", enCurso = JUEGO_CURSO && clave === JUEGO_TRAS[JUEGO_CURSO.nivel.id];
   $("jTapa").innerHTML = resultado
-    ? `<h2>${resultado.titulo}</h2><div class="j-res">${resultado.texto}</div>${extra}<button class="btn big" id="jEmpezar">Jugar de nuevo</button>${enCurso ? pieJuegoCurso() : ""}`
+    ? `<h2>${resultado.titulo}</h2><div class="j-res">${resultado.texto}</div>${extra}<button class="btn big" id="jEmpezar">Jugar de nuevo</button>${enCurso ? pieJuegoCurso() : ""}${resultado.pie || ""}`
     : enCurso ? `<h2>${g.t}</h2><p>${clave === "lluvia" ? "Escribe cada palabra antes de que toque el suelo." : "Aparece una letra: púlsala con su dedo. Tienes 30 segundos."} Solo salen las teclas que ya has aprendido: <b>${esc(JUEGO_CURSO.letras.join(" ").toUpperCase())}</b></p><button class="btn big" id="jEmpezar">Comenzar</button>${pieJuegoCurso()}`
     : `${dibujoJuego(clave)}${document.body.dataset.juego ? "" : `<h2>${g.t}</h2>`}<p>${g.d}</p>${best ? `<p class="j-res">${g.record(best)}</p>` : ""}${extra}<button class="btn big" id="jEmpezar">Comenzar</button>`;
   $("jTapa").classList.toggle("j-portada", !resultado);
@@ -137,7 +137,7 @@ function finJuego(titulo, valor, texto, opciones = {}) {
   if (!p.dias.includes(hoy())) p.dias.push(hoy());
   guardar(); comprobarLogros(); marcarMejores();
   medir("juego-terminado", Object.assign({ juego: clave, puntos: valor }, JUEGO_CURSO ? { curso: JUEGO_CURSO.nivel.id } : {}));
-  prepararJuego({ titulo: mejora && ant ? "Nuevo récord" : titulo, texto });
+  prepararJuego({ titulo: mejora && ant ? "Nuevo récord" : titulo, texto, pie: logrosResultado("juegos") });
   $("jEmpezar").focus({ preventScroll: true }); // el foco no se pierde al terminar la partida
   anunciar(`${$("jTapa").querySelector("h2").textContent}. ${$("jTapa").querySelector(".j-res")?.textContent || ""}`);
 }

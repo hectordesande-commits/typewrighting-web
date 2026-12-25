@@ -220,7 +220,7 @@ RUTAS.inicio = () => {
     [`${hechas}/${NIVELES.length}`, "niveles del curso"],
     [mejor || "–", "tu récord (palabras por minuto)"],
     [racha(p) ? `${racha(p)}` : "0", "días seguidos practicando", "fuego"],
-    [`${Object.keys(p.logros).length}/${LOGROS.length}`, "logros conseguidos"]
+    [cuentaLogros(p).join("/"), "logros conseguidos"]
   ].map(([b, s, c]) => `<div class="tile ${c || ""}"><b>${esc(b)}</b><span>${s}</span></div>`).join("");
   pintarObjetivo();
   if ($("tilesInicio").hidden) $("objetivoHoy").hidden = true;
@@ -590,6 +590,7 @@ function finPractica(d) {
     <p>${antesDeTiempo ? "Has completado el texto antes de que terminara el tiempo; la velocidad se ha calculado con el tiempo real. " : ""}${aviso} Equivale a <b>${d.cpm}</b> pulsaciones correctas por minuto.</p>
     ${valido && !practicaEspecial ? comparativa(d.ppm) : ""}
     ${analisisHTML(motor.analisis(), d)}
+    ${logrosResultado("velocidad", "precision", "constancia", "pruebas")}
     ${tf ? tf.abajo : ""}<div class="res-btns">${dificiles ? `<button class="btn" data-a="normal">Volver a la prueba</button>` : ""}${tf && tf.btns ? tf.btns.replace(" <kbd>Intro</kbd>", "") : ""}${botonReto}<button class="btn${botonReto || dificiles || tf && tf.btns ? " ghost" : ""}" data-a="rep">${practicaEspecial ? "Repetir el ejercicio" : propio || pTextoId ? "Repetir este texto" : "Nueva prueba con otro texto"}</button>${!propio && !practicaEspecial && !retoActivo() && !EN_SEMANAL ? `<button class="btn ghost" data-a="textos">Ver los textos</button>` : ""}${propio && !pPropio.tarea ? `<button class="btn ghost" data-a="cambiar">Cambiar de texto</button>` : ""}${!botonReto && puedeCompartir ? `<button class="btn ghost" data-a="compartir">${BD.clase ? "Compartir resultado" : "Retar a un amigo"}</button>` : ""}${cert ? `<button class="btn ghost" data-a="cert">Ver mi certificado</button>` : ""}${palabrasPracticar.length >= 2 ? "" : botonErrores()}</div>
     ${typeof franjaGuardar === "function" ? franjaGuardar("Este resultado") : ""}`;
   pintarPaneles();
@@ -627,6 +628,7 @@ $("pSinTildes").addEventListener("change", () => { pSinTildes = $("pSinTildes").
 const NOMBRE_MODO = { debiles: "Practica tus errores", falladas: "Palabras difíciles" };
 OPC_TIEMPO.forEach(o => NOMBRE_MODO["t" + o.v] = o.l);
 OPC_PALABRAS.forEach(o => NOMBRE_MODO["w" + o.v] = o.l + " palabras");
+let verLogros = new URLSearchParams(location.search).get("ver") === "logros"; // enlace desde los resultados
 RUTAS.estadisticas = () => {
   const p = P();
   $("eTitulo").textContent = BD.cuenta && !BD.clase ? `Estadísticas de ${p.nombre}` : "Tus estadísticas";
@@ -647,6 +649,7 @@ RUTAS.estadisticas = () => {
   $("eResumen").textContent = todos.length ? `${pl(todos.length, "ejercicio")} · ${fmtTiempo(p.tiempo)} de práctica · ${pl(nivelesHechos(progreso()), "nivel", "niveles")} del curso` : "";
   pintarPruebas();
   pintarLogros(); pintarTarjetaCertificado();
+  if (verLogros) { verLogros = false; requestAnimationFrame(() => $("eLogrosCard").scrollIntoView({ block: "start" })); }
 
   pintarTeclado($("eKb"));
   $("eKb").querySelectorAll(".k").forEach(k => {
