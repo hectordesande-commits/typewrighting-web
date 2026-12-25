@@ -31,11 +31,13 @@ const finDelDia = l => new Date(l + "T23:59:59").getTime();
    "3" = la unidad 3 entera · "3-2" = un nivel · "base" = la primera lección (leccion-base.js) · "texto" = el texto que ha escrito el profesor · "t60" = una prueba de práctica de 60 s hecha después de asignarla */
 const PRUEBA_REF = { t60: ["Prueba de 1 minuto", "/test-de-mecanografia-1-minuto"], t180: ["Prueba de 3 minutos", "/test-de-mecanografia-3-minutos"], t300: ["Prueba de 5 minutos", "/test-de-mecanografia-5-minutos"] };
 const TEXTO_REF = "texto"; // el texto que escribe el profesor en la propia tarea (t.texto): se hace en /test-de-mecanografia?tarea=<id>
-const esPrueba = ref => !!PRUEBA_REF[ref] || ref === TEXTO_REF;
+const EXAMEN_REF = "examen"; // prueba calificable (t.examen = la regla, t.intentos = los del alumno): se hace en /clase?examen=<id>, ver examen.js
+const esPrueba = ref => !!PRUEBA_REF[ref] || ref === TEXTO_REF || ref === EXAMEN_REF;
 const unidadRef = ref => /^\d+$/.test(ref) ? MUNDOS[+ref - 1] : null;
 function nombreRef(ref) {
   if (PRUEBA_REF[ref]) return PRUEBA_REF[ref][0];
   if (ref === TEXTO_REF) return "Texto del profesor";
+  if (ref === EXAMEN_REF) return "Prueba calificable";
   if (ref === "base") return "Primera lección: coloca los dedos";
   const u = unidadRef(ref), l = u ? null : nivelPorId(ref);
   return u ? `Unidad ${u.id} completa: ${u.t}` : l ? `Unidad ${l.m}, ${l.jefe ? "examen" : `nivel ${l.s}`}: ${l.t}` : "Ejercicio retirado";
@@ -47,6 +49,7 @@ function refHecha(ref, curso3) {
 }
 function urlRef(ref, p, t) {
   if (ref === TEXTO_REF) return "/test-de-mecanografia?tarea=" + t.id;
+  if (ref === EXAMEN_REF) return "/clase?examen=" + t.id;
   if (PRUEBA_REF[ref]) return PRUEBA_REF[ref][1];
   const u = unidadRef(ref);
   if (ref === "base") return "/curso-mecanografia#primera-leccion";
@@ -56,9 +59,10 @@ function urlRef(ref, p, t) {
 }
 /* Estado de una tarea para un alumno (lo usan el alumno y el panel del profesor). Los datos del alumno
    llegan del servidor sin validar: aquí todo se convierte a número. */
-function estadoTarea(t, hechas, curso3) {
+function estadoTarea(t, hechas, curso3, intentos = t.intentos) { // intentos: los de la prueba calificable; vienen del servidor, no del alumno
   const h = (hechas && hechas[t.id]) || {};
   const items = t.refs.map(ref => {
+    if (ref === EXAMEN_REF) { const i = (Array.isArray(intentos) ? intentos : []).find(x => x && x.acabado); return { ref, ok: !!i, d: i ? Number(i.acabado) || 0 : 0, ppm: 0, acc: 0 }; }
     const x = Array.isArray(h[ref]) ? h[ref] : null, ok = !!x || !esPrueba(ref) && refHecha(ref, curso3);
     return { ref, ok, d: x ? Number(x[0]) || 0 : 0, ppm: x ? Number(x[1]) || 0 : 0, acc: x ? Number(x[2]) || 0 : 0 };
   });
@@ -73,6 +77,7 @@ function revisarTareas(p) {
   T.forEach(t => {
     const antes = estadoTarea(t, H, null).hecha, h = H[t.id] = H[t.id] || {};
     t.refs.forEach(ref => {
+      if (ref === EXAMEN_REF) return;
       if (esPrueba(ref)) {
         p.tests.forEach(x => {
           if ((ref === TEXTO_REF ? x.txt !== "p_t_" + t.id : x.tipo !== "practica" || x.modo !== ref) || x.d < t.creada || x.pausa || x.sinTildes || x.acc < 85) return;
@@ -304,11 +309,13 @@ function tareaAlumno(t) {
     ${t.nota ? `<p class="tarea-nota">${esc(t.nota)}</p>` : ""}
     <ul class="tarea-items">${e.items.map(i => {
       const u = unidadRef(i.ref), av = u && !i.ok ? ` · ${u.niveles.filter(l => hechoCurso(p.curso3, l.id)).length} de ${u.niveles.length} niveles` : "";
-      return `<li class="${i.ok ? "ok" : ""}"><span class="marca-ok" aria-hidden="true">${i.ok ? "✓" : ""}</span><a href="${urlRef(i.ref, p, t)}">${esc(nombreRef(i.ref))}</a><small>${i.ok ? "Hecho" + (i.ppm ? ` · ${i.ppm} ppm` : "") : "Pendiente" + av}</small></li>`;
+      return `<li class="${i.ok ? "ok" : ""}"><span class="marca-ok" aria-hidden="true">${i.ok ? "✓" : ""}</span><a href="${urlRef(i.ref, p, t)}">${esc(nombreRef(i.ref))}</a><small>${i.ref === EXAMEN_REF ? resumenIntentos(t) : i.ok ? "Hecho" + (i.ppm ? ` · ${i.ppm} ppm` : "") : "Pendiente" + av}</small></li>`;
     }).join("")}</ul></article>`;
 }
 RUTAS.clase = () => {
   const el = $("claseBody");
+  if (exEnCurso) return; // examen.js: se está escribiendo una prueba calificable
+  if (enClase() && exId()) { if (!el.querySelector(".ex-res")) pintarExamen(el); return; }
   if (!enClase()) {
     if (el.querySelector("form")) return;
     el.innerHTML = `<h1>Entra en tu clase</h1><p class="lead">Escribe el código que te ha dado tu profesor. No necesitas correo ni contraseña.</p>

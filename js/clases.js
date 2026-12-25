@@ -10,7 +10,8 @@ const CL = { clases: null, panel: null, cuando: 0, form: null, abiertas: new Set
 const ERR_CL = {
   sesion: "Tu sesión ha caducado. Vuelve a iniciar sesión.", clase: "No se ha encontrado la clase.", condiciones: "Para crear la clase tienes que aceptar las condiciones.",
   nombre: "Revisa el nombre: no puede estar vacío, ser demasiado largo ni contener una arroba.", repetido: "Ya hay un alumno con ese nombre en la clase.", probar: "No se ha podido entrar como alumno. Inténtalo de nuevo.",
-  titulo: "Escribe un título de hasta 80 caracteres.", refs: "Elige al menos un nivel, una unidad, una prueba o un texto tuyo (máximo 80).", texto: "El texto tiene que tener entre 20 y 2.000 caracteres.", limite: "Has llegado al máximo permitido."
+  titulo: "Escribe un título de hasta 80 caracteres.", refs: "Elige al menos un nivel, una unidad, una prueba o un texto tuyo (máximo 80).", texto: "El texto tiene que tener entre 20 y 2.000 caracteres.", limite: "Has llegado al máximo permitido.",
+  examen: "Revisa los números de la prueba: hay alguno vacío o fuera de los límites.", textoex: "El texto tiene que tener entre 200 y 12.000 caracteres.", intento: "Ese intento ya no existe."
 };
 async function rpcProfe(fn, args) {
   await esperarSesion();
@@ -69,7 +70,8 @@ async function pintarLista(el) {
 
 /* ---------- Una clase ---------- */
 const alumnosDe = () => CL.panel.alumnos;
-const estadoDe = (t, a) => estadoTarea(t, a.hechas, a.curso3);
+const intentosDe = (t, a) => a.intentos && Array.isArray(a.intentos[t.id]) ? a.intentos[t.id] : [];
+const estadoDe = (t, a) => estadoTarea(t, a.hechas, a.curso3, intentosDe(t, a));
 const nivelesDe = a => NIVELES.filter(l => hechoCurso(a.curso3, l.id)).length;
 const practicasDe = a => lista(a.tests).filter(t => t.tipo === "practica");
 function pintarClase(vista, al) {
@@ -90,9 +92,10 @@ const PRIMERA_SESION = { titulo: "Primera sesión: coloca los dedos", nota: "Haz
 function vistaTareas() {
   const c = CL.panel;
   if (!c.alumnos.length && !CL.form) return `<div class="card"><h2>Primero, añade a tus alumnos</h2><p>Con un alias o un número de lista basta: la web crea un código para cada uno. Con ese código entran, ven las tareas y su progreso queda guardado.</p><a class="btn" href="#${c.id}/alumnos">Añadir alumnos</a></div>`;
-  if (CL.form) return formTarea(CL.form);
-  return `<button class="btn" data-cl="nueva-tarea">Nueva tarea</button>
+  if (CL.form) return CL.form.examen ? formExamen(CL.form) : formTarea(CL.form);
+  return `<div class="cl-barra"><button class="btn" data-cl="nueva-tarea">Nueva tarea</button>${c.examenes ? `<button class="btn ghost" data-cl="nuevo-examen">Nueva prueba calificable</button>` : ""}</div>
     ${c.tareas.length ? c.tareas.map(t => {
+      if (t.examen) return tarjetaExamen(t);
       const E = c.alumnos.map(a => [a, estadoDe(t, a)]), n = E.filter(([, e]) => e.hecha).length;
       const rango = e => e.hecha ? 2 : e.n ? 1 : 0;
       E.sort((x, y) => rango(x[1]) - rango(y[1]) || x[1].n - y[1].n);
@@ -124,6 +127,83 @@ function formTarea(t) {
     <p class="cuenta-msg error" role="alert" hidden></p>
     <div class="res-btns"><button class="btn" type="submit">${t.id ? "Guardar cambios" : "Poner la tarea"}</button><button class="btn ghost" type="button" data-cl="cancelar-tarea">Cancelar</button></div></form>`;
 }
+/* ---------- Prueba calificable: la regla, los intentos y la nota (cálculos en examen.js) ----------
+   Las plantillas son puntos de partida: las cifras de FP salen del título (200 y una falta por minuto) y de
+   programaciones de institutos (120, 170 y 200 por evaluación en grado medio; 150 y 5 % en grado básico). */
+const PLANTILLAS_EX = {
+  ga1: ["Grado medio, 1.ª evaluación", { min: 120, faltas: 2, unidad: "pct" }], ga2: ["Grado medio, 2.ª evaluación", { min: 170, faltas: 1, unidad: "pct" }],
+  ga3: ["Grado medio, 3.ª evaluación", { min: 200, faltas: 1, unidad: "min" }], gb: ["Grado básico", { min: 150, faltas: 5, unidad: "pct" }]
+};
+function formExamen(t) {
+  const r = t.examen, sel = (n, ops) => `<select name="${n}">${ops.map(([v, x]) => `<option value="${v}"${String(r[n]) === String(v) ? " selected" : ""}>${x}</option>`).join("")}</select>`;
+  const num = (n, min, max, paso = 1) => `<input type="number" name="${n}" min="${min}" max="${max}" step="${paso}" value="${esc(r[n])}" inputmode="decimal" required>`;
+  return `<form class="card cl-form ex-form" data-clf="examen" novalidate><h2>${t.id ? "Editar la prueba calificable" : "Nueva prueba calificable"}</h2>
+    <p class="nota">Una prueba con el tiempo contado, sin pausas y con intentos limitados. La nota se calcula con la regla que pongas aquí.</p>
+    <div class="ex-plant" role="group" aria-label="Rellenar con una plantilla"><span>Rellenar con:</span>${Object.entries(PLANTILLAS_EX).map(([k, [n, p]]) => `<button type="button" class="btn ghost peq" data-cl="plantilla" data-id="${k}">${n} (${p.min})</button>`).join("")}</div>
+    <div class="form-cuenta"><label>Título<input name="titulo" maxlength="80" autocomplete="off" value="${esc(t.titulo || "")}" placeholder="Por ejemplo, Mecanografía, 1.ª evaluación"></label>
+      <label>Instrucciones (opcional)<textarea name="nota" maxlength="500" rows="2">${esc(t.nota || "")}</textarea></label>
+      <label class="cl-fecha">Fecha de entrega (opcional)<input type="date" name="limite" value="${esc(t.limite || "")}"></label></div>
+    <fieldset><legend>Para aprobar</legend><div class="ex-campos">
+      <label>Duración${sel("dur", [[60, "1 minuto"], [180, "3 minutos"], [300, "5 minutos"], [600, "10 minutos"]])}</label>
+      <label>Pulsaciones netas por minuto${num("min", 20, 600)}</label>
+      <label>Máximo de faltas<span class="ex-dos">${num("faltas", 0, 50, .1)}${sel("unidad", [["min", "por minuto"], ["pct", "% de lo escrito"]])}</span></label>
+      <label>Intentos${num("intentos", 1, 10)}</label>
+      <label>Con varios intentos${sel("final", [["mejor", "cuenta la mejor nota"], ["media", "se hace la media"], ["ultimo", "cuenta el último"]])}</label></div></fieldset>
+    <fieldset><legend>Cómo se calcula la nota</legend><p class="nota">Con el mínimo justo, un 5. Por debajo, la nota baja en proporción.</p><div class="ex-campos">
+      <label>Puntos por cada 10 netas de más${num("sube", 0, 5, .05)}</label>
+      <label>Nota máxima si se pasa de faltas${num("tope", 0, 10, .1)}</label>
+      <label>Qué es una falta${sel("cuenta", [["palabra", "cada palabra que queda mal escrita"], ["tecla", "cada tecla equivocada, aunque se corrija"]])}</label>
+      <label>Pulsaciones que resta cada falta${num("desc", 0, 50)}</label></div>
+      <p class="nota">Las palabras mal escritas no suman pulsaciones. Si quieres restar algo más por cada falta, ponlo en el último campo.</p>
+      <p class="ex-ejemplo" aria-live="polite"></p></fieldset>
+    <fieldset><legend>Texto</legend>
+      ${t.id ? `<label><input type="radio" name="origen" value="igual" checked> <span>Dejar los textos que ya tiene</span></label>` : ""}
+      <label><input type="radio" name="origen" value="web"${t.id ? "" : " checked"}> <span>Textos de la web, uno distinto en cada intento</span></label>
+      <label><input type="radio" name="origen" value="propio"> <span>Un texto mío, el mismo en todos los intentos</span></label>
+      <div class="form-cuenta ex-propio" hidden><label>Tu texto (de 200 a 12.000 caracteres; para que no se acabe antes de tiempo, unos 300 por minuto de prueba)<textarea name="texto" maxlength="12000" rows="6"></textarea></label></div>
+      <p class="nota">Los alumnos no ven el texto hasta que empiezan.</p></fieldset>
+    <p class="cuenta-msg error" role="alert" hidden></p>
+    <div class="res-btns"><button class="btn" type="submit">${t.id ? "Guardar cambios" : "Poner la prueba"}</button><button class="btn ghost" type="button" data-cl="cancelar-tarea">Cancelar</button></div></form>`;
+}
+function leerRegla(f) { // null si falta algún número o se sale de los límites del campo
+  const N = ["dur", "min", "faltas", "sube", "tope", "desc", "intentos"], r = { unidad: f.unidad.value, cuenta: f.cuenta.value, final: f.final.value };
+  for (const k of N) { if (f[k].value === "" || f[k].validity && (f[k].validity.rangeUnderflow || f[k].validity.rangeOverflow || f[k].validity.badInput)) return null; r[k] = Number(f[k].value); }
+  return ["min", "desc", "intentos"].every(k => Number.isInteger(r[k])) ? r : null;
+}
+function pintarEjemplo(f) {
+  const r = leerRegla(f), con = n => nES(notaExamen({ ...r, desc: 0 }, { segundos: 60, correctas: n, brutas: n, faltas: 0, teclas: 0 }).nota);
+  f.querySelector(".ex-ejemplo").innerHTML = r ? `Con esta regla y sin pasarse de faltas: ${[r.min - 50, r.min, r.min + 50, r.min + 100].filter(n => n > 0).map(n => `${n} netas, un <b>${con(n)}</b>`).join(" · ")}.` : ERR_CL.examen;
+  f.querySelector(".ex-propio").hidden = f.origen.value !== "propio";
+}
+/* Una fila por alumno, con la nota que cuenta */
+function tarjetaExamen(t) {
+  const c = CL.panel, r = t.examen, F = c.alumnos.map(a => [a, intentosDe(t, a)]).map(([a, I]) => [a, I, notaFinal(r, I)]), N = F.filter(x => x[2]);
+  const apr = N.filter(x => x[2].nota >= 5).length, media = N.length ? N.reduce((s, x) => s + x[2].nota, 0) / N.length : 0;
+  return `<details class="card cl-tarea" data-t="${t.id}"${CL.abiertas.has(t.id) ? " open" : ""}><summary><span><b>${esc(t.titulo)}</b><small>${t.limite ? `Entrega: ${fechaLimite(t.limite)}` : "Sin fecha de entrega"} · prueba calificable de ${pl(r.dur / 60, "minuto")}, ${r.min} netas</small></span>
+      <span class="cl-cuenta"><b>${N.length} de ${c.alumnos.length}</b> la han hecho<span class="barra"><i style="width:${c.alumnos.length ? N.length / c.alumnos.length * 100 : 0}%"></i></span></span></summary>
+    ${t.nota ? `<p class="tarea-nota">${esc(t.nota)}</p>` : ""}
+    <p class="nota">${reglaTxt(r)} ${pl(r.intentos, "intento")}${r.intentos > 1 ? `: ${FINAL_TXT[r.final]}` : ""}.</p>
+    ${N.length ? `<p>Aprueban <b>${apr} de ${N.length}</b> · nota media: <b>${nES(media)}</b></p>` : ""}
+    <table class="stack"><thead><tr><th>Alumno</th><th class="n">Nota</th><th class="n">Netas por min</th><th class="n">Faltas</th><th class="n">Intentos</th></tr></thead><tbody>${F.map(([a, I, f]) => {
+      const e = estadoDe(t, a);
+      return `<tr><td><a href="#${c.id}/alumno/${a.id}">${esc(a.nombre)}</a>${e.tarde ? ` <b class="tarde">fuera de plazo</b>` : ""}</td><td class="n" data-l="Nota">${f ? `<span class="estado ${f.nota >= 5 ? "ok" : "medio"}">${nES(f.nota)}</span>` : "–"}</td>
+        <td class="n" data-l="Netas">${f ? f.r.netas : "–"}</td><td class="n" data-l="Faltas">${f ? faltasTxt(r, f.r) : "–"}</td><td class="n" data-l="Intentos">${I.length} de ${r.intentos}</td></tr>`;
+    }).join("")}</tbody></table>
+    <p class="nota">Pulsa en un alumno para ver cada intento, leer lo que escribió o anularlo.</p>
+    <div class="res-btns"><button class="btn ghost peq" data-cl="editar-tarea" data-id="${t.id}">Editar</button><button class="btn ghost peq" data-cl="borrar-tarea" data-id="${t.id}">Eliminar</button></div></details>`;
+}
+/* En la ficha del alumno: todos sus intentos */
+function examenesDe(a) {
+  const T = CL.panel.tareas.filter(t => t.examen && intentosDe(t, a).length); if (!T.length) return "";
+  return `<h3 class="cl-sep">Pruebas calificables</h3>${T.map(t => {
+    const r = t.examen, I = intentosDe(t, a), f = notaFinal(r, I);
+    return `<div class="ex-alumno"><p><b>${esc(t.titulo)}</b>${f ? ` · nota: <b>${nES(f.nota)}</b>` : ""}</p><table class="stack"><thead><tr><th>Intento</th><th class="n">Nota</th><th class="n">Netas por min</th><th class="n">Faltas</th><th></th></tr></thead><tbody>${I.map(i => {
+      const x = i.acabado ? notaExamen(r, i) : null, retraso = i.acabado ? Math.round((num(i.acabado) - num(i.empezado)) / 1000 - num(i.segundos)) : 0;
+      return `<tr><td>${num(i.n)} · ${haceDia(num(i.empezado))}${retraso > 90 ? `<br><small class="tarde">llegó ${pl(Math.round(retraso / 60), "minuto")} más tarde de lo que duró</small>` : ""}</td><td class="n" data-l="Nota">${x ? nES(x.nota) : "Sin terminar"}</td><td class="n" data-l="Netas">${x ? x.netas : "–"}</td><td class="n" data-l="Faltas">${x ? faltasTxt(r, x) : "–"}</td>
+        <td class="n">${x ? `<button class="enlace" data-cl="ver-intento" data-id="${esc(i.id)}">Ver lo que escribió</button> ` : ""}<button class="enlace peligro-txt" data-cl="anular-intento" data-id="${esc(i.id)}">Anular</button></td></tr>`;
+    }).join("")}</tbody></table></div>`;
+  }).join("")}<div id="exVer"></div>`;
+}
 function marcarUnidades(f) { // con "Toda la unidad" marcada, sus niveles sobran
   f.querySelectorAll(".cl-toda input").forEach(i => i.closest("details").querySelectorAll("input").forEach(x => { if (x !== i) { x.disabled = i.checked; if (i.checked) x.checked = false; } }));
 }
@@ -153,7 +233,7 @@ function vistaAlumnos() {
 /* Actividad: qué se ha hecho y quién lo ha hecho */
 function filaActividad(t, a) {
   const d = num(t.d), curso = t.tipo === "curso", l = curso ? nivelPorId(t.id) : null;
-  const que = curso ? `${t.ok === true ? "Superó" : "Intentó"} ${l ? esc(nombreRef(l.id)) : "un nivel"}${t.libre ? " (práctica libre)" : ""}` : t.tipo === "propio" ? String(t.txt).startsWith("p_t_") ? "Escribió el texto de una tarea" : "Prueba con un texto propio" : t.tipo === "practica" ? `Prueba de ${esc(NOMBRE_MODO[t.modo] || "práctica")}` : "Ejercicio";
+  const que = curso ? `${t.ok === true ? "Superó" : "Intentó"} ${l ? esc(nombreRef(l.id)) : "un nivel"}${t.libre ? " (práctica libre)" : ""}` : t.tipo === "propio" ? String(t.txt).startsWith("p_t_") ? "Escribió el texto de una tarea" : String(t.txt).startsWith("p_e_") ? "Hizo una prueba calificable" : "Prueba con un texto propio" : t.tipo === "practica" ? `Prueba de ${esc(NOMBRE_MODO[t.modo] || "práctica")}` : "Ejercicio";
   return `<tr><td>${haceDia(d)}${hoy(new Date(d)) === hoy() ? "" : " " + new Date(d).toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" })}</td>${a ? `<td><a href="#${CL.panel.id}/alumno/${a.id}">${esc(a.nombre)}</a></td>` : ""}<td>${que}</td><td class="n" data-l="ppm">${num(t.ppm)}</td><td class="n" data-l="Precisión">${num(t.acc)} %</td></tr>`;
 }
 const tablaActividad = (filas, conAlumno) => `<table class="stack cl-act"><thead><tr><th>Cuándo</th>${conAlumno ? "<th>Alumno</th>" : ""}<th>Qué ha hecho</th><th class="n">Ppm</th><th class="n">Precisión</th></tr></thead><tbody>${filas.join("")}</tbody></table>`;
@@ -174,7 +254,7 @@ function vistaAlumno(a) {
     <div class="tiles">${[[`${nivelesDe(a)}/${NIVELES.length}`, "niveles del curso"], [P.length ? Math.max(...P.map(t => num(t.ppm))) : "–", "mejor velocidad (ppm)"], [ult.length ? media(ult, "ppm") : "–", "media de sus últimas 5 pruebas"], [T.length ? media(T, "acc") + "%" : "–", "precisión media"], [num(a.tiempo) ? fmtTiempo(num(a.tiempo)) : "–", "de práctica"]].map(([b, s]) => `<div class="tile"><b>${b}</b><span>${s}</span></div>`).join("")}</div>
     ${malas.length ? `<p>Letras en las que más se equivoca: ${malas.map(([k, v]) => `<b>${esc(k.toUpperCase())}</b> (${Math.round(num(v[1]) / num(v[0]) * 100)} %)`).join(" · ")}</p>` : ""}
     <h3>Tareas</h3>${c.tareas.length ? `<ul class="tarea-items">${c.tareas.map(t => { const e = estadoDe(t, a); return `<li class="${e.hecha ? "ok" : ""}"><span class="marca-ok" aria-hidden="true">${e.hecha ? "✓" : ""}</span><span>${esc(t.titulo)}</span><small>${e.hecha ? `Hecha${e.fin ? " · " + haceDia(e.fin) : ""}` : `${e.n} de ${e.total}`}${e.tarde ? " · fuera de plazo" : ""}</small></li>`; }).join("")}</ul>` : `<p class="vacio-txt">La clase no tiene tareas.</p>`}
-    <h3 class="cl-sep">Curso por unidades</h3><ul class="cl-unidades">${MUNDOS.map(m => { const n = m.niveles.filter(l => hechoCurso(a.curso3, l.id)).length; return `<li><span>${m.id}. ${esc(m.t)}</span><span class="barra"><i style="width:${n / m.niveles.length * 100}%"></i></span><small>${n} de ${m.niveles.length}</small></li>`; }).join("")}</ul>
+    ${examenesDe(a)}<h3 class="cl-sep">Curso por unidades</h3><ul class="cl-unidades">${MUNDOS.map(m => { const n = m.niveles.filter(l => hechoCurso(a.curso3, l.id)).length; return `<li><span>${m.id}. ${esc(m.t)}</span><span class="barra"><i style="width:${n / m.niveles.length * 100}%"></i></span><small>${n} de ${m.niveles.length}</small></li>`; }).join("")}</ul>
     <h3 class="cl-sep">Lo último que ha hecho</h3>${T.length ? tablaActividad(T.slice(0, 40).map(t => filaActividad(t))) : `<p class="vacio-txt">Todavía no ha hecho ningún ejercicio.</p>`}`;
 }
 
@@ -187,12 +267,14 @@ function imprimirCodigos() {
 }
 function descargarCsv() {
   const c = CL.panel, q = s => { s = String(s); if (/^[=+\-@\t]/.test(s)) s = "'" + s; return `"${s.replace(/"/g, '""')}"`; }; // la comilla evita que Excel ejecute fórmulas
-  const filas = [["Alumno", "Último acceso", "Tareas hechas", "Niveles superados", "Mejor ppm", "Precisión media (%)", "Minutos de práctica", ...c.tareas.map(t => t.titulo)]];
+  const filas = [["Alumno", "Último acceso", "Tareas hechas", "Niveles superados", "Mejor ppm", "Precisión media (%)", "Minutos de práctica", ...c.tareas.flatMap(t => t.examen ? [`${t.titulo} (nota)`, `${t.titulo} (netas por min)`, `${t.titulo} (faltas por min)`] : [t.titulo])]];
   c.alumnos.forEach(a => {
     const P = practicasDe(a), T = testsDe(a);
     filas.push([a.nombre, a.ultimo ? hoy(new Date(num(a.ultimo))) : "", c.tareas.filter(t => estadoDe(t, a).hecha).length, nivelesDe(a), P.length ? Math.max(...P.map(t => num(t.ppm))) : "",
       T.length ? Math.round(T.reduce((s, t) => s + num(t.acc), 0) / T.length) : "", Math.round(num(a.tiempo) / 60),
-      ...c.tareas.map(t => { const e = estadoDe(t, a); return e.hecha ? "Hecha" + (e.tarde ? " fuera de plazo" : "") : `${e.n} de ${e.total}`; })]);
+      ...c.tareas.flatMap(t => {
+        if (t.examen) { const f = notaFinal(t.examen, intentosDe(t, a)); return f ? [f.nota, f.r.netas, f.r.porMin].map(x => String(x).replace(".", ",")) : ["", "", ""]; } // coma decimal: Excel en español lo lee como número
+        const e = estadoDe(t, a); return e.hecha ? "Hecha" + (e.tarde ? " fuera de plazo" : "") : `${e.n} de ${e.total}`; })]);
   });
   const x = document.createElement("a");
   x.href = URL.createObjectURL(new Blob(["\ufeff" + filas.map(f => f.map(q).join(";")).join("\r\n")], { type: "text/csv" })); // ; y BOM: Excel en español lo abre bien
@@ -217,9 +299,21 @@ $("clasesBody").addEventListener("click", async e => {
   if (q === "actualizar") recargar();
   if (q === "nueva-tarea") { CL.form = c.tareas.length ? {} : { refs: ["base"] }; ir(); // en la primera tarea, la lección ya sale marcada
     $("clasesBody").querySelector("input[name=titulo]").focus(); }
-  if (q === "editar-tarea") { CL.form = c.tareas.find(t => t.id === id); ir(); marcarUnidades($("clasesBody").querySelector(".cl-form")); }
+  if (q === "nuevo-examen") { CL.form = { examen: { ...REGLA_FP } }; ir(); pintarEjemplo($("clasesBody").querySelector(".ex-form")); $("clasesBody").querySelector("input[name=titulo]").focus(); }
+  if (q === "plantilla") {
+    const f = b.closest("form"), [n, p] = PLANTILLAS_EX[id];
+    f.min.value = p.min; f.faltas.value = p.faltas; f.unidad.value = p.unidad;
+    if (!f.titulo.value || Object.values(PLANTILLAS_EX).some(x => f.titulo.value === `Mecanografía: ${x[0].toLowerCase()}`)) f.titulo.value = `Mecanografía: ${n.toLowerCase()}`;
+    pintarEjemplo(f);
+  }
+  if (q === "ver-intento") {
+    try { const r = await rpcProfe("cl_intento", { p_intento: id, p_accion: "ver" }); $("exVer").innerHTML = `<div class="card"><h4>Lo que escribió</h4>${verEscrito(r.texto, r.escrito)}</div>`; $("exVer").scrollIntoView({ block: "nearest" }); }
+    catch (err) { errorCl(err); }
+  }
+  if (q === "anular-intento") confirmar("¿Anular este intento? Se borra y el alumno puede repetirlo. No se puede deshacer.", () => hacer("cl_intento", { p_intento: id, p_accion: "anular" }));
+  if (q === "editar-tarea") { CL.form = c.tareas.find(t => t.id === id); ir(); const f = $("clasesBody").querySelector(".cl-form"); if (CL.form.examen) pintarEjemplo(f); else marcarUnidades(f); }
   if (q === "cancelar-tarea") { CL.form = null; ir(); }
-  if (q === "borrar-tarea") confirmar("¿Eliminar esta tarea? Dejará de aparecer a los alumnos. Los niveles que ya han superado se conservan.", () => hacer("cl_borrar_tarea", { p_tarea: id }));
+  if (q === "borrar-tarea") confirmar("¿Eliminar esta tarea? Dejará de aparecer a los alumnos. Los niveles que ya han superado se conservan." + (c.tareas.find(t => t.id === id).examen ? " Al ser una prueba calificable, se borran también sus intentos y sus notas." : ""), () => hacer("cl_borrar_tarea", { p_tarea: id }));
   if (q === "tarea-ejemplo") { CL.form = { ...PRIMERA_SESION }; ir(); $("clasesBody").querySelector("input[name=titulo]").focus(); }
   if (q === "numerar") {
     const f = b.closest("form"), n = Math.min(60 - c.alumnos.length, Math.max(1, Math.round(num(f.cuantos.value)) || 1)), usados = new Set(c.alumnos.map(a => a.nombre.toLowerCase())), L = [];
@@ -247,7 +341,8 @@ $("clasesBody").addEventListener("click", async e => {
   if (q === "al-borrar") confirmar("¿Eliminar a este alumno de la clase? Se borrarán su código y todos sus resultados. No se puede deshacer.", () => hacer("cl_alumno", { p_alumno: id, p_accion: "borrar" }, () => { location.hash = `${c.id}/alumnos`; recargar(); }));
 });
 $("clasesBody").addEventListener("toggle", e => { const t = e.target.dataset && e.target.dataset.t; if (t) e.target.open ? CL.abiertas.add(t) : CL.abiertas.delete(t); }, true);
-$("clasesBody").addEventListener("change", e => { const f = e.target.closest(".cl-form"); if (f && e.target.name === "ref") marcarUnidades(f); });
+$("clasesBody").addEventListener("change", e => { const f = e.target.closest(".cl-form"); if (f && e.target.name === "ref") marcarUnidades(f); if (f && f.matches(".ex-form")) pintarEjemplo(f); });
+$("clasesBody").addEventListener("input", e => { const f = e.target.closest(".ex-form"); if (f && e.target.type === "number") pintarEjemplo(f); });
 $("clasesBody").addEventListener("submit", async e => {
   const f = e.target.closest("[data-clf]"); if (!f) return;
   e.preventDefault();
@@ -264,6 +359,16 @@ $("clasesBody").addEventListener("submit", async e => {
       medir("alumnos-anadidos", { n: r.puestos }); await recargar();
       aviso(`${pl(r.puestos, "alumno añadido", "alumnos añadidos")}.${r.omitidos.length ? ` No se han añadido (repetidos, demasiado largos, con arroba o por encima de 60): ${esc(r.omitidos.slice(0, 5).join(", "))}${r.omitidos.length > 5 ? "…" : ""}` : ""}`);
       return;
+    }
+    if (q === "examen") {
+      const m = f.querySelector(".cuenta-msg"), r = leerRegla(f), propio = f.origen.value === "propio" ? limpiarTexto(f.texto.value) : "", titulo = f.titulo.value.trim();
+      const mal = !titulo ? ERR_CL.titulo : !r ? ERR_CL.examen : f.origen.value === "propio" && propio.length < 200 ? ERR_CL.textoex : "";
+      m.textContent = mal; m.hidden = !mal; if (mal) return;
+      const nueva = !CL.form.id;
+      await rpcProfe("cl_examen", { p_clase: CL.panel.id, p_tarea: CL.form.id || null, p_titulo: titulo, p_nota: f.nota.value, p_examen: r, p_limite: f.limite.value || null,
+        p_textos: f.origen.value === "igual" ? null : propio ? [propio] : textosExamen(r.dur, r.intentos) });
+      if (nueva) medir("examen-creado", { min: r.min, dur: r.dur });
+      CL.form = null; await recargar(); aviso(nueva ? "Prueba puesta. Ya les aparece a los alumnos." : "Cambios guardados.");
     }
     if (q === "tarea") {
       const refs = [...f.querySelectorAll("input[name=ref]:checked")].map(i => i.value), m = f.querySelector(".cuenta-msg");

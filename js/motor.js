@@ -67,6 +67,7 @@ const AVISO_OTRA = TACTIL ? "Pulsa Reiniciar para comenzar otra" : `Pulsa Esc o 
 /* ---------- Clase principal ---------- */
 class Escritura {
   /* op: { cont, teclado, dedo, manos (dibujarlas sobre el teclado, ver manos.js), modo:"texto"|"tiempo", dur, texto, generar(), onFin(res), onCambio(st), onTecla(esperado, ok),
+         examen (prueba calificable: sin pausa, sin repetir, sin pegar y sin bloqueo de errores),
          inicioLibre (curso: las teclas erróneas de antes de empezar no cuentan), controles (botones Pausar, Detener y Reiniciar), onParar(res), alReiniciar() (si no está, se repite el mismo texto) } */
   constructor(op) {
     this.op = op;
@@ -182,11 +183,13 @@ class Escritura {
   }
   /* Reiniciar: en la práctica pone un texto nuevo (alReiniciar); si no, repite el mismo */
   pedirReinicio() {
+    if (this.op.examen) return; // prueba calificable: ni se repite ni se detiene
     if (this.op.alReiniciar) { this.op.alReiniciar(); return; }
     this.reiniciar(); this.enfocar(); this.encuadrar();
   }
   /* Esc con botones: si la prueba está en marcha, la detiene; si no, comienza otra */
   teclaEsc() {
+    if (this.op.examen) return;
     if (!this.op.controles) { this.reiniciar(); this.enfocar(); return; }
     if (this.enMarcha()) this.parar(); else this.pedirReinicio();
   }
@@ -271,6 +274,10 @@ class Escritura {
       pausa: this.huboPausa
     };
   }
+  /* Prueba calificable: lo que queda escrito, palabra a palabra. «¬» = faltó el espacio detrás de esa palabra. */
+  escritoTexto() {
+    return this.palabras.slice(0, this.wi + 1).map((w, i) => (this.escrito[i] || "") + (this.sinEspacio.has(i) ? "¬" : "")).join(" ");
+  }
   /* Segundos de escritura (sin contar las pausas) hasta ahora */
   segundosActivos() { return Math.max(0, (this.tFin || performance.now()) - this.t0 - this.msPausa) / 1000; }
   anotar(ok) { this.registro.push([this.segundosActivos(), ok]); if (!ok) this.falladas.add(this.wi); }
@@ -318,7 +325,7 @@ class Escritura {
     const d = this.datos();
     if (this.op.modo === "tiempo" && d.restante <= 0) d.segundos = this.op.dur;
     this.cambio(); this.iluminar();
-    this.aviso(this.limite ? "Ejercicio interrumpido: has superado el máximo de errores" : this.op.controles ? `Prueba finalizada. ${AVISO_OTRA}` : TACTIL ? "Ejercicio finalizado. Toca aquí para repetirlo" : "Ejercicio finalizado. Pulsa Esc o haz clic para repetirlo");
+    this.aviso(this.op.examen ? "Prueba terminada" : this.limite ? "Ejercicio interrumpido: has superado el máximo de errores" : this.op.controles ? `Prueba finalizada. ${AVISO_OTRA}` : TACTIL ? "Ejercicio finalizado. Toca aquí para repetirlo" : "Ejercicio finalizado. Pulsa Esc o haz clic para repetirlo");
     this.op.onFin?.(d);
   }
   /* Curso: el aviso dice «pulsa una tecla para comenzar», así que cualquier tecla quita el aviso, pero el ejercicio
@@ -343,7 +350,7 @@ class Escritura {
     const w = this.palabras[this.wi], t = this.escrito[this.wi] || "";
     /* Bloquear en el error (Ajustes): una tecla equivocada cuenta como error, pero no se escribe
        y el cursor no avanza hasta que se pulsa la correcta. */
-    const bloqueo = typeof prefs === "function" && prefs().bloqueo;
+    const bloqueo = typeof prefs === "function" && prefs().bloqueo && !this.op.examen; // en una prueba calificable todos escriben con la misma regla
     if (bloqueo && !(ch === " " && !t.length)) { // un espacio al principio de una palabra no hace nada, igual que sin bloqueo
       const correcto = ch === " " ? t === w : w[t.length] === ch;
       if (!correcto) {
@@ -466,6 +473,7 @@ class Escritura {
     // Al salir del área de escritura, la prueba se pausa de verdad (antes el reloj seguía corriendo)
     inp.addEventListener("blur", () => {
       if (this.fin || this.destruido) return;
+      if (this.op.examen && this.empezado) { this.aviso("El tiempo sigue corriendo. Haz clic aquí o pulsa una tecla para continuar"); return; }
       if (this.enMarcha()) this.pausar("porque has salido del área de escritura");
       else this.aviso(AVISO_INICIO(this.op));
     });
@@ -486,6 +494,7 @@ class Escritura {
       const el = kb.querySelector(`.k[data-k="${CSS.escape(k)}"]`);
       if (el) { el.classList.add("press"); setTimeout(() => el.classList.remove("press"), 110); }
     });
+    if (this.op.examen) ["paste", "drop"].forEach(t => inp.addEventListener(t, e => e.preventDefault()));
     inp.addEventListener("input", e => {
       if (ANDROID) { this.sincronizarAndroid(); return; }
       if (e.isComposing || e.inputType === "insertCompositionText") return;

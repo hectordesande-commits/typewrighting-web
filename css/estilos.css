@@ -1154,3 +1154,21 @@ body:not([data-preset],[data-reto]) #v-practica.en-texto .lead{display:none}
 .dict-corr del{color:var(--red);text-decoration-thickness:2px}.dict-corr ins{font-weight:600;text-decoration-thickness:2px;text-underline-offset:4px}
 .laminas img{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:6px;margin-bottom:14px;background:#fff}.texto-legal .laminas h2{margin:0 0 4px;font-size:18px}.laminas p{font-size:15px}
 .laminas .card{display:flex;flex-direction:column}.laminas .res-btns{margin-top:auto}
+
+/* ---------- Prueba calificable y página de FP (examen.js, clases.js) ---------- */
+.ex-plant{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:14px 0 18px}.ex-plant span{font-size:14px;color:var(--mute)}
+.ex-campos{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,240px),1fr));gap:12px 20px;align-items:end;margin:8px 0 12px}
+.cl-form fieldset .ex-campos label{display:grid;gap:6px;padding:0;font-size:14px;color:var(--mute);cursor:default}
+.cl-form fieldset .ex-campos :is(input,select){width:100%;height:auto;min-height:44px;margin:0;font:16px var(--ui);padding:9px 12px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);min-width:0}
+.ex-dos{display:grid;grid-template-columns:84px 1fr;gap:8px}
+.ex-ejemplo{background:var(--soft);border-radius:8px;padding:10px 14px;margin:0}.ex-propio{margin:8px 0 0}.cl-form fieldset .ex-propio label{display:grid;gap:6px}
+.ex-regla h2{margin-top:0}.ex-regla ul{padding-left:20px;margin:0 0 16px}.ex-regla li{margin-bottom:6px}
+.ex-tabla{max-width:560px}.ex-alumno{margin-bottom:18px}.ex-alumno p{margin:0 0 4px}
+.ex-res .dict-corr{margin-bottom:0}.ex-res :is(h1,h3){outline:none}
+.fp-caja{border:1px solid var(--line);border-radius:10px;padding:22px 24px;margin:20px 0 32px;scroll-margin-top:84px}.fp-caja h2{margin-top:0}.texto-articulo #fpPrueba h3{margin-top:0}
+.fp-ops{display:grid;gap:14px;margin-bottom:18px}.fp-op{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center}.fp-op>span{min-width:190px;font-size:15px;color:var(--mute)}
+@media (max-width:600px){.fp-caja{padding:18px 16px}.fp-op>span{min-width:100%}}
+/* El nombre va siempre con «mecanografía» debajo */
+.logo{position:relative;top:-6px}.logo small{position:absolute;left:1px;top:100%;margin-top:-1px;font:400 13px/1 var(--ui);letter-spacing:0;color:var(--mute)}
+.ex-regla .res-btns+.nota,#fpPrueba .res-btns+.nota{margin-top:12px}.ex-res h2{margin-top:28px}.cl-tarea .stack+.nota{margin-top:12px}
+.fp-aviso{border-left:3px solid var(--red);padding:4px 0 4px 16px}
