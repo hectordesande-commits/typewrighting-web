@@ -64,7 +64,7 @@ function anunciar(txt) {
   document.body.appendChild(el);
   const mirar = e => {
     if (!e.getModifierState || !e.key) return;
-    const escribiendo = !!document.activeElement?.closest?.(".sheet, .juego");
+    const escribiendo = !!document.activeElement?.closest?.(".sheet, .juego, .dict-hoja");
     const on = escribiendo && e.getModifierState("CapsLock");
     if (on === !el.hidden) return;
     el.hidden = !on;

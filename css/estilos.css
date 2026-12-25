@@ -1135,3 +1135,22 @@ body:not([data-preset],[data-reto]) #v-practica.en-texto .lead{display:none}
 .nivel-aviso>div:first-child{flex:1 1 380px}.nivel-btns{display:flex;gap:10px;flex-wrap:wrap}
 .lec .est.lec-saltado{font-size:13px;letter-spacing:0;color:var(--mute)}
 @media(max-width:640px){.mundo-saltar{margin:0 14px 14px}}
+/* ===== Dictados (/dictados) y láminas (/teclado-para-imprimir) ===== */
+.dict-lista,.laminas{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,225px),1fr));gap:14px;margin:0 0 28px}
+.dict-lista .card,.laminas .card{margin:0;padding:18px 20px}.texto-articulo .dict-lista h3{margin:0 0 2px}.dict-lista .card .nota{margin:0 0 12px}.dict-lista .card span.nota{margin:0 0 0 8px;font-size:13px}
+.dict-lista details{margin-top:12px;font-size:15px}.dict-lista summary{cursor:pointer;color:var(--mute);min-height:28px}.dict-lista details p{margin:6px 0 0}
+.dict-hoja{border:1px solid var(--line);border-radius:10px;padding:22px 24px;margin:0 0 28px;scroll-margin-top:84px}.dict-hoja .card-cab{align-items:center;margin-bottom:16px}.dict-hoja .card-cab h2{margin:0}
+.dict-voz{display:flex;flex-wrap:wrap;gap:10px 12px;align-items:center;margin-bottom:12px}.dict-voz .nota{margin:0}
+#dictTxt,#dictPropio{display:block;width:100%;font:17px/1.7 var(--ui);padding:14px 16px;border:1px solid var(--line);border-radius:8px;background:var(--sheet);color:var(--ink);resize:vertical}
+#dictTxt{font-size:20px}#dictTxt:focus,#dictPropio:focus{outline:2px solid var(--ink);outline-offset:1px}
+.dict-teclas{margin:10px 0 0}.dict-movil{display:none;margin:10px 0 0}
+@media (hover:none) and (pointer:coarse){.dict-teclas{display:none}.dict-movil{display:block}}
+.dict-ops{display:flex;flex-wrap:wrap;gap:12px 22px;align-items:center;margin:16px 0;font-size:15px}.dict-ops label{display:flex;gap:8px;align-items:center;max-width:100%}
+.dict-ops select{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:0 10px;min-height:40px;max-width:240px}.dict-check input{width:18px;height:18px;flex:none}
+.dict-aviso{background:var(--mark);color:var(--ink);border-radius:8px;padding:12px 16px}
+.dict-nota{font-size:20px;margin:0;outline:none}.dict-nota b{font-size:34px;font-weight:600}#dictRes>.nota{margin:0 0 12px}
+.texto-legal .dict-tipos{list-style:none;padding:0;margin:0 0 18px;display:flex;flex-wrap:wrap;gap:8px}.dict-tipos li{margin:0;border:1px solid var(--line);border-radius:8px;padding:4px 12px;font-size:15px}
+.dict-corr{font-size:19px;line-height:1.9;border:1px solid var(--line);border-radius:8px;padding:16px 18px;max-width:none;overflow-wrap:anywhere}
+.dict-corr del{color:var(--red);text-decoration-thickness:2px}.dict-corr ins{font-weight:600;text-decoration-thickness:2px;text-underline-offset:4px}
+.laminas img{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:6px;margin-bottom:14px;background:#fff}.texto-legal .laminas h2{margin:0 0 4px;font-size:18px}.laminas p{font-size:15px}
+.laminas .card{display:flex;flex-direction:column}.laminas .res-btns{margin-top:auto}
