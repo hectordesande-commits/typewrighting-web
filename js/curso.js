@@ -135,12 +135,25 @@ const estrellasCurso = p => NIVELES.reduce((s, l) => s + (p.curso3?.[l.id]?.estr
 function nivelActual(p) {
   progreso();
   // En una clase, el profesor puede abrir niveles más adelantados: el actual es el primero sin hacer
-  if (enClase()) return NIVELES.find(l => l.g <= p.desbloq3 && !p.curso3[l.id]?.hecho) || NIVELES[Math.min(p.desbloq3, NIVELES.length) - 1];
+  if (enClase()) return NIVELES.find(l => l.g <= p.desbloq3 && !p.curso3[l.id]?.hecho && !saltado(p, l)) || NIVELES[Math.min(p.desbloq3, NIVELES.length) - 1];
   return NIVELES[Math.min(p.desbloq3, NIVELES.length) - 1];
 }
 const examenDe = m => MUNDOS[m - 1].niveles[MUNDOS[m - 1].niveles.length - 1].id;
-/* Una unidad sin empezar se abre por su pantalla de explicación */
-const unidadEmpezada = (p, m) => MUNDOS[m - 1].niveles.some(l => p.curso3?.[l.id]?.hecho || p.curso3?.[l.id]?.ronda || p.curso3?.[l.id]?.intentos);
+/* SALTAR UNIDADES CON EL EXAMEN. El examen de una unidad abierta se puede hacer sin pasar por sus niveles; los de las
+   filas de letras (1 a 3) están siempre abiertos, porque cada uno incluye también las letras de las unidades anteriores.
+   Aprobarlo abre la unidad siguiente. Los niveles que quedan sin hacer son «saltados»: no se guarda nada aparte (se
+   deduce del examen aprobado), no dan estrellas y no cuentan como superados (tareas de clase y certificado). */
+const ULTIMA_LETRAS = 3;
+const examenAbierto = (p, l) => !!l.jefe && (l.m <= ULTIMA_LETRAS || mundoDe(l).niveles[0].g <= p.desbloq3);
+const unidadAprobada = (p, m) => MUNDOS.some(u => (u.id === m || m <= ULTIMA_LETRAS && u.id > m && u.id <= ULTIMA_LETRAS) && p.curso3?.[examenDe(u.id)]?.hecho);
+const saltado = (p, l) => !p.curso3?.[l.id]?.hecho && unidadAprobada(p, l.m);
+/* Niveles que se ahorra quien apruebe ahora el examen l */
+const queSalta = (p, l) => NIVELES.filter(x => (x.m === l.m || l.m <= ULTIMA_LETRAS && x.m < l.m) && x !== l && !p.curso3?.[x.id]?.hecho && !unidadAprobada(p, x.m));
+const unidadesDe = L => { const u = [...new Set(L.map(x => x.m))]; return u.length > 1 ? `las unidades ${u.slice(0, -1).join(", ")} y ${u[u.length - 1]}` : `la unidad ${u[0]}`; };
+const datosExamen = l => `${l.ppm} palabras por minuto como mínimo y ${l.fallos} errores como máximo`;
+const nivelesQue = n => pl(n, "nivel", "niveles");
+/* Una unidad sin empezar se abre por su pantalla de explicación (probar solo el examen no la da por empezada) */
+const unidadEmpezada = (p, m) => MUNDOS[m - 1].niveles.some(l => p.curso3?.[l.id]?.hecho || !l.jefe && p.curso3?.[l.id]?.hecho || p.curso3?.[l.id]?.ronda || p.curso3?.[l.id]?.intentos);
 const enlaceNivel = (l, p = progreso()) => l.s === 1 && !unidadEmpezada(p, l.m) ? `#unidad-${l.m}` : `#nivel-${l.id}`;
 
 /* ---------- Generadores de ejercicios ---------- */
@@ -423,42 +436,53 @@ function teclasDeNivel(l) {
 }
 RUTAS.curso = () => {
   const p = progreso(), C = p.curso3, actual = nivelActual(p);
-  const hechos = nivelesHechos(p), est = estrellasCurso(p);
-  $("progCurso").innerHTML = `<b>${hechos} de ${NIVELES.length} niveles</b> · ${est} de ${NIVELES.length * 3} ★<div class="barra"><i style="width:${hechos / NIVELES.length * 100}%"></i></div>`
+  const hechos = nivelesHechos(p), est = estrellasCurso(p), nSalt = NIVELES.filter(l => saltado(p, l)).length;
+  $("progCurso").innerHTML = `<b>${hechos} de ${NIVELES.length} niveles</b>${nSalt ? ` · ${pl(nSalt, "saltado", "saltados")}` : ""} · ${est} de ${NIVELES.length * 3} ★<div class="barra"><i style="width:${(hechos + nSalt) / NIVELES.length * 100}%"></i></div>`
     + (hechos === NIVELES.length ? `<p class="cert-curso-aviso"><b>Curso completado.</b> <button class="btn" data-a="cert-curso">Ver tu certificado</button></p>`
-      : `<p class="nota cert-curso-aviso">Al superar los ${NIVELES.length} niveles obtienes un certificado de fin de curso con tu nombre.</p>`);
-  $("avisoNivel").hidden = p.nivelHecho || p.desbloq3 > 1;
+      : `<p class="nota cert-curso-aviso">Al superar los ${NIVELES.length} niveles obtienes un certificado de fin de curso con tu nombre.${nSalt ? " Los saltados no cuentan, pero puedes hacerlos cuando quieras." : ""}</p>`);
   const base = hechoCurso(C, "base");
   const primero = !base && !hechos; // quien llega de cero: la primera lección es el paso destacado
   $("lbEntrada").innerHTML = `${avisoTeclado()}<a class="card lb-entrada${primero ? " primero" : ""}" href="#primera-leccion"><span class="mundo-num">${base ? "✓" : "0"}</span><span><b>Primera lección: coloca los dedos</b><small>${base ? "Hecha. Puedes repasarla cuando quieras." : "Empieza por aquí: qué es la mecanografía, cómo sentarse y qué dedo va en cada tecla. Unos 5 minutos."}</small></span>${primero ? `<span class="btn">Empezar</span>` : ""}</a>`;
+  pintarAvisoNivel(p, actual, primero);
   $("mundos").innerHTML = MUNDOS.map(m => {
     const niv = m.niveles, hm = niv.filter(l => C[l.id]?.hecho).length;
-    const bloq = niv[0].g > p.desbloq3, completo = hm === niv.length;
-    return `<details class="mundo${bloq ? " bloq" : ""}${completo ? " completo" : ""}" ${m.id === actual.m ? "open" : ""}>
-      <summary><span class="mundo-num">${completo ? "✓" : m.id}</span><span class="mundo-tit"><b>Unidad ${m.id}: ${esc(m.t)}</b><small>${esc(m.d)}</small></span>
-        <span class="mundo-prog">${bloq ? "🔒" : `${hm}/${niv.length}`}<i style="--p:${hm / niv.length * 100}%"></i></span></summary>
+    const bloq = niv[0].g > p.desbloq3, completo = hm === niv.length, salt = unidadAprobada(p, m.id) && !completo, ex = niv[niv.length - 1], ahorra = unidadAprobada(p, m.id) ? [] : queSalta(p, ex);
+    return `<details class="mundo${bloq ? " bloq" : ""}${completo || salt ? " completo" : ""}" ${m.id === actual.m ? "open" : ""}>
+      <summary><span class="mundo-num">${completo || salt ? "✓" : m.id}</span><span class="mundo-tit"><b>Unidad ${m.id}: ${esc(m.t)}</b><small>${esc(m.d)}</small></span>
+        <span class="mundo-prog">${bloq ? "🔒" : salt ? "Saltada" : `${hm}/${niv.length}`}<i style="--p:${hm / niv.length * 100}%"></i></span></summary>
       ${bloq ? `<p class="mundo-aviso">Aprueba el examen de la unidad ${m.id - 1} para entrar. También puedes <a href="#unidad-${m.id}">practicarla en modo libre</a>, sin que cuente para tu progreso.</p>` : ""}
+      ${ahorra.length && examenAbierto(p, ex) ? `<p class="mundo-saltar"><span><b>¿Ya te sabes ${unidadesDe(ahorra)}?</b> Aprueba este examen y te saltas ${nivelesQue(ahorra.length)}: ${datosExamen(ex)}.</span><a class="btn ghost" href="#nivel-${ex.id}">Hacer el examen</a></p>` : ""}
       <p class="mundo-ex"><a href="#unidad-${m.id}">Explicación de la unidad</a> · qué se trabaja, cómo y dónde va cada dedo</p>
       <div class="lecciones">${niv.map(l => {
-        const c = C[l.id] || {}, lbloq = l.g > p.desbloq3;
+        const c = C[l.id] || {}, lbloq = l.g > p.desbloq3 && !examenAbierto(p, l);
         const pie = c.hecho ? `<span class="est">${estrellasHTML(c.estrellas || 0)}</span>`
-          : `<span class="est">${estrellasHTML(0)}</span>`;
+          : saltado(p, l) ? `<span class="est lec-saltado">Saltado</span>` : `<span class="est">${estrellasHTML(0)}</span>`;
         const cont = `<span class="num">${l.jefe ? "Examen" : `Nivel ${l.s}`}${lbloq ? " · 🔒" : ""}</span><span class="tit">${esc(l.t)}</span>
           ${teclasDeNivel(l) ? `<span class="teclas">${esc(teclasDeNivel(l))}</span>` : ""}<span class="reglas">${reglasTexto(l)}${l.sinTeclado ? " · sin teclado" : ""}</span>${pie}`;
         return lbloq ? `<span class="lec bloq${l.jefe ? " jefe" : ""}" aria-disabled="true">${cont}</span>`
           : `<a class="lec${l === actual ? " actual" : ""}${l.jefe ? " jefe" : ""}" href="${enlaceNivel(l, p)}">${cont}</a>`;
       }).map((h, i) => { // el juego va detrás de su nivel y se abre al superarlo
         const l = niv[i], j = JUEGO_TRAS[l.id]; if (!j) return h;
-        const c = `<span class="num">Juego${C[l.id]?.hecho ? "" : " · 🔒"}</span><span class="tit">${NOMBRE_JUEGO[j]}</span><span class="reglas">Solo con las teclas que ya sabes. Opcional.</span>`;
-        return h + (C[l.id]?.hecho ? `<a class="lec juego" href="${urlJuegoCurso(l.id)}">${c}</a>` : `<span class="lec juego bloq" aria-disabled="true">${c}</span>`);
+        const abierto = C[l.id]?.hecho || saltado(p, l);
+        const c = `<span class="num">Juego${abierto ? "" : " · 🔒"}</span><span class="tit">${NOMBRE_JUEGO[j]}</span><span class="reglas">Solo con las teclas que ya sabes. Opcional.</span>`;
+        return h + (abierto ? `<a class="lec juego" href="${urlJuegoCurso(l.id)}">${c}</a>` : `<span class="lec juego bloq" aria-disabled="true">${c}</span>`);
       }).join("")}</div></details>`;
   }).join("");
 };
+/* Tarjeta «¿Ya sabes escribir?»: visible mientras quede algo que saltar (antes desaparecía al superar el primer nivel) */
+function pintarAvisoNivel(p, actual, primero) {
+  const u = Math.max(actual.m, ULTIMA_LETRAS), ex = nivelPorId(examenDe(u)), ahorra = unidadAprobada(p, u) ? [] : queSalta(p, ex);
+  const prueba = actual.m < 5; // la prueba de 30 segundos abre como mucho la unidad 5
+  $("avisoNivel").hidden = !ahorra.length;
+  if (!ahorra.length) return;
+  $("avisoNivel").innerHTML = `<div><b>¿Ya sabes escribir? No tienes que hacer el curso entero.</b> Aprueba el examen de la unidad ${u} y te saltas ${nivelesQue(ahorra.length)} de ${unidadesDe(ahorra)}: ${datosExamen(ex)}.${prueba ? " O haz la prueba de nivel de 30 segundos y te abrimos la unidad que te corresponde." : ""}</div>
+    <div class="nivel-btns"><a class="btn${primero ? " ghost" : ""}" href="#nivel-${ex.id}">Hacer el examen</a>${prueba ? `<a class="btn ghost" href="#prueba-nivel">Prueba de nivel</a>` : ""}</div>`;
+}
 /* Al pulsar un nivel con candado se dice qué falta: antes no pasaba nada y parecía que la web no respondía */
 $("mundos").addEventListener("click", e => {
   if (!e.target.closest(".lec.bloq")) return;
   const l = nivelActual(progreso());
-  aviso(`<span>🔒</span><span><b>Todavía está cerrado</b><br>Los niveles se abren en orden. Te toca: ${l.jefe ? "examen de la unidad" : "unidad"} ${l.m}${l.jefe ? "" : `, nivel ${l.s}`}.</span>`);
+  aviso(`<span>🔒</span><span><b>Todavía está cerrado</b><br>Los niveles se abren en orden. Te toca: ${l.jefe ? "examen de la unidad" : "unidad"} ${l.m}${l.jefe ? "" : `, nivel ${l.s}`}. Si ya te lo sabes, haz el examen de la unidad y te lo saltas.</span>`);
   anunciar(`Nivel cerrado. Los niveles se abren en orden. Te toca: ${l.t}.`);
 });
 /* ---------- Pantalla de explicación de cada unidad (#unidad-N) ---------- */
@@ -506,17 +530,19 @@ function pantallaUnidad(n) {
   $("lecMeta").innerHTML = `<div class="reglas-chips"><span><b>${niv.length}</b> niveles</span><span>Unos <b>${minutos}</b> min</span>${hm ? `<span><b>${hm}</b> superados</span>` : ""}</div>`;
   $("lecIntro").hidden = !bloq;
   $("lecIntro").innerHTML = bloq ? `<p class="aviso-libre"><b>Unidad bloqueada.</b> Puedes practicarla en modo libre, pero no contará para tu progreso hasta que apruebes el examen de la unidad ${n - 1} o hagas la <a href="#prueba-nivel">prueba de nivel</a>.</p>` : "";
+  const ex = niv[niv.length - 1], ahorra = unidadAprobada(p, n) ? [] : queSalta(p, ex);
   $("lecUnidad").innerHTML = `
     <p class="ex-breve">${esc(m.ex.breve || m.d)}</p>
     <figure class="ex-fig">${manosSVG(activos)}<div class="kb dedos mini ex-kb" aria-hidden="true"></div></figure>
     ${chips}
     <div class="res-btns ex-empezar"><a class="btn" data-a="empezar" href="#nivel-${sig.id}">${hm === niv.length ? "Repasar el nivel 1" : empezada ? `Continuar: ${esc(sig.t)}` : "Empezar el nivel 1"} <kbd>Intro</kbd></a><a class="btn ghost" href="#curso">Volver al mapa</a></div>
+    ${ahorra.length && examenAbierto(p, ex) ? `<p class="mundo-saltar"><span><b>¿Ya te sabes ${unidadesDe(ahorra)}?</b> Aprueba este examen y te saltas ${nivelesQue(ahorra.length)}: ${datosExamen(ex)}.</span><a class="btn ghost" href="#nivel-${ex.id}">Hacer el examen</a></p>` : ""}
     <div class="ex-mas">
       <details><summary>Cómo funcionan los niveles</summary><ul>
         <li>Cada nivel es un único texto. La barra de progreso indica cuánto te queda.</li>
         <li>Hay un máximo de errores para todo el texto. Si lo superas, lo que ya habías escrito queda guardado y continúas con un texto nuevo.</li>
         ${porDedos ? "<li>Los niveles siguen el orden de los dedos: índices, corazón, anular, meñique y, al final, toda la fila.</li>" : ""}
-        <li>El examen se escribe de una vez y abre la unidad siguiente.</li></ul></details>
+        <li>El examen se escribe de una vez y abre la unidad siguiente. Puedes hacerlo sin pasar por los niveles.</li></ul></details>
       <details><summary>Dónde va cada dedo</summary><p>${esc(dedosTxt)}</p></details>
       <details><summary>Los ${niv.length} niveles</summary><ol class="niveles-ex">${lista}</ol></details>
       <details><summary>Consejos</summary><ul>${m.ex.consejos.map(c => `<li>${esc(c)}</li>`).join("")}</ul></details>
@@ -550,7 +576,7 @@ RUTAS.leccion = id => {
   }
   modoUnidad(false);
   const l = id ? nivelPorId(id) : PRUEBA_NIVEL;
-  LIBRE = !!id && l.g > p.desbloq3;
+  LIBRE = !!id && l.g > p.desbloq3 && !examenAbierto(p, l);
   NV = l;
   arrancarRonda();
   requestAnimationFrame(() => motor?.encuadrar()); // abrir un nivel ya es abrir el ejercicio: se coloca antes de escribir
@@ -591,11 +617,12 @@ function arrancarRonda() {
   const debiles = l.nivel || !l.letras ? [] : teclasDebiles(p, l.letras);
   const foco = c?.foco?.length ? c.foco : [];
   const sigue = EJ && EJ.desde > 0;
-  $("lecIntro").innerHTML = (LIBRE ? `<p class="aviso-libre"><b>Práctica libre.</b> ${m.niveles[0].g > P().desbloq3 ? "Esta unidad todavía está bloqueada" : "Este nivel todavía está bloqueado"}: puedes practicarlo, pero no cuenta para tu progreso. Para abrirlo, ${m.niveles[0].g > P().desbloq3 ? `aprueba el examen de la unidad ${m.id - 1}` : "supera los niveles anteriores"} o haz la <a href="#prueba-nivel">prueba de nivel</a>.</p>` : "") +
+  const ahorra = l.jefe && !LIBRE && !unidadAprobada(p, l.m) ? queSalta(p, l) : [];
+  $("lecIntro").innerHTML = (ahorra.length ? `<p class="aviso-libre"><b>Si apruebas, te saltas ${nivelesQue(ahorra.length)}</b> de ${unidadesDe(ahorra)}. Si no, no pierdes nada y puedes repetirlo. Hazlo sin mirar el teclado: lo que viene después cuenta con ello.</p>` : "") + (LIBRE ? `<p class="aviso-libre"><b>Práctica libre.</b> ${m.niveles[0].g > P().desbloq3 ? "Esta unidad todavía está bloqueada" : "Este nivel todavía está bloqueado"}: puedes practicarlo, pero no cuenta para tu progreso. Para abrirlo, ${m.niveles[0].g > P().desbloq3 ? `aprueba el examen de la unidad ${m.id - 1}` : "supera los niveles anteriores"} o haz la <a href="#prueba-nivel">prueba de nivel</a>.</p>` : "") +
     (sigue ? `<p><b>Continúas desde el ${progresoEjercicio(0)} %.</b> Lo anterior ya está guardado.</p>` : `<p>${esc((distribucion() === "la" && l.introLA) || l.intro)} <span class="consejo-in">${esc(l.consejo)}</span></p>`) +
     (foco.length ? `<p class="consejo">Este texto insiste en las teclas en las que te equivocaste: <b>${esc(foco.join(", ").toUpperCase())}</b></p>`
       : debiles.length && l.tipo !== "texto" && !sigue ? `<p class="consejo">Incluye más tus teclas débiles: <b>${esc(debiles.join(", ").toUpperCase())}</b></p>` : "");
-  if (!sigue) $("lecIntro").innerHTML += recordatorioDedos(l, p) + avisoTeclado();
+  if (!sigue) $("lecIntro").innerHTML += (ahorra.length ? "" : recordatorioDedos(l, p)) + avisoTeclado();
   $("lFallosW").hidden = !!l.nivel;
   $("lProgL").textContent = l.nivel ? "segundos" : "completado";
   $("lecBarra").hidden = !!l.nivel;
@@ -606,7 +633,7 @@ function arrancarRonda() {
   const limites = []; if (EJ) { let acc = 0; for (let r = EJ.desde; r < EJ.partes.length - 1; r++) { acc += EJ.pal[r]; limites.push(acc); } EJ.cruzadas = 0; }
   motor = new Escritura({
     cont: $("lecMotor"), teclado: $("lecKb"), dedo: $("lecDedo"), manos: !l.nivel,
-    modo: l.nivel ? "tiempo" : "texto", dur: 30, maxFallos: maxF,
+    modo: l.nivel ? "tiempo" : "texto", dur: 30, maxFallos: maxF, inicioLibre: true,
     generar: () => l.nivel ? mezclar(FRASES_CURSO).join(" ") : textoEjercicio(),
     onTecla: (e, ok) => { anotarTecla(e, ok); if (!ok && e && e !== " ") fallosTeclas[e.toLowerCase()] = (fallosTeclas[e.toLowerCase()] || 0) + 1; },
     onCambio: d => {
@@ -648,6 +675,7 @@ function finEjercicio(l, d, maxF) {
       <div class="stat"><b class="${okF ? "ok" : "ko"}">${d.fallos}</b><span>errores (máx. ${maxF})</span></div>
       <div class="stat"><b>${d.precision}%</b><span>precisión</span></div></div>`;
   const sig = NIVELES[l.g] || l, m = mundoDe(l);
+  const ahorra = l.jefe && !LIBRE && !unidadAprobada(p, l.m) ? queSalta(p, l) : [];
   let html;
   if (ok) {
     const est = estrellasEj(l, d, maxF);
@@ -659,11 +687,12 @@ function finEjercicio(l, d, maxF) {
     EJ = null;
     guardar(); comprobarLogros();
     medir("nivel-superado", { nivel: l.id, estrellas: est, libre: LIBRE });
+    if (ahorra.length) medir("unidad-saltada", { unidad: l.m, niveles: ahorra.length });
     const finMundo = l.jefe, finCurso = l.g === NIVELES.length;
     const tf = finTarea(l.id, !LIBRE);
     const botones = `${finCurso ? `${!LIBRE && cursoCompleto(p) ? `<button class="btn" data-a="cert-curso">Ver tu certificado</button>` : ""}<a class="btn${!LIBRE && cursoCompleto(p) ? " ghost" : ""}" href="#practica">Ir a la práctica libre</a>` : `<a class="btn" href="${enlaceNivel(sig, p)}" data-a="ir">${finMundo ? `Comenzar la unidad ${m.id + 1}` : `Siguiente: ${esc(sig.t)}`} <kbd>Intro</kbd></a>`}<a class="btn ghost" href="#curso">Volver al mapa</a>`;
-    html = `${tf ? tf.arriba : ""}<h2>${finCurso ? "Has completado el curso" : finMundo ? `Unidad ${m.id} completada` : "Nivel superado"}</h2><div class="estrellas">${estrellasHTML(est)}</div>${nums}
-      <p>${LIBRE ? "Lo has superado en práctica libre, así que no se guarda en tu progreso." : finCurso ? (cursoCompleto(p) ? "Ya escribes con todos los dedos y sin mirar el teclado. Tu certificado de fin de curso está listo; el siguiente paso es ganar velocidad en la práctica libre." : `Has aprobado el examen final. Para el certificado de fin de curso te faltan ${pl(NIVELES.length - nivelesHechos(p), "nivel", "niveles")} por superar; los tienes marcados sin estrellas en el mapa del curso.`) : finMundo ? `Se abre la unidad ${m.id + 1}: <b>${esc(MUNDOS[m.id].t)}</b>.` : est < 3 ? `Para 3 estrellas: ${pl(Math.max(1, Math.floor(maxF / 5)), "error", "errores")} como máximo y unas ${Math.ceil(Math.max(Math.max(l.ppm, 6) * 1.4, Math.max(l.ppm, 6) + 4))} ppm.` : ""}</p>
+    html = `${tf ? tf.arriba : ""}<h2>${finCurso ? "Has completado el curso" : ahorra.length ? "Examen aprobado" : finMundo ? `Unidad ${m.id} completada` : "Nivel superado"}</h2><div class="estrellas">${estrellasHTML(est)}</div>${nums}
+      <p>${LIBRE ? "Lo has superado en práctica libre, así que no se guarda en tu progreso." : finCurso ? (cursoCompleto(p) ? "Ya escribes con todos los dedos y sin mirar el teclado. Tu certificado de fin de curso está listo; el siguiente paso es ganar velocidad en la práctica libre." : `Has aprobado el examen final. Para el certificado de fin de curso te faltan ${pl(NIVELES.length - nivelesHechos(p), "nivel", "niveles")} por superar; los tienes sin estrellas o como «Saltado» en el mapa del curso.`) : finMundo ? `${ahorra.length ? `Te has saltado ${nivelesQue(ahorra.length)} de ${unidadesDe(ahorra)}. Siguen abiertos por si quieres hacerlos. ` : ""}Se abre la unidad ${m.id + 1}: <b>${esc(MUNDOS[m.id].t)}</b>.` : est < 3 ? `Para 3 estrellas: ${pl(Math.max(1, Math.floor(maxF / 5)), "error", "errores")} como máximo y unas ${Math.ceil(Math.max(Math.max(l.ppm, 6) * 1.4, Math.max(l.ppm, 6) + 4))} ppm.` : ""}</p>
       ${tf ? tf.abajo : ""}<div class="res-btns">${tf && tf.btns ? tf.btns + (finCurso ? botones.replace('class="btn"', 'class="btn ghost"') : "") : botones}</div>
       ${!LIBRE && JUEGO_TRAS[l.id] && !(tf && tf.btns) ? `<p class="pausa-juego"><b>¿Un descanso?</b> <a href="${urlJuegoCurso(l.id)}">Juega a ${NOMBRE_JUEGO[JUEGO_TRAS[l.id]]}</a> solo con las teclas que ya sabes.</p>` : ""}
       ${!LIBRE && typeof franjaGuardar === "function" ? franjaGuardar("Tu avance en el curso") : ""}`;
@@ -679,9 +708,9 @@ function finEjercicio(l, d, maxF) {
     const motivo = !okF ? `Has llegado a ${d.fallos} errores y el máximo es ${maxF}.` : `Has escrito ${d.ppm} palabras por minuto y el mínimo es ${l.ppm}.`;
     const ant = NIVELES[l.g - 2];
     html = `<h2>${okF ? "Falta velocidad" : "Demasiados errores"}</h2>${nums}
-      <p>${esc(motivo)} ${guardado ? `Lo escrito hasta el <b>${guardado} %</b> queda guardado: continúas desde ahí con un texto nuevo.` : "Empiezas de nuevo con otro texto."}${c.foco.length ? ` Insistirá en: <b>${esc(c.foco.join(", ").toUpperCase())}</b>.` : ""} ${!okF ? "Reduce el ritmo: acertar es más importante que ir rápido." : "Intenta no detenerte entre palabras."}
-      ${c.fallidas >= 4 && ant ? `<br>Llevas ${c.fallidas} intentos seguidos. Puede ser útil <a href="#nivel-${ant.id}">repasar el nivel anterior</a>.` : ""}</p>${finTarea(l.id, false)?.abajo || ""}
-      <div class="res-btns"><button class="btn" data-a="seguir">Continuar <kbd>Intro</kbd></button><a class="btn ghost" href="#curso">Volver al mapa</a></div>`;
+      <p>${esc(motivo)} ${ahorra.length ? "No pierdes nada: puedes repetir el examen con otro texto o hacer los niveles." : guardado ? `Lo escrito hasta el <b>${guardado} %</b> queda guardado: continúas desde ahí con un texto nuevo.` : "Empiezas de nuevo con otro texto."}${c.foco.length ? ` Insistirá en: <b>${esc(c.foco.join(", ").toUpperCase())}</b>.` : ""} ${!okF ? "Reduce el ritmo: acertar es más importante que ir rápido." : "Intenta no detenerte entre palabras."}
+      ${c.fallidas >= 4 && ant && !ahorra.length ? `<br>Llevas ${c.fallidas} intentos seguidos. Puede ser útil <a href="#nivel-${ant.id}">repasar el nivel anterior</a>.` : ""}</p>${finTarea(l.id, false)?.abajo || ""}
+      <div class="res-btns"><button class="btn" data-a="seguir">${ahorra.length ? "Repetir el examen" : "Continuar"} <kbd>Intro</kbd></button>${ahorra.length ? `<a class="btn ghost" href="${enlaceNivel(ahorra[0], p)}">Hacer los niveles de la unidad ${ahorra[0].m}</a>` : ""}<a class="btn ghost" href="#curso">Volver al mapa</a></div>`;
   }
   r.innerHTML = html; r.hidden = false; r.scrollIntoView({ block: "nearest", behavior: "smooth" });
   anunciar(`${r.querySelector("h2").textContent}. ${d.ppm} palabras por minuto, ${pl(d.fallos, "error", "errores")}. Pulsa Intro para continuar.`);
@@ -690,16 +719,18 @@ function finPrueba(d) {
   const p = progreso(), r = $("lecRes");
   let mundo = 1;
   if (d.precision >= 88) { if (d.ppm >= 35) mundo = 5; else if (d.ppm >= 28) mundo = 4; else if (d.ppm >= 20) mundo = 3; else if (d.ppm >= 12) mundo = 2; }
-  const ini = MUNDOS[mundo - 1].niveles[0];
+  const antes = nivelActual(p).m, igual = antes > 1 && mundo <= antes; // ya estaba en esa unidad o más adelante
+  if (igual) mundo = antes;
+  const ini = igual ? nivelActual(p) : MUNDOS[mundo - 1].niveles[0], exam = nivelPorId(examenDe(mundo));
   p.nivelHecho = true; p.desbloq3 = Math.max(p.desbloq3, ini.g);
   registrar({ tipo: "nivel", n: 0, ppm: d.ppm, acc: d.precision, seg: d.segundos });
   medir("prueba-de-nivel", { unidad: mundo, ppm: d.ppm });
-  r.innerHTML = `<h2>${mundo > 1 ? "Tienes una buena base" : "Comenzamos desde el principio"}</h2>
+  r.innerHTML = `<h2>${igual ? `Sigues en la unidad ${mundo}` : mundo > 1 ? "Tienes una buena base" : "Comenzamos desde el principio"}</h2>
     <div class="res-nums"><div class="stat"><b>${d.ppm}</b><span>palabras por minuto</span></div><div class="stat"><b>${d.precision}%</b><span>precisión</span></div></div>
-    <p>${mundo > 1 ? `Hemos desbloqueado hasta la <b>unidad ${mundo}: ${esc(MUNDOS[mundo - 1].t)}</b>. Si notas que no dominas la posición de los dedos, puedes volver a las unidades anteriores: siguen disponibles.` : "Te recomendamos comenzar por la unidad 1 para aprender bien la posición de cada dedo. Es la base de la velocidad."}</p>
-    <div class="res-btns"><a class="btn" href="${enlaceNivel(ini, p)}">Ir a la unidad ${mundo}</a><a class="btn ghost" href="#curso">Ver el curso</a></div>`;
+    <p>${igual ? `Con este resultado la prueba no abre unidades nuevas. Si ya te sabes la unidad ${mundo}, puedes saltártela con su examen.` : mundo > 1 ? `Hemos desbloqueado hasta la <b>unidad ${mundo}: ${esc(MUNDOS[mundo - 1].t)}</b>. Si notas que no dominas la posición de los dedos, puedes volver a las unidades anteriores: siguen disponibles.` : "Te recomendamos comenzar por la unidad 1 para aprender bien la posición de cada dedo. Es la base de la velocidad."}</p>
+    <div class="res-btns"><a class="btn" href="${enlaceNivel(ini, p)}">Ir a la unidad ${mundo}</a>${igual ? `<a class="btn ghost" href="#nivel-${exam.id}">Hacer el examen de la unidad ${mundo}</a>` : ""}<a class="btn ghost" href="#curso">Ver el curso</a></div>`;
   r.hidden = false; r.scrollIntoView({ block: "nearest" });
-  anunciar(`Prueba de nivel terminada: ${d.ppm} palabras por minuto. ${mundo > 1 ? `Se ha desbloqueado hasta la unidad ${mundo}.` : "Te recomendamos empezar por la unidad 1."}`);
+  anunciar(`Prueba de nivel terminada: ${d.ppm} palabras por minuto. ${igual ? `Sigues en la unidad ${mundo}.` : mundo > 1 ? `Se ha desbloqueado hasta la unidad ${mundo}.` : "Te recomendamos empezar por la unidad 1."}`);
 }
 $("lecRes").addEventListener("click", e => {
   if (!e.target.closest("button[data-a=seguir]")) return;
@@ -725,7 +756,10 @@ function ctaUnidad() {
   const btn = caja.querySelector(".btn"), nota = caja.querySelector("[data-unidad-nota]");
   if (!m || !btn || !nota) return;
   const niv = m.niveles, hechos = niv.filter(l => p.curso3[l.id]?.hecho).length;
-  if (niv[0].g > p.desbloq3) {
+  if (unidadAprobada(p, n) && hechos < niv.length) {
+    btn.href = `/curso-mecanografia#unidad-${n}`; btn.textContent = `Repasar la unidad ${n}`;
+    nota.textContent = "Te has saltado esta unidad con el examen. Sus niveles siguen abiertos.";
+  } else if (niv[0].g > p.desbloq3) {
     btn.href = `/curso-mecanografia#unidad-${n}`; btn.textContent = `Practicar la unidad ${n}`;
     nota.innerHTML = `Práctica libre: puedes hacer los ejercicios ya, aunque no cuentan para tu progreso hasta que apruebes el examen de la unidad ${n - 1}. Si ya escribes con soltura, la <a href="/curso-mecanografia#prueba-nivel">prueba de nivel</a> de 30 segundos puede desbloquearla directamente.`;
   } else if (hechos === niv.length) {

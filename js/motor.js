@@ -67,7 +67,7 @@ const AVISO_OTRA = TACTIL ? "Pulsa Reiniciar para comenzar otra" : `Pulsa Esc o 
 /* ---------- Clase principal ---------- */
 class Escritura {
   /* op: { cont, teclado, dedo, manos (dibujarlas sobre el teclado, ver manos.js), modo:"texto"|"tiempo", dur, texto, generar(), onFin(res), onCambio(st), onTecla(esperado, ok),
-         controles (botones Pausar, Detener y Reiniciar), onParar(res), alReiniciar() (si no está, se repite el mismo texto) } */
+         inicioLibre (curso: las teclas erróneas de antes de empezar no cuentan), controles (botones Pausar, Detener y Reiniciar), onParar(res), alReiniciar() (si no está, se repite el mismo texto) } */
   constructor(op) {
     this.op = op;
     op.cont.innerHTML = `<div class="sheet">
@@ -98,7 +98,7 @@ class Escritura {
     this.sheet.classList.remove("pausa");
     this.registro = []; this.falladas = new Set(); this.sinEspacio = new Set(); this.msPalabra = []; this.tPalabra = 0; // para analisis()
     this.pulsaciones = 0; this.aciertos = 0; this.t0 = 0; this.tFin = 0; this.limite = false;
-    this.wordsEl.innerHTML = ""; this.pintadas = 0; this.espejo = []; this.inp.value = "";
+    this.previa = null; this.wordsEl.innerHTML = ""; this.pintadas = 0; this.espejo = []; this.inp.value = "";
     this.pintarHasta(LOTE_PALABRAS);
     this.sheet.classList.remove("typing");
     this.aviso(AVISO_INICIO(this.op));
@@ -321,9 +321,23 @@ class Escritura {
     this.aviso(this.limite ? "Ejercicio interrumpido: has superado el máximo de errores" : this.op.controles ? `Prueba finalizada. ${AVISO_OTRA}` : TACTIL ? "Ejercicio finalizado. Toca aquí para repetirlo" : "Ejercicio finalizado. Pulsa Esc o haz clic para repetirlo");
     this.op.onFin?.(d);
   }
+  /* Curso: el aviso dice «pulsa una tecla para comenzar», así que cualquier tecla quita el aviso, pero el ejercicio
+     no empieza (ni cuenta errores ni tiempo) hasta la primera letra del texto. Excepción: si tras una tecla errónea
+     llega la segunda letra, es que ya se estaba escribiendo: se empieza con ese primer error, para no perder el hilo. */
+  arranca(ch) {
+    const w = this.palabras[0], antes = this.previa;
+    this.hint.hidden = true;
+    if (ch === " ") return false;
+    this.previa = null;
+    if (ch === w[0]) return true;
+    if (antes && ch === w[1] && !ANDROID && !(typeof prefs === "function" && prefs().bloqueo)) { this.empezar(); this.escribir(antes); return true; }
+    this.previa = ch;
+    return false;
+  }
   escribir(ch) {
     if (this.fin) return;
     if (this.pausado) this.reanudar();
+    if (!this.empezado && this.op.inicioLibre && !this.arranca(ch)) return;
     if (!this.empezado) this.empezar();
     this.hint.hidden = true;
     const w = this.palabras[this.wi], t = this.escrito[this.wi] || "";

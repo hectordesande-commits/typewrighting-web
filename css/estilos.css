@@ -1121,3 +1121,10 @@ body:not([data-preset],[data-reto]) #v-practica.en-texto .lead{display:none}
 .juegos-otros+.juegos-sel .jcard.on{display:none}
 /* Portátil con poca altura: que el botón Comenzar se vea sin desplazarse */
 @media(min-width:601px) and (max-height:720px){.j-portada{place-content:start center;padding-top:12px;gap:2px}.j-dibujo{height:64px}.j-portada .btn.big{margin-top:2px}}
+/* v55: saltar unidades con el examen */
+.mundo-saltar{display:flex;gap:12px 16px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin:0 20px 14px;padding:12px 14px;border:1px solid var(--line);border-radius:8px;font-size:15px}
+.mundo-saltar span{flex:1 1 300px}.mundo-saltar b{font-weight:500}
+.unidad-ex .mundo-saltar{margin:0 0 22px}
+.nivel-aviso>div:first-child{flex:1 1 380px}.nivel-btns{display:flex;gap:10px;flex-wrap:wrap}
+.lec .est.lec-saltado{font-size:13px;letter-spacing:0;color:var(--mute)}
+@media(max-width:640px){.mundo-saltar{margin:0 14px 14px}}
