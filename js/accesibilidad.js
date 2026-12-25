@@ -54,3 +54,23 @@ function anunciar(txt) {
   const r = $("anuncio"); if (!r) return;
   r.textContent = ""; setTimeout(() => { r.textContent = txt; }, 60);
 }
+
+/* ---------- Bloq Mayús activado ----------
+   Con Bloq Mayús todas las letras salen mal y quien empieza no sabe por qué: se avisa mientras esté puesto.
+   En Windows el cambio se conoce al soltar la tecla y en Mac al pulsarla, por eso se miran las dos. */
+(() => {
+  const el = document.createElement("div");
+  el.className = "bloq-mayus"; el.hidden = true; el.setAttribute("role", "status");
+  document.body.appendChild(el);
+  const mirar = e => {
+    if (!e.getModifierState || !e.key) return;
+    const escribiendo = !!document.activeElement?.closest?.(".sheet, .juego");
+    const on = escribiendo && e.getModifierState("CapsLock");
+    if (on === !el.hidden) return;
+    el.hidden = !on;
+    el.innerHTML = on ? "<b>Bloq Mayús está activado.</b> Pulsa esa tecla una vez para quitarlo." : "";
+  };
+  document.addEventListener("keydown", mirar, true);
+  document.addEventListener("keyup", mirar, true);
+  document.addEventListener("focusout", () => { el.hidden = true; });
+})();

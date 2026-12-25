@@ -27,8 +27,8 @@ const LB_PASOS = [
       <div class="card"><h3>Con todos los dedos</h3><p>Cada dedo se encarga de unas pocas teclas y siempre vuelve al mismo sitio. La mano aprende el camino y la vista se queda en la pantalla.</p></div></div>
       <p><b>Al principio irás más lento que ahora.</b> Es normal: estás cambiando una costumbre. En este curso importa más usar el dedo correcto que ir rápido.</p>${lbSiguiente("Siguiente")}` },
   { t: "Siéntate bien", html: () => `
-      <p class="ex-breve">Colócate y marca cada punto cuando lo tengas.</p>
-      <div class="lb-lista">${["La espalda apoyada en el respaldo y los pies en el suelo.", "El teclado justo delante de ti, no a un lado.", "Los codos doblados y cerca del cuerpo.", "Las muñecas rectas, sin apoyar el peso en la mesa.", "La vista en la pantalla."].map(x => `<label><input type="checkbox"> <span>${x}</span></label>`).join("")}</div>${lbSiguiente("Siguiente", false)}` },
+      <p class="ex-breve">Colócate así antes de tocar el teclado.</p>
+      <div class="lb-lista">${["La espalda apoyada en el respaldo y los pies en el suelo.", "El teclado justo delante de ti, no a un lado.", "Los codos doblados y cerca del cuerpo.", "Las muñecas rectas, sin apoyar el peso en la mesa.", "La vista en la pantalla."].map(x => `<p><span aria-hidden="true">✓</span> ${x}</p>`).join("")}</div>${lbSiguiente("Siguiente")}` },
   { t: "Encuentra la F y la J sin mirar", teclas: ["f", "j", "f", "j"], html: () => `
       <p class="ex-breve">La F y la J tienen una rayita en relieve. Sirve para colocar las manos a ciegas.</p>
       <p>Mira a la pantalla y busca las rayitas con la yema de los dedos índices. Cuando las notes, pulsa.</p>
@@ -101,10 +101,6 @@ document.addEventListener("keyup", e => {
   const b = ["f", "j"].find(k => lbEs(e, k)); if (b && LB.abajo.delete(b) && LB_RETO[LB.i]) pedirTecla();
 });
 window.addEventListener("blur", () => { if (lbActiva() && LB.abajo.size) { LB.abajo.clear(); if (LB_RETO[LB.i]) pedirTecla(); } });
-$("lecUnidad").addEventListener("change", e => {
-  if (!LB || !e.target.closest(".lb-lista")) return;
-  if ([...$("lecUnidad").querySelectorAll(".lb-lista input")].every(x => x.checked)) { LB.max = Math.max(LB.max, LB.paso + 1); lbListo(); }
-});
 $("lecUnidad").addEventListener("click", e => {
   const b = e.target.closest("[data-lb]"); if (!b || !LB) return;
   const q = b.dataset.lb;

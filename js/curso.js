@@ -413,7 +413,7 @@ const urlJuegoCurso = id => `/juego-${JUEGO_TRAS[id] === "teclas" ? "teclas-rela
 const minutosNivel = l => Math.max(1, Math.round(l.rondas * (l.c || l.n * 6.2) / (Math.max(l.ppm, 6) * 5 + 10)));
 const maxNivel = l => (l.tr > 1 ? l.fallos * l.tr : l.fallos) * (l.jefe ? 1 : Math.max(1, l.rondas));
 function reglasTexto(l) {
-  return `unos ${minutosNivel(l)} min · máx. ${maxNivel(l)} errores${l.ppm ? ` · ${l.ppm} ppm` : ""}`;
+  return `unos ${minutosNivel(l)} min · máx. ${maxNivel(l)} errores${l.ppm ? ` · mín. ${l.ppm} palabras por minuto` : ""}`;
 }
 const NOMBRE_TECLA = { ",": "coma", ".": "punto", "-": "guion" };
 function teclasDeNivel(l) {
@@ -454,6 +454,13 @@ RUTAS.curso = () => {
       }).join("")}</div></details>`;
   }).join("");
 };
+/* Al pulsar un nivel con candado se dice qué falta: antes no pasaba nada y parecía que la web no respondía */
+$("mundos").addEventListener("click", e => {
+  if (!e.target.closest(".lec.bloq")) return;
+  const l = nivelActual(progreso());
+  aviso(`<span>🔒</span><span><b>Todavía está cerrado</b><br>Los niveles se abren en orden. Te toca: ${l.jefe ? "examen de la unidad" : "unidad"} ${l.m}${l.jefe ? "" : `, nivel ${l.s}`}.</span>`);
+  anunciar(`Nivel cerrado. Los niveles se abren en orden. Te toca: ${l.t}.`);
+});
 /* ---------- Pantalla de explicación de cada unidad (#unidad-N) ---------- */
 const DEDOS_MANO = { izq: ["mi", "ai", "ci", "ii"], der: ["id", "cd", "ad", "md"] };
 const TECLA_BASE = { mi: "A", ai: "S", ci: "D", ii: "F", id: "J", cd: "K", ad: "L", md: "Ñ" };
@@ -580,7 +587,7 @@ function arrancarRonda() {
   $("lecMiga").textContent = l.nivel ? "Curso · Prueba de nivel" : `Unidad ${m.id}: ${m.t} · ${l.jefe ? "Examen" : `Nivel ${l.s} de ${m.niveles.length}`}${LIBRE ? " · Práctica libre" : ""}${etiquetaTarea(l.id)}`;
   $("lecTitulo").textContent = l.t;
   $("lecMeta").innerHTML = l.nivel ? "Duración: <b>30 segundos</b>" :
-    `<div class="reglas-chips"><span>Máx. <b>${maxF}</b> errores</span>${l.ppm ? `<span>Mín. <b>${l.ppm}</b> ppm</span>` : `<span>Sin mínimo de velocidad</span>`}${l.sinTeclado ? "<span>Sin teclado en pantalla</span>" : ""}</div>`;
+    `<div class="reglas-chips"><span>Máx. <b>${maxF}</b> errores</span>${l.ppm ? `<span>Mín. <b>${l.ppm}</b> palabras por minuto</span>` : `<span>Sin mínimo de velocidad</span>`}${l.sinTeclado ? "<span>Sin teclado en pantalla</span>" : ""}</div>`;
   const debiles = l.nivel || !l.letras ? [] : teclasDebiles(p, l.letras);
   const foco = c?.foco?.length ? c.foco : [];
   const sigue = EJ && EJ.desde > 0;
@@ -637,7 +644,7 @@ function finEjercicio(l, d, maxF) {
   c.intentos++;
   registrar(Object.assign({ tipo: "curso", v: 3, id: l.id, ppm: d.ppm, acc: d.precision, seg: d.segundos, ok }, LIBRE ? { libre: true } : {}));
   const nums = `<div class="res-nums">
-      <div class="stat"><b class="${okP ? "ok" : "ko"}">${d.ppm}</b><span>ppm${l.ppm ? ` (mín. ${l.ppm})` : ""}</span></div>
+      <div class="stat"><b class="${okP ? "ok" : "ko"}">${d.ppm}</b><span>palabras por minuto${l.ppm ? ` (mín. ${l.ppm})` : ""}</span></div>
       <div class="stat"><b class="${okF ? "ok" : "ko"}">${d.fallos}</b><span>errores (máx. ${maxF})</span></div>
       <div class="stat"><b>${d.precision}%</b><span>precisión</span></div></div>`;
   const sig = NIVELES[l.g] || l, m = mundoDe(l);
@@ -669,7 +676,7 @@ function finEjercicio(l, d, maxF) {
     const guardado = progresoEjercicio(0);
     guardar();
     medir("ronda-fallada", { nivel: l.id, motivo: okF ? "velocidad" : "fallos", libre: LIBRE });
-    const motivo = !okF ? `Has llegado a ${d.fallos} errores y el máximo es ${maxF}.` : `Tu velocidad ha sido de ${d.ppm} ppm y el mínimo es ${l.ppm}.`;
+    const motivo = !okF ? `Has llegado a ${d.fallos} errores y el máximo es ${maxF}.` : `Has escrito ${d.ppm} palabras por minuto y el mínimo es ${l.ppm}.`;
     const ant = NIVELES[l.g - 2];
     html = `<h2>${okF ? "Falta velocidad" : "Demasiados errores"}</h2>${nums}
       <p>${esc(motivo)} ${guardado ? `Lo escrito hasta el <b>${guardado} %</b> queda guardado: continúas desde ahí con un texto nuevo.` : "Empiezas de nuevo con otro texto."}${c.foco.length ? ` Insistirá en: <b>${esc(c.foco.join(", ").toUpperCase())}</b>.` : ""} ${!okF ? "Reduce el ritmo: acertar es más importante que ir rápido." : "Intenta no detenerte entre palabras."}
@@ -688,7 +695,7 @@ function finPrueba(d) {
   registrar({ tipo: "nivel", n: 0, ppm: d.ppm, acc: d.precision, seg: d.segundos });
   medir("prueba-de-nivel", { unidad: mundo, ppm: d.ppm });
   r.innerHTML = `<h2>${mundo > 1 ? "Tienes una buena base" : "Comenzamos desde el principio"}</h2>
-    <div class="res-nums"><div class="stat"><b>${d.ppm}</b><span>ppm</span></div><div class="stat"><b>${d.precision}%</b><span>precisión</span></div></div>
+    <div class="res-nums"><div class="stat"><b>${d.ppm}</b><span>palabras por minuto</span></div><div class="stat"><b>${d.precision}%</b><span>precisión</span></div></div>
     <p>${mundo > 1 ? `Hemos desbloqueado hasta la <b>unidad ${mundo}: ${esc(MUNDOS[mundo - 1].t)}</b>. Si notas que no dominas la posición de los dedos, puedes volver a las unidades anteriores: siguen disponibles.` : "Te recomendamos comenzar por la unidad 1 para aprender bien la posición de cada dedo. Es la base de la velocidad."}</p>
     <div class="res-btns"><a class="btn" href="${enlaceNivel(ini, p)}">Ir a la unidad ${mundo}</a><a class="btn ghost" href="#curso">Ver el curso</a></div>`;
   r.hidden = false; r.scrollIntoView({ block: "nearest" });

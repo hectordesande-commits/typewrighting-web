@@ -44,7 +44,7 @@ function marcarMejores() {
   const j = P().juegos;
   document.querySelectorAll("[data-best]").forEach(el => {
     const g = JUEGOS[el.dataset.best], v = j[el.dataset.best];
-    el.textContent = g && v ? g.record(v) : "Sin récord todavía";
+    el.textContent = g && v ? g.record(v) : "";
   });
 }
 function elegirJuego(tipo) {
@@ -56,6 +56,9 @@ function elegirJuego(tipo) {
 RUTAS.juegos = () => {
   marcarMejores();
   const q = new URLSearchParams(location.search).get("juego") || document.body.dataset.juego; // páginas propias de cada juego
+  // En la lista de juegos no hay ninguno abierto: cada tarjeta lleva a su página
+  $("jArea").hidden = !(q && JUEGOS[q]);
+  if ($("jArea").hidden) { $("jSel").querySelectorAll(".jcard").forEach(x => x.classList.remove("on")); return; }
   if (q && JUEGOS[q]) elegirJuego(q); else elegirJuego(juego.tipo);
 };
 function prepararJuego(resultado) {
@@ -69,15 +72,20 @@ function prepararJuego(resultado) {
   $("jTapa").innerHTML = resultado
     ? `<h2>${resultado.titulo}</h2><div class="j-res">${resultado.texto}</div>${extra}<button class="btn big" id="jEmpezar">Jugar de nuevo</button>${enCurso ? pieJuegoCurso() : ""}`
     : enCurso ? `<h2>${g.t}</h2><p>${clave === "lluvia" ? "Escribe cada palabra antes de que toque el suelo." : "Aparece una letra: púlsala con su dedo. Tienes 30 segundos."} Solo salen las teclas que ya has aprendido: <b>${esc(JUEGO_CURSO.letras.join(" ").toUpperCase())}</b></p><button class="btn big" id="jEmpezar">Comenzar</button>${pieJuegoCurso()}`
-    : `<h2>${g.t}</h2><p>${g.d}</p>${best ? `<p class="j-res">${g.record(best)}</p>` : ""}${extra}<button class="btn big" id="jEmpezar">Comenzar</button>`;
+    : `${dibujoJuego(clave)}${document.body.dataset.juego ? "" : `<h2>${g.t}</h2>`}<p>${g.d}</p>${best ? `<p class="j-res">${g.record(best)}</p>` : ""}${extra}<button class="btn big" id="jEmpezar">Comenzar</button>`;
+  $("jTapa").classList.toggle("j-portada", !resultado);
   $("jTapa").hidden = false;
+}
+/* Portada del juego: el mismo dibujo de su tarjeta, en grande */
+function dibujoJuego(clave) {
+  const d = $("jSel").querySelector(`[data-j="${clave}"] .jico`);
+  return d ? d.outerHTML.replace("jico", "jico j-dibujo") : "";
 }
 const PAGINA_JUEGO = { tren: "/juego-tren-de-las-letras", cantina: "/juego-cantina-de-los-monstruos", dibujo: "/juego-dibujo-escondido", carrera: "/juego-carrera-de-mecanografia", lluvia: "/juego-lluvia-de-palabras", teclas: "/juego-teclas-relampago" };
 $("jSel").addEventListener("click", e => {
   const b = e.target.closest(".jcard"); if (!b) return;
-  // En la página de un juego, los demás se abren en la suya; en la lista, el juego se trae a la vista (en el móvil queda debajo)
-  if (document.body.dataset.juego && b.dataset.j !== document.body.dataset.juego) { location.href = PAGINA_JUEGO[b.dataset.j]; return; }
-  elegirJuego(b.dataset.j); $("jArea").scrollIntoView({ block: "nearest", behavior: "smooth" });
+  if (b.dataset.j !== document.body.dataset.juego) { location.href = PAGINA_JUEGO[b.dataset.j]; return; }
+  $("jArea").scrollIntoView({ block: "nearest", behavior: "smooth" });
 });
 $("jArea").addEventListener("click", e => {
   const id = e.target.closest("button")?.id;
@@ -96,7 +104,8 @@ function bucleJuego(ts) {
 }
 function empezarJuego() {
   $("jTapa").hidden = true;
-  $("jInp").value = ""; $("jInp").focus({ preventScroll: true });
+  $("jInp").value = ""; espejoJ = ""; $("jInp").focus({ preventScroll: true });
+  if (TACTIL) $("jArea").scrollIntoView({ block: "start" }); // el teclado del móvil tapa media pantalla: el juego sube arriba
   Object.assign(juego, { activo: true, pausa: false, t0: 0, puntos: 0, buffer: "", aciertos: 0, errores: 0 });
   $("jHud").innerHTML = JUEGOS[juego.tipo].hud();
   $("jCampo").innerHTML = ""; $("jEscrito").innerHTML = "&nbsp;";
@@ -107,6 +116,7 @@ function empezarJuego() {
 function pausarJuego() {
   if (!juego.activo || juego.pausa) return;
   juego.pausa = true;
+  $("jTapa").classList.remove("j-portada");
   $("jTapa").innerHTML = `<h2>Pausa</h2><p>El juego está detenido. Pulsa Continuar o la tecla Enter para seguir.</p><div class="j-botones"><button class="btn big" id="jSeguir">Continuar</button><button class="btn ghost" id="jSalir">Salir del juego</button></div>`;
   $("jTapa").hidden = false;
   $("jSeguir").focus({ preventScroll: true });
@@ -239,17 +249,28 @@ inpJ.addEventListener("keydown", e => {
   if (e.key === "Backspace") { e.preventDefault(); g.borrar?.(); }
   if (e.key === "Enter") { e.preventDefault(); g.intro?.(); }
 });
+/* Android agrupa las letras de cada palabra y no las da por escritas hasta el espacio: se compara el campo
+   con lo que ya se había enviado al juego (espejoJ) y cada letra cuenta en cuanto aparece */
+let espejoJ = "";
+function sincronizarJuegoAndroid() {
+  const nuevo = inpJ.value;
+  let i = 0; while (i < nuevo.length && nuevo[i] === espejoJ[i]) i++;
+  for (let k = espejoJ.length; k > i; k--) if (juego.activo && !juego.pausa) JUEGOS[juego.tipo].borrar?.();
+  espejoJ = nuevo;
+  for (const ch of nuevo.slice(i)) teclaJuego(ch);
+}
 inpJ.addEventListener("input", e => {
+  if (ANDROID) { sincronizarJuegoAndroid(); return; }
   if (e.isComposing || e.inputType === "insertCompositionText") return;
   for (const ch of (e.data || inpJ.value)) teclaJuego(ch);
   inpJ.value = "";
 });
-inpJ.addEventListener("compositionend", e => { for (const ch of (e.data || "")) teclaJuego(ch); inpJ.value = ""; });
+inpJ.addEventListener("compositionend", e => { if (ANDROID) return; for (const ch of (e.data || "")) teclaJuego(ch); inpJ.value = ""; });
 /* Salir del área de juego (Tab, clic fuera, otra pestaña, una ventana de ajustes) pausa la partida */
 inpJ.addEventListener("blur", () => setTimeout(() => { if (juego.activo && !juego.pausa && document.activeElement !== inpJ) pausarJuego(); }, 0));
 document.addEventListener("visibilitychange", () => { if (document.hidden) pausarJuego(); });
 document.addEventListener("keydown", e => {
-  if (vistaActual !== "juegos" || hayModal()) return;
+  if (vistaActual !== "juegos" || hayModal() || $("jArea").hidden) return;
   const enBoton = document.activeElement?.tagName === "BUTTON";
   if (juego.activo && juego.pausa && e.key === "Escape") { e.preventDefault(); reanudarJuego(); return; }
   if (juego.activo && juego.pausa && e.key === "Enter" && !enBoton) { e.preventDefault(); reanudarJuego(); return; }

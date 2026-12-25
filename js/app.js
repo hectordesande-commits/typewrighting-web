@@ -218,11 +218,12 @@ RUTAS.inicio = () => {
   $("tilesInicio").hidden = !hechas && !p.tests.length; // a quien llega por primera vez no se le enseñan cuatro ceros
   $("tilesInicio").innerHTML = [
     [`${hechas}/${NIVELES.length}`, "niveles del curso"],
-    [mejor || "–", "tu récord (ppm)"],
+    [mejor || "–", "tu récord (palabras por minuto)"],
     [racha(p) ? `${racha(p)}` : "0", "días seguidos practicando", "fuego"],
     [`${Object.keys(p.logros).length}/${LOGROS.length}`, "logros conseguidos"]
   ].map(([b, s, c]) => `<div class="tile ${c || ""}"><b>${esc(b)}</b><span>${s}</span></div>`).join("");
   pintarObjetivo();
+  if ($("tilesInicio").hidden) $("objetivoHoy").hidden = true;
 };
 
 /* ================= CURSO =================
@@ -637,7 +638,7 @@ RUTAS.estadisticas = () => {
   const acc = todos.length ? Math.round(todos.reduce((s, t) => s + t.acc, 0) / todos.length) : 0;
   const ult = prac.slice(-5), prom = ult.length ? Math.round(ult.reduce((s, t) => s + t.ppm, 0) / ult.length) : 0;
   $("eTiles").innerHTML = [
-    [Math.max(0, ...prac.map(t => t.ppm)) || "–", "mejor velocidad (ppm)"],
+    [Math.max(0, ...prac.map(t => t.ppm)) || "–", "mejor velocidad (palabras por minuto)"],
     [prom || "–", "media de las últimas 5 pruebas"],
     [acc ? acc + "%" : "–", "precisión media"],
     [racha(p) ? `${racha(p)}` : "0", "días seguidos", "fuego"]
