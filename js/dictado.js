@@ -71,6 +71,8 @@
   }
   const aviso = t => { $("dictAviso").textContent = t; $("dictAviso").hidden = !t; };
   const SIN_VOZ = "No se oye el dictado: este navegador no tiene ninguna voz en español. Prueba con Chrome, Edge o Safari, instala una voz en los ajustes de idioma o pide a alguien que te lea el texto, que está bajo cada dictado.";
+  const MUDA = "Tu navegador no ha reproducido la voz. Pulsa «Repetir», elige otra voz o prueba con Chrome, Edge o Safari. También puedes pedir a alguien que te lea el texto, que está bajo cada dictado.";
+  const falloVoz = () => aviso(voces.length ? MUDA : SIN_VOZ);
   function callar() { clearTimeout(espera); clearTimeout(vigia); frase = null; if (synth) synth.cancel(); }
   function decir(t) {
     if (!synth) { aviso(SIN_VOZ); return; }
@@ -79,10 +81,12 @@
     const v = voces.find(x => x.voiceURI === $("dictVoz").value) || voces[0];
     if (v) { u.voice = v; u.lang = v.lang; } else u.lang = "es-ES";
     u.rate = +$("dictVel").value;
-    u.onstart = () => { clearTimeout(vigia); aviso(""); };
-    u.onerror = e => { if (u === frase && !["canceled", "interrupted"].includes(e.error)) aviso(SIN_VOZ); };
+    let sono = false;
+    u.onstart = () => { sono = true; clearTimeout(vigia); aviso(""); };
+    u.onend = () => { if (u === frase && !sono) falloVoz(); }; // algunos navegadores terminan la frase sin haberla leído
+    u.onerror = e => { if (u === frase && !["canceled", "interrupted"].includes(e.error)) falloVoz(); };
     espera = setTimeout(() => synth.speak(u), 80); // justo después de cancel(), Chrome puede ignorar la frase
-    vigia = setTimeout(() => { if (u === frase && !synth.speaking) aviso(SIN_VOZ); }, 4000);
+    vigia = setTimeout(() => { if (u === frase && !synth.speaking) falloVoz(); }, 4000);
   }
 
   /* ---------- Hacer el dictado ---------- */
